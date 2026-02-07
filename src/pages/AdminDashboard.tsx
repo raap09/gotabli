@@ -1,0 +1,217 @@
+import { useEffect, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/contexts/AuthContext";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { CalendarDays, Clock, Users, Check, X, UserCheck } from "lucide-react";
+import { toast } from "sonner";
+import { format } from "date-fns";
+import { ptBR } from "date-fns/locale";
+import type { Tables } from "@/integrations/supabase/types";
+
+type ReservationRow = Tables<"reservations">;
+
+const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline"> = {
+  pending: "secondary",
+  confirmed: "default",
+  cancelled: "destructive",
+  no_show: "destructive",
+  checked_in: "outline",
+};
+
+const statusLabels: Record<string, string> = {
+  pending: "Pendente",
+  confirmed: "Confirmada",
+  cancelled: "Cancelada",
+  no_show: "No-show",
+  checked_in: "Check-in",
+};
+
+const AdminDashboard = () => {
+  const { user } = useAuth();
+  const [restaurant, setRestaurant] = useState<Tables<"restaurants"> | null>(null);
+  const [reservations, setReservations] = useState<ReservationRow[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [activeTab, setActiveTab] = useState("today");
+
+  useEffect(() => {
+    if (!user) return;
+    const fetchData = async () => {
+      // Get restaurant owned by user
+      const { data: r } = await supabase
+        .from("restaurants")
+        .select("*")
+        .eq("owner_user_id", user.id)
+        .maybeSingle();
+      setRestaurant(r);
+
+      if (r) {
+        const { data: res } = await supabase
+          .from("reservations")
+          .select("*")
+          .eq("restaurant_id", r.id)
+          .order("date", { ascending: true })
+          .order("time_slot", { ascending: true });
+        setReservations(res ?? []);
+      }
+      setLoading(false);
+    };
+    fetchData();
+  }, [user]);
+
+  const updateStatus = async (id: string, status: string) => {
+    const updateData: Record<string, unknown> = { status };
+    if (status === "checked_in") updateData.checked_in_at = new Date().toISOString();
+
+    const { error } = await supabase
+      .from("reservations")
+      .update(updateData as any)
+      .eq("id", id);
+
+    if (error) {
+      toast.error("Erro ao atualizar reserva");
+    } else {
+      toast.success("Reserva atualizada");
+      setReservations((prev) =>
+        prev.map((r) => (r.id === id ? { ...r, ...updateData } as ReservationRow : r))
+      );
+    }
+  };
+
+  const today = new Date().toISOString().split("T")[0];
+
+  const filteredReservations = reservations.filter((r) => {
+    if (activeTab === "today") return r.date === today;
+    if (activeTab === "upcoming") return r.date >= today && r.status !== "cancelled";
+    if (activeTab === "past") return r.date < today;
+    return true;
+  });
+
+  if (loading) {
+    return (
+      <div className="container py-12">
+        <div className="h-64 animate-pulse rounded-xl bg-muted" />
+      </div>
+    );
+  }
+
+  if (!restaurant) {
+    return (
+      <div className="container py-20 text-center">
+        <h1 className="mb-4 font-serif text-2xl font-bold">Painel do Restaurante</h1>
+        <p className="text-muted-foreground">Você não tem um restaurante cadastrado ainda.</p>
+      </div>
+    );
+  }
+
+  const todayCount = reservations.filter((r) => r.date === today && r.status !== "cancelled").length;
+  const pendingCount = reservations.filter((r) => r.status === "pending").length;
+
+  return (
+    <div className="container py-12">
+      <div className="mb-8">
+        <h1 className="font-serif text-3xl font-bold">{restaurant.name}</h1>
+        <p className="text-muted-foreground">Gerencie suas reservas</p>
+      </div>
+
+      {/* Stats */}
+      <div className="mb-8 grid gap-4 sm:grid-cols-3">
+        <Card>
+          <CardContent className="flex items-center gap-4 p-5">
+            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10">
+              <CalendarDays className="h-5 w-5 text-primary" />
+            </div>
+            <div>
+              <p className="text-2xl font-bold">{todayCount}</p>
+              <p className="text-sm text-muted-foreground">Reservas hoje</p>
+            </div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="flex items-center gap-4 p-5">
+            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-warning/10">
+              <Clock className="h-5 w-5 text-warning" />
+            </div>
+            <div>
+              <p className="text-2xl font-bold">{pendingCount}</p>
+              <p className="text-sm text-muted-foreground">Pendentes</p>
+            </div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="flex items-center gap-4 p-5">
+            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-success/10">
+              <Users className="h-5 w-5 text-success" />
+            </div>
+            <div>
+              <p className="text-2xl font-bold">{reservations.length}</p>
+              <p className="text-sm text-muted-foreground">Total de reservas</p>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Reservations */}
+      <Tabs value={activeTab} onValueChange={setActiveTab}>
+        <TabsList>
+          <TabsTrigger value="today">Hoje</TabsTrigger>
+          <TabsTrigger value="upcoming">Próximas</TabsTrigger>
+          <TabsTrigger value="past">Passadas</TabsTrigger>
+          <TabsTrigger value="all">Todas</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value={activeTab} className="mt-6">
+          {filteredReservations.length === 0 ? (
+            <div className="py-12 text-center text-muted-foreground">Nenhuma reserva encontrada.</div>
+          ) : (
+            <div className="space-y-3">
+              {filteredReservations.map((r) => (
+                <Card key={r.id}>
+                  <CardContent className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-2">
+                        <span className="font-semibold">{r.guest_name}</span>
+                        <Badge variant={statusColors[r.status]}>{statusLabels[r.status]}</Badge>
+                      </div>
+                      <div className="flex flex-wrap gap-3 text-sm text-muted-foreground">
+                        <span className="flex items-center gap-1">
+                          <CalendarDays className="h-3.5 w-3.5" />
+                          {format(new Date(r.date + "T00:00:00"), "dd/MM/yyyy")}
+                        </span>
+                        <span className="flex items-center gap-1"><Clock className="h-3.5 w-3.5" />{r.time_slot}</span>
+                        <span className="flex items-center gap-1"><Users className="h-3.5 w-3.5" />{r.people_count}p</span>
+                        {r.guest_phone && <span>{r.guest_phone}</span>}
+                      </div>
+                      {r.notes && <p className="text-xs text-muted-foreground">{r.notes}</p>}
+                    </div>
+                    <div className="flex gap-2">
+                      {r.status === "pending" && (
+                        <>
+                          <Button size="sm" onClick={() => updateStatus(r.id, "confirmed")} className="gap-1">
+                            <Check className="h-3 w-3" />Confirmar
+                          </Button>
+                          <Button size="sm" variant="destructive" onClick={() => updateStatus(r.id, "cancelled")} className="gap-1">
+                            <X className="h-3 w-3" />Recusar
+                          </Button>
+                        </>
+                      )}
+                      {r.status === "confirmed" && (
+                        <Button size="sm" variant="outline" onClick={() => updateStatus(r.id, "checked_in")} className="gap-1">
+                          <UserCheck className="h-3 w-3" />Check-in
+                        </Button>
+                      )}
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          )}
+        </TabsContent>
+      </Tabs>
+    </div>
+  );
+};
+
+export default AdminDashboard;
