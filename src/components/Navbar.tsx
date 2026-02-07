@@ -23,6 +23,11 @@ const Navbar = () => {
           </Link>
           {user ? (
             <>
+              {userRole === "superadmin" && (
+                <Link to="/superadmin" className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground">
+                  Super Admin
+                </Link>
+              )}
               {(userRole === "admin" || userRole === "superadmin") && (
                 <Link to="/admin" className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground">
                   Painel Admin
@@ -30,6 +35,9 @@ const Navbar = () => {
               )}
               <Link to="/my-reservations" className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground">
                 Minhas Reservas
+              </Link>
+              <Link to="/register-restaurant" className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground">
+                Cadastrar Restaurante
               </Link>
               <Button variant="ghost" size="sm" onClick={signOut}>
                 Sair
@@ -62,6 +70,11 @@ const Navbar = () => {
             </Link>
             {user ? (
               <>
+                {userRole === "superadmin" && (
+                  <Link to="/superadmin" className="text-sm font-medium" onClick={() => setMobileOpen(false)}>
+                    Super Admin
+                  </Link>
+                )}
                 {(userRole === "admin" || userRole === "superadmin") && (
                   <Link to="/admin" className="text-sm font-medium" onClick={() => setMobileOpen(false)}>
                     Painel Admin
@@ -69,6 +82,9 @@ const Navbar = () => {
                 )}
                 <Link to="/my-reservations" className="text-sm font-medium" onClick={() => setMobileOpen(false)}>
                   Minhas Reservas
+                </Link>
+                <Link to="/register-restaurant" className="text-sm font-medium" onClick={() => setMobileOpen(false)}>
+                  Cadastrar Restaurante
                 </Link>
                 <Button variant="ghost" size="sm" onClick={() => { signOut(); setMobileOpen(false); }}>
                   Sair
