@@ -167,10 +167,10 @@ const RestaurantDetail = () => {
                 ) : date && !dateIsOperating ? (
                   <p className="text-sm text-muted-foreground">Sem horários disponíveis</p>
                 ) : (
-                  <Select value={timeSlot} onValueChange={setTimeSlot} required>
+                  <Select value={timeSlot} onValueChange={setTimeSlot} disabled>
                     <SelectTrigger><SelectValue placeholder="Selecione a data primeiro" /></SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="" disabled>Selecione uma data</SelectItem>
+                      <SelectItem value="__placeholder" disabled>Selecione uma data</SelectItem>
                     </SelectContent>
                   </Select>
                 )}
