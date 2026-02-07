@@ -62,7 +62,17 @@ const Restaurants = () => {
           {filtered.map((restaurant) => (
             <Link key={restaurant.id} to={`/restaurants/${restaurant.id}`}>
               <Card className="group overflow-hidden transition-shadow hover:shadow-lg">
-                <div className="aspect-[16/10] bg-gradient-to-br from-primary/20 to-accent/20" />
+                {restaurant.images && restaurant.images.length > 0 ? (
+                  <div className="aspect-[16/10] overflow-hidden">
+                    <img
+                      src={restaurant.images[0]}
+                      alt={restaurant.name}
+                      className="h-full w-full object-cover transition-transform group-hover:scale-105"
+                    />
+                  </div>
+                ) : (
+                  <div className="aspect-[16/10] bg-gradient-to-br from-primary/20 to-accent/20" />
+                )}
                 <CardContent className="p-5">
                   <h3 className="font-serif text-lg font-semibold group-hover:text-primary">
                     {restaurant.name}
