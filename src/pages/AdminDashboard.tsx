@@ -2,14 +2,13 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CalendarDays, Clock, Users, Check, X, UserCheck } from "lucide-react";
 import { toast } from "sonner";
 import { format } from "date-fns";
-import { ptBR } from "date-fns/locale";
 import type { Tables } from "@/integrations/supabase/types";
 
 type ReservationRow = Tables<"reservations">;
@@ -31,21 +30,34 @@ const statusLabels: Record<string, string> = {
 };
 
 const AdminDashboard = () => {
-  const { user } = useAuth();
+  const { user, userRole } = useAuth();
   const [restaurant, setRestaurant] = useState<Tables<"restaurants"> | null>(null);
   const [reservations, setReservations] = useState<ReservationRow[]>([]);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState("today");
+  const [activeTab, setActiveTab] = useState("pending");
 
   useEffect(() => {
     if (!user) return;
     const fetchData = async () => {
-      // Get restaurant owned by user
-      const { data: r } = await supabase
-        .from("restaurants")
-        .select("*")
-        .eq("owner_user_id", user.id)
-        .maybeSingle();
+      // Superadmins can pick any restaurant; regular admins see their own
+      let r: Tables<"restaurants"> | null = null;
+
+      if (userRole === "superadmin") {
+        const { data } = await supabase
+          .from("restaurants")
+          .select("*")
+          .limit(1)
+          .maybeSingle();
+        r = data;
+      } else {
+        const { data } = await supabase
+          .from("restaurants")
+          .select("*")
+          .eq("owner_user_id", user.id)
+          .maybeSingle();
+        r = data;
+      }
+
       setRestaurant(r);
 
       if (r) {
@@ -60,7 +72,7 @@ const AdminDashboard = () => {
       setLoading(false);
     };
     fetchData();
-  }, [user]);
+  }, [user, userRole]);
 
   const updateStatus = async (id: string, status: string) => {
     const updateData: Record<string, unknown> = { status };
@@ -84,6 +96,7 @@ const AdminDashboard = () => {
   const today = new Date().toISOString().split("T")[0];
 
   const filteredReservations = reservations.filter((r) => {
+    if (activeTab === "pending") return r.status === "pending";
     if (activeTab === "today") return r.date === today;
     if (activeTab === "upcoming") return r.date >= today && r.status !== "cancelled";
     if (activeTab === "past") return r.date < today;
@@ -133,21 +146,21 @@ const AdminDashboard = () => {
             </div>
           </CardContent>
         </Card>
-        <Card>
+        <Card className={pendingCount > 0 ? "border-yellow-400/50 bg-yellow-50/50 dark:bg-yellow-950/20" : ""}>
           <CardContent className="flex items-center gap-4 p-5">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-warning/10">
-              <Clock className="h-5 w-5 text-warning" />
+            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-yellow-500/10">
+              <Clock className="h-5 w-5 text-yellow-600" />
             </div>
             <div>
               <p className="text-2xl font-bold">{pendingCount}</p>
-              <p className="text-sm text-muted-foreground">Pendentes</p>
+              <p className="text-sm text-muted-foreground">Aguardando confirmação</p>
             </div>
           </CardContent>
         </Card>
         <Card>
           <CardContent className="flex items-center gap-4 p-5">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-success/10">
-              <Users className="h-5 w-5 text-success" />
+            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-green-500/10">
+              <Users className="h-5 w-5 text-green-600" />
             </div>
             <div>
               <p className="text-2xl font-bold">{reservations.length}</p>
@@ -160,6 +173,14 @@ const AdminDashboard = () => {
       {/* Reservations */}
       <Tabs value={activeTab} onValueChange={setActiveTab}>
         <TabsList>
+          <TabsTrigger value="pending" className="gap-1">
+            Pendentes
+            {pendingCount > 0 && (
+              <span className="ml-1 rounded-full bg-yellow-500 px-1.5 py-0.5 text-xs text-white">
+                {pendingCount}
+              </span>
+            )}
+          </TabsTrigger>
           <TabsTrigger value="today">Hoje</TabsTrigger>
           <TabsTrigger value="upcoming">Próximas</TabsTrigger>
           <TabsTrigger value="past">Passadas</TabsTrigger>
@@ -168,11 +189,15 @@ const AdminDashboard = () => {
 
         <TabsContent value={activeTab} className="mt-6">
           {filteredReservations.length === 0 ? (
-            <div className="py-12 text-center text-muted-foreground">Nenhuma reserva encontrada.</div>
+            <div className="py-12 text-center text-muted-foreground">
+              {activeTab === "pending"
+                ? "Nenhuma reserva pendente de confirmação."
+                : "Nenhuma reserva encontrada."}
+            </div>
           ) : (
             <div className="space-y-3">
               {filteredReservations.map((r) => (
-                <Card key={r.id}>
+                <Card key={r.id} className={r.status === "pending" ? "border-yellow-400/50" : ""}>
                   <CardContent className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
                     <div className="space-y-1">
                       <div className="flex items-center gap-2">
