@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { MapPin, Phone, Clock, Users } from "lucide-react";
+import { MapPin, Phone, Clock, Users, UserCheck } from "lucide-react";
 import { toast } from "sonner";
 import { generateTimeSlotsForDay, isOperatingDay } from "@/lib/operating-hours";
 import type { Tables } from "@/integrations/supabase/types";
@@ -21,6 +21,11 @@ const RestaurantDetail = () => {
   const [environments, setEnvironments] = useState<Tables<"environments">[]>([]);
   const [loading, setLoading] = useState(true);
 
+  // Profile data
+  const [profileName, setProfileName] = useState("");
+  const [profilePhone, setProfilePhone] = useState("");
+  const [profileLoaded, setProfileLoaded] = useState(false);
+
   // Reservation form
   const [date, setDate] = useState("");
   const [timeSlot, setTimeSlot] = useState("");
@@ -31,6 +36,7 @@ const RestaurantDetail = () => {
   const [notes, setNotes] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
+  // Fetch restaurant + environments
   useEffect(() => {
     if (!id) return;
     const fetchData = async () => {
@@ -45,9 +51,34 @@ const RestaurantDetail = () => {
     fetchData();
   }, [id]);
 
+  // Fetch user profile and pre-fill
+  useEffect(() => {
+    if (!user) return;
+    const fetchProfile = async () => {
+      const { data } = await supabase
+        .from("profiles")
+        .select("name, phone")
+        .eq("id", user.id)
+        .maybeSingle();
+
+      const name = data?.name || user.user_metadata?.name || "";
+      const phone = data?.phone || "";
+
+      setProfileName(name);
+      setProfilePhone(phone);
+      setGuestName(name);
+      setGuestPhone(phone);
+      setProfileLoaded(true);
+    };
+    fetchProfile();
+  }, [user]);
+
   const operatingDays = (restaurant?.operating_days ?? {}) as Record<string, { open: string; close: string }>;
   const availableSlots = date ? generateTimeSlotsForDay(operatingDays, date) : [];
   const dateIsOperating = date ? isOperatingDay(operatingDays, date) : true;
+
+  const hasName = !!profileName;
+  const hasPhone = !!profilePhone;
 
   const handleReserve = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -64,13 +95,23 @@ const RestaurantDetail = () => {
     }
 
     setSubmitting(true);
+
+    // Update profile if user provided new/changed data
+    const profileUpdates: Record<string, string> = {};
+    if (guestName && guestName !== profileName) profileUpdates.name = guestName;
+    if (guestPhone && guestPhone !== profilePhone) profileUpdates.phone = guestPhone;
+
+    if (Object.keys(profileUpdates).length > 0) {
+      await supabase.from("profiles").update(profileUpdates).eq("id", user.id);
+    }
+
     const { error } = await supabase.from("reservations").insert({
       restaurant_id: restaurant.id,
       user_id: user.id,
       date,
       time_slot: timeSlot,
       people_count: parseInt(peopleCount),
-      guest_name: guestName || user.user_metadata?.name || "Convidado",
+      guest_name: guestName || "Convidado",
       guest_phone: guestPhone,
       preferred_environment_id: environmentId || null,
       notes: notes || null,
@@ -188,14 +229,35 @@ const RestaurantDetail = () => {
                   </SelectContent>
                 </Select>
               </div>
-              <div className="space-y-2">
-                <Label>Seu nome</Label>
-                <Input value={guestName} onChange={(e) => setGuestName(e.target.value)} placeholder="Nome completo" required />
-              </div>
-              <div className="space-y-2">
-                <Label>Telefone</Label>
-                <Input value={guestPhone} onChange={(e) => setGuestPhone(e.target.value)} placeholder="(11) 99999-9999" />
-              </div>
+
+              {/* Name: show pre-filled info or editable field */}
+              {user && profileLoaded && hasName ? (
+                <div className="flex items-center gap-2 rounded-md bg-muted/50 px-3 py-2 text-sm">
+                  <UserCheck className="h-4 w-4 text-primary" />
+                  <span className="text-muted-foreground">Reserva em nome de</span>
+                  <span className="font-medium">{guestName}</span>
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  <Label>Seu nome</Label>
+                  <Input value={guestName} onChange={(e) => setGuestName(e.target.value)} placeholder="Nome completo" required />
+                </div>
+              )}
+
+              {/* Phone: show pre-filled info or editable field */}
+              {user && profileLoaded && hasPhone ? (
+                <div className="flex items-center gap-2 rounded-md bg-muted/50 px-3 py-2 text-sm">
+                  <Phone className="h-4 w-4 text-primary" />
+                  <span className="text-muted-foreground">Telefone</span>
+                  <span className="font-medium">{guestPhone}</span>
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  <Label>Telefone</Label>
+                  <Input value={guestPhone} onChange={(e) => setGuestPhone(e.target.value)} placeholder="(11) 99999-9999" required />
+                </div>
+              )}
+
               {environments.length > 0 && (
                 <div className="space-y-2">
                   <Label>Ambiente</Label>
