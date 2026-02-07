@@ -10,6 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { MapPin, Phone, Clock, Users } from "lucide-react";
 import { toast } from "sonner";
+import { generateTimeSlotsForDay, isOperatingDay } from "@/lib/operating-hours";
 import type { Tables } from "@/integrations/supabase/types";
 
 const RestaurantDetail = () => {
@@ -32,7 +33,7 @@ const RestaurantDetail = () => {
 
   useEffect(() => {
     if (!id) return;
-    const fetch = async () => {
+    const fetchData = async () => {
       const [{ data: r }, { data: e }] = await Promise.all([
         supabase.from("restaurants").select("*").eq("id", id).single(),
         supabase.from("environments").select("*").eq("restaurant_id", id).eq("is_active", true),
@@ -41,17 +42,12 @@ const RestaurantDetail = () => {
       setEnvironments(e ?? []);
       setLoading(false);
     };
-    fetch();
+    fetchData();
   }, [id]);
 
-  const generateTimeSlots = () => {
-    const slots: string[] = [];
-    for (let h = 11; h <= 22; h++) {
-      slots.push(`${h.toString().padStart(2, "0")}:00`);
-      if (h < 22) slots.push(`${h.toString().padStart(2, "0")}:30`);
-    }
-    return slots;
-  };
+  const operatingDays = (restaurant?.operating_days ?? {}) as Record<string, { open: string; close: string }>;
+  const availableSlots = date ? generateTimeSlotsForDay(operatingDays, date) : [];
+  const dateIsOperating = date ? isOperatingDay(operatingDays, date) : true;
 
   const handleReserve = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -61,6 +57,11 @@ const RestaurantDetail = () => {
       return;
     }
     if (!restaurant) return;
+
+    if (!isOperatingDay(operatingDays, date)) {
+      toast.error("O restaurante não funciona neste dia.");
+      return;
+    }
 
     setSubmitting(true);
     const { error } = await supabase.from("reservations").insert({
@@ -106,7 +107,17 @@ const RestaurantDetail = () => {
       <div className="grid gap-8 lg:grid-cols-3">
         {/* Restaurant info */}
         <div className="lg:col-span-2">
-          <div className="aspect-[16/7] rounded-xl bg-gradient-to-br from-primary/20 to-accent/20" />
+          {restaurant.images && restaurant.images.length > 0 ? (
+            <div className="aspect-[16/7] overflow-hidden rounded-xl">
+              <img
+                src={restaurant.images[0]}
+                alt={restaurant.name}
+                className="h-full w-full object-cover"
+              />
+            </div>
+          ) : (
+            <div className="aspect-[16/7] rounded-xl bg-gradient-to-br from-primary/20 to-accent/20" />
+          )}
           <h1 className="mt-6 font-serif text-3xl font-bold">{restaurant.name}</h1>
           <div className="mt-3 flex flex-wrap gap-4 text-sm text-muted-foreground">
             {restaurant.location && (
@@ -131,18 +142,38 @@ const RestaurantDetail = () => {
             <form onSubmit={handleReserve} className="space-y-4">
               <div className="space-y-2">
                 <Label>Data</Label>
-                <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} required min={new Date().toISOString().split("T")[0]} />
+                <Input
+                  type="date"
+                  value={date}
+                  onChange={(e) => { setDate(e.target.value); setTimeSlot(""); }}
+                  required
+                  min={new Date().toISOString().split("T")[0]}
+                />
+                {date && !dateIsOperating && (
+                  <p className="text-xs text-destructive">Restaurante fechado neste dia</p>
+                )}
               </div>
               <div className="space-y-2">
                 <Label>Horário</Label>
-                <Select value={timeSlot} onValueChange={setTimeSlot} required>
-                  <SelectTrigger><SelectValue placeholder="Selecione" /></SelectTrigger>
-                  <SelectContent>
-                    {generateTimeSlots().map((s) => (
-                      <SelectItem key={s} value={s}>{s}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                {availableSlots.length > 0 ? (
+                  <Select value={timeSlot} onValueChange={setTimeSlot} required>
+                    <SelectTrigger><SelectValue placeholder="Selecione" /></SelectTrigger>
+                    <SelectContent>
+                      {availableSlots.map((s) => (
+                        <SelectItem key={s} value={s}>{s}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                ) : date && !dateIsOperating ? (
+                  <p className="text-sm text-muted-foreground">Sem horários disponíveis</p>
+                ) : (
+                  <Select value={timeSlot} onValueChange={setTimeSlot} required>
+                    <SelectTrigger><SelectValue placeholder="Selecione a data primeiro" /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="" disabled>Selecione uma data</SelectItem>
+                    </SelectContent>
+                  </Select>
+                )}
               </div>
               <div className="space-y-2">
                 <Label>Pessoas</Label>
@@ -182,7 +213,7 @@ const RestaurantDetail = () => {
                 <Label>Observações</Label>
                 <Textarea value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Alguma observação especial?" rows={2} />
               </div>
-              <Button type="submit" className="w-full" disabled={submitting}>
+              <Button type="submit" className="w-full" disabled={submitting || (date !== "" && !dateIsOperating)}>
                 {submitting ? "Reservando..." : "Confirmar reserva"}
               </Button>
             </form>

@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -6,7 +6,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { CalendarDays, Clock, Users, Check, X, UserCheck } from "lucide-react";
+import { CalendarDays, Clock, Users, Check, X, UserCheck, Settings } from "lucide-react";
 import { toast } from "sonner";
 import { format } from "date-fns";
 import ManualReservationForm from "@/components/ManualReservationForm";
@@ -134,20 +134,27 @@ const AdminDashboard = () => {
           <h1 className="font-serif text-3xl font-bold">{restaurant.name}</h1>
           <p className="text-muted-foreground">Gerencie suas reservas</p>
         </div>
-        <ManualReservationForm
-          restaurantId={restaurant.id}
-          operatingDays={restaurant.operating_days as Record<string, { open: string; close: string }>}
-          onCreated={() => {
-            // Refetch reservations
-            supabase
-              .from("reservations")
-              .select("*")
-              .eq("restaurant_id", restaurant.id)
-              .order("date", { ascending: true })
-              .order("time_slot", { ascending: true })
-              .then(({ data }) => setReservations(data ?? []));
-          }}
-        />
+        <div className="flex gap-2">
+          <Link to="/admin/settings">
+            <Button variant="outline" className="gap-2">
+              <Settings className="h-4 w-4" />
+              <span className="hidden sm:inline">Configurações</span>
+            </Button>
+          </Link>
+          <ManualReservationForm
+            restaurantId={restaurant.id}
+            operatingDays={restaurant.operating_days as Record<string, { open: string; close: string }>}
+            onCreated={() => {
+              supabase
+                .from("reservations")
+                .select("*")
+                .eq("restaurant_id", restaurant.id)
+                .order("date", { ascending: true })
+                .order("time_slot", { ascending: true })
+                .then(({ data }) => setReservations(data ?? []));
+            }}
+          />
+        </div>
       </div>
 
       {/* Stats */}

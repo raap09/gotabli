@@ -21,6 +21,7 @@ import {
 } from "@/components/ui/select";
 import { Plus } from "lucide-react";
 import { toast } from "sonner";
+import { generateTimeSlotsForDay, isOperatingDay } from "@/lib/operating-hours";
 
 interface ManualReservationFormProps {
   restaurantId: string;
@@ -65,11 +66,22 @@ const ManualReservationForm = ({ restaurantId, operatingDays, onCreated }: Manua
     });
   };
 
+  const availableSlots = form.date
+    ? generateTimeSlotsForDay(operatingDays, form.date)
+    : [];
+
+  const dateIsOperating = form.date ? isOperatingDay(operatingDays, form.date) : true;
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
     if (!form.guest_name.trim() || !form.date || !form.time_slot) {
       toast.error("Preencha nome, data e horário");
+      return;
+    }
+
+    if (!isOperatingDay(operatingDays, form.date)) {
+      toast.error("O restaurante não funciona neste dia");
       return;
     }
 
@@ -145,20 +157,40 @@ const ManualReservationForm = ({ restaurantId, operatingDays, onCreated }: Manua
                 id="date"
                 type="date"
                 value={form.date}
-                onChange={(e) => updateField("date", e.target.value)}
+                onChange={(e) => {
+                  updateField("date", e.target.value);
+                  updateField("time_slot", ""); // Reset time when date changes
+                }}
                 min={new Date().toISOString().split("T")[0]}
                 required
               />
+              {form.date && !dateIsOperating && (
+                <p className="text-xs text-destructive">Restaurante fechado neste dia</p>
+              )}
             </div>
             <div className="space-y-2">
               <Label htmlFor="time_slot">Horário *</Label>
-              <Input
-                id="time_slot"
-                type="time"
-                value={form.time_slot}
-                onChange={(e) => updateField("time_slot", e.target.value)}
-                required
-              />
+              {availableSlots.length > 0 ? (
+                <Select value={form.time_slot} onValueChange={(v) => updateField("time_slot", v)}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Selecione" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {availableSlots.map((s) => (
+                      <SelectItem key={s} value={s}>{s}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              ) : (
+                <Input
+                  id="time_slot"
+                  type="time"
+                  value={form.time_slot}
+                  onChange={(e) => updateField("time_slot", e.target.value)}
+                  disabled={form.date !== "" && !dateIsOperating}
+                  required
+                />
+              )}
             </div>
           </div>
 
@@ -214,7 +246,7 @@ const ManualReservationForm = ({ restaurantId, operatingDays, onCreated }: Manua
             />
           </div>
 
-          <Button type="submit" className="w-full" disabled={loading}>
+          <Button type="submit" className="w-full" disabled={loading || (form.date !== "" && !dateIsOperating)}>
             {loading ? "Criando..." : "Criar Reserva"}
           </Button>
         </form>
