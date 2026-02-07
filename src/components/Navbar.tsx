@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { UtensilsCrossed, Menu, X } from "lucide-react";
@@ -7,6 +7,12 @@ import { useState } from "react";
 const Navbar = () => {
   const { user, signOut, userRole } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const navigate = useNavigate();
+
+  const handleSignOut = async () => {
+    await signOut();
+    navigate("/");
+  };
 
   return (
     <header className="sticky top-0 z-50 border-b bg-background/80 backdrop-blur-md">
@@ -39,7 +45,7 @@ const Navbar = () => {
               <Link to="/register-restaurant" className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground">
                 Cadastrar Restaurante
               </Link>
-              <Button variant="ghost" size="sm" onClick={signOut}>
+              <Button variant="ghost" size="sm" onClick={handleSignOut}>
                 Sair
               </Button>
             </>
@@ -86,7 +92,7 @@ const Navbar = () => {
                 <Link to="/register-restaurant" className="text-sm font-medium" onClick={() => setMobileOpen(false)}>
                   Cadastrar Restaurante
                 </Link>
-                <Button variant="ghost" size="sm" onClick={() => { signOut(); setMobileOpen(false); }}>
+                <Button variant="ghost" size="sm" onClick={() => { handleSignOut(); setMobileOpen(false); }}>
                   Sair
                 </Button>
               </>
