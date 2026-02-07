@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -101,7 +102,10 @@ const AdminDashboard = () => {
     return (
       <div className="container py-20 text-center">
         <h1 className="mb-4 font-serif text-2xl font-bold">Painel do Restaurante</h1>
-        <p className="text-muted-foreground">Você não tem um restaurante cadastrado ainda.</p>
+        <p className="mb-6 text-muted-foreground">Você não tem um restaurante cadastrado ainda.</p>
+        <Link to="/register-restaurant">
+          <Button>Cadastrar Restaurante</Button>
+        </Link>
       </div>
     );
   }
