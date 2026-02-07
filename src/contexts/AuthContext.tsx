@@ -20,6 +20,20 @@ const AuthContext = createContext<AuthContextType>({
 
 export const useAuth = () => useContext(AuthContext);
 
+const fetchUserRole = async (userId: string): Promise<string> => {
+  try {
+    const { data } = await supabase
+      .from("user_roles")
+      .select("role")
+      .eq("user_id", userId)
+      .maybeSingle();
+    return data?.role ?? "client";
+  } catch (err) {
+    console.error("Error fetching user role:", err);
+    return "client";
+  }
+};
+
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
@@ -27,44 +41,72 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [userRole, setUserRole] = useState<string | null>(null);
 
   useEffect(() => {
+    let isMounted = true;
+
+    // Listener for ONGOING auth changes (does NOT control loading)
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       async (_event, session) => {
+        if (!isMounted) return;
         setSession(session);
         setUser(session?.user ?? null);
 
         if (session?.user) {
-          const { data } = await supabase
-            .from("user_roles")
-            .select("role")
-            .eq("user_id", session.user.id)
-            .maybeSingle();
-          setUserRole(data?.role ?? "client");
+          // Use setTimeout to avoid potential deadlock with Supabase client
+          setTimeout(async () => {
+            if (!isMounted) return;
+            const role = await fetchUserRole(session.user.id);
+            if (isMounted) setUserRole(role);
+          }, 0);
         } else {
           setUserRole(null);
         }
-        setLoading(false);
       }
     );
 
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session);
-      setUser(session?.user ?? null);
-      if (session?.user) {
-        supabase
-          .from("user_roles")
-          .select("role")
-          .eq("user_id", session.user.id)
-          .maybeSingle()
-          .then(({ data }) => {
-            setUserRole(data?.role ?? "client");
-            setLoading(false);
-          });
-      } else {
-        setLoading(false);
-      }
-    });
+    // INITIAL load (controls loading state)
+    const initializeAuth = async () => {
+      try {
+        const { data: { session }, error } = await supabase.auth.getSession();
 
-    return () => subscription.unsubscribe();
+        if (error) {
+          console.error("Session error, clearing auth state:", error);
+          // Clear corrupted session data
+          await supabase.auth.signOut({ scope: 'local' });
+          if (isMounted) {
+            setSession(null);
+            setUser(null);
+            setUserRole(null);
+          }
+          return;
+        }
+
+        if (!isMounted) return;
+        setSession(session);
+        setUser(session?.user ?? null);
+
+        if (session?.user) {
+          const role = await fetchUserRole(session.user.id);
+          if (isMounted) setUserRole(role);
+        }
+      } catch (err) {
+        console.error("Auth initialization error:", err);
+        // On any error, clear state and continue — don't block the app
+        if (isMounted) {
+          setSession(null);
+          setUser(null);
+          setUserRole(null);
+        }
+      } finally {
+        if (isMounted) setLoading(false);
+      }
+    };
+
+    initializeAuth();
+
+    return () => {
+      isMounted = false;
+      subscription.unsubscribe();
+    };
   }, []);
 
   const signOut = async () => {
@@ -73,9 +115,19 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     } catch (error) {
       console.error("Sign out error:", error);
     } finally {
+      // Always clear state, even if signOut fails
       setUser(null);
       setSession(null);
       setUserRole(null);
+      // Clear any lingering Supabase keys from localStorage
+      try {
+        const keysToRemove = Object.keys(localStorage).filter(
+          (key) => key.startsWith("sb-") || key.startsWith("supabase")
+        );
+        keysToRemove.forEach((key) => localStorage.removeItem(key));
+      } catch (e) {
+        // localStorage might not be available
+      }
     }
   };
 
