@@ -11,6 +11,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
 import { ArrowLeft, Plus, Trash2, Save } from "lucide-react";
+import ImageUpload from "@/components/ImageUpload";
 import type { Tables } from "@/integrations/supabase/types";
 
 const DAYS = [
@@ -42,6 +43,7 @@ const RestaurantSettings = () => {
     table_duration_minutes: 120,
     cancellation_hours: 2,
     environment_required: false,
+    images: [] as string[],
   });
   const [days, setDays] = useState<Record<string, { enabled: boolean; open: string; close: string }>>(
     Object.fromEntries(DAYS.map((d) => [d.key, { enabled: false, open: "11:00", close: "23:00" }]))
@@ -78,6 +80,7 @@ const RestaurantSettings = () => {
         table_duration_minutes: r.table_duration_minutes,
         cancellation_hours: r.cancellation_hours,
         environment_required: r.environment_required,
+        images: r.images ?? [],
       });
 
       // Parse operating_days
@@ -130,6 +133,7 @@ const RestaurantSettings = () => {
         cancellation_hours: form.cancellation_hours,
         environment_required: form.environment_required,
         operating_days: operatingDays,
+        images: form.images,
       })
       .eq("id", restaurant.id);
     setSaving(false);
@@ -278,6 +282,15 @@ const RestaurantSettings = () => {
               <div className="flex items-center gap-3">
                 <Switch checked={form.environment_required} onCheckedChange={(v) => setForm((f) => ({ ...f, environment_required: v }))} />
                 <Label>Exigir escolha de ambiente na reserva</Label>
+              </div>
+              <div className="space-y-2">
+                <Label>Fotos do restaurante</Label>
+                <ImageUpload
+                  images={form.images}
+                  onChange={(imgs) => setForm((f) => ({ ...f, images: imgs }))}
+                  folder={restaurant?.id ?? "tmp"}
+                  maxImages={5}
+                />
               </div>
               <Button onClick={handleSaveSettings} disabled={saving} className="gap-2">
                 <Save className="h-4 w-4" />
