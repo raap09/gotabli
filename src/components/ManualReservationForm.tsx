@@ -1,0 +1,226 @@
+import { useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Plus } from "lucide-react";
+import { toast } from "sonner";
+
+interface ManualReservationFormProps {
+  restaurantId: string;
+  operatingDays: Record<string, { open: string; close: string }>;
+  onCreated: () => void;
+}
+
+const SOURCE_OPTIONS = [
+  { value: "phone", label: "Telefone" },
+  { value: "walkin", label: "Presencial" },
+  { value: "whatsapp", label: "WhatsApp" },
+  { value: "other", label: "Outro" },
+];
+
+const ManualReservationForm = ({ restaurantId, operatingDays, onCreated }: ManualReservationFormProps) => {
+  const [open, setOpen] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [form, setForm] = useState({
+    guest_name: "",
+    guest_phone: "",
+    date: "",
+    time_slot: "",
+    people_count: 2,
+    notes: "",
+    source_details: "phone",
+    status: "confirmed",
+  });
+
+  const updateField = (field: string, value: string | number) =>
+    setForm((f) => ({ ...f, [field]: value }));
+
+  const resetForm = () => {
+    setForm({
+      guest_name: "",
+      guest_phone: "",
+      date: "",
+      time_slot: "",
+      people_count: 2,
+      notes: "",
+      source_details: "phone",
+      status: "confirmed",
+    });
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+
+    if (!form.guest_name.trim() || !form.date || !form.time_slot) {
+      toast.error("Preencha nome, data e horário");
+      return;
+    }
+
+    setLoading(true);
+    const { error } = await supabase.from("reservations").insert({
+      restaurant_id: restaurantId,
+      guest_name: form.guest_name.trim(),
+      guest_phone: form.guest_phone.trim(),
+      date: form.date,
+      time_slot: form.time_slot,
+      people_count: form.people_count,
+      notes: form.notes.trim() || null,
+      source: "manual" as const,
+      source_details: form.source_details,
+      status: form.status as any,
+    });
+    setLoading(false);
+
+    if (error) {
+      console.error(error);
+      toast.error("Erro ao criar reserva");
+    } else {
+      toast.success("Reserva criada com sucesso");
+      resetForm();
+      setOpen(false);
+      onCreated();
+    }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <Button className="gap-2">
+          <Plus className="h-4 w-4" />
+          Nova Reserva
+        </Button>
+      </DialogTrigger>
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle className="font-serif">Nova Reserva Manual</DialogTitle>
+          <DialogDescription>
+            Adicione uma reserva feita por telefone, presencialmente ou outro canal.
+          </DialogDescription>
+        </DialogHeader>
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div className="space-y-2">
+            <Label htmlFor="guest_name">Nome do cliente *</Label>
+            <Input
+              id="guest_name"
+              value={form.guest_name}
+              onChange={(e) => updateField("guest_name", e.target.value)}
+              placeholder="Nome completo"
+              maxLength={100}
+              required
+            />
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="guest_phone">Telefone</Label>
+            <Input
+              id="guest_phone"
+              value={form.guest_phone}
+              onChange={(e) => updateField("guest_phone", e.target.value)}
+              placeholder="(11) 99999-9999"
+              maxLength={20}
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="date">Data *</Label>
+              <Input
+                id="date"
+                type="date"
+                value={form.date}
+                onChange={(e) => updateField("date", e.target.value)}
+                min={new Date().toISOString().split("T")[0]}
+                required
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="time_slot">Horário *</Label>
+              <Input
+                id="time_slot"
+                type="time"
+                value={form.time_slot}
+                onChange={(e) => updateField("time_slot", e.target.value)}
+                required
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="people_count">Pessoas</Label>
+              <Input
+                id="people_count"
+                type="number"
+                value={form.people_count}
+                onChange={(e) => updateField("people_count", Math.max(1, +e.target.value))}
+                min={1}
+                max={50}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label>Origem</Label>
+              <Select value={form.source_details} onValueChange={(v) => updateField("source_details", v)}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {SOURCE_OPTIONS.map((o) => (
+                    <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <Label>Status inicial</Label>
+            <Select value={form.status} onValueChange={(v) => updateField("status", v)}>
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="confirmed">Confirmada</SelectItem>
+                <SelectItem value="pending">Pendente</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="notes">Observações</Label>
+            <Textarea
+              id="notes"
+              value={form.notes}
+              onChange={(e) => updateField("notes", e.target.value)}
+              placeholder="Alergias, aniversário, preferências..."
+              rows={2}
+              maxLength={500}
+            />
+          </div>
+
+          <Button type="submit" className="w-full" disabled={loading}>
+            {loading ? "Criando..." : "Criar Reserva"}
+          </Button>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+};
+
+export default ManualReservationForm;

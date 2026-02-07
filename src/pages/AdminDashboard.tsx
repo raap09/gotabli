@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -9,6 +9,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CalendarDays, Clock, Users, Check, X, UserCheck } from "lucide-react";
 import { toast } from "sonner";
 import { format } from "date-fns";
+import ManualReservationForm from "@/components/ManualReservationForm";
 import type { Tables } from "@/integrations/supabase/types";
 
 type ReservationRow = Tables<"reservations">;
@@ -128,9 +129,25 @@ const AdminDashboard = () => {
 
   return (
     <div className="container py-12">
-      <div className="mb-8">
-        <h1 className="font-serif text-3xl font-bold">{restaurant.name}</h1>
-        <p className="text-muted-foreground">Gerencie suas reservas</p>
+      <div className="mb-8 flex items-center justify-between">
+        <div>
+          <h1 className="font-serif text-3xl font-bold">{restaurant.name}</h1>
+          <p className="text-muted-foreground">Gerencie suas reservas</p>
+        </div>
+        <ManualReservationForm
+          restaurantId={restaurant.id}
+          operatingDays={restaurant.operating_days as Record<string, { open: string; close: string }>}
+          onCreated={() => {
+            // Refetch reservations
+            supabase
+              .from("reservations")
+              .select("*")
+              .eq("restaurant_id", restaurant.id)
+              .order("date", { ascending: true })
+              .order("time_slot", { ascending: true })
+              .then(({ data }) => setReservations(data ?? []));
+          }}
+        />
       </div>
 
       {/* Stats */}
