@@ -146,6 +146,7 @@ export type Database = {
           email: string | null
           id: string
           name: string
+          phone: string | null
           picture: string | null
           updated_at: string
         }
@@ -154,6 +155,7 @@ export type Database = {
           email?: string | null
           id: string
           name: string
+          phone?: string | null
           picture?: string | null
           updated_at?: string
         }
@@ -162,6 +164,7 @@ export type Database = {
           email?: string | null
           id?: string
           name?: string
+          phone?: string | null
           picture?: string | null
           updated_at?: string
         }
