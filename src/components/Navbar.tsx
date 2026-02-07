@@ -1,11 +1,13 @@
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
+import { useUserRestaurant } from "@/hooks/useUserRestaurant";
 import { Button } from "@/components/ui/button";
 import { UtensilsCrossed, Menu, X } from "lucide-react";
 import { useState } from "react";
 
 const Navbar = () => {
   const { user, signOut, userRole } = useAuth();
+  const { hasRestaurant } = useUserRestaurant();
   const [mobileOpen, setMobileOpen] = useState(false);
   const navigate = useNavigate();
 
@@ -17,6 +19,8 @@ const Navbar = () => {
       console.error("Logout failed:", error);
     }
   };
+
+  const showAdminMenu = userRole === "superadmin" || userRole === "admin" || hasRestaurant;
 
   return (
     <header className="sticky top-0 z-50 border-b bg-background/80 backdrop-blur-md">
@@ -38,7 +42,7 @@ const Navbar = () => {
                   Super Admin
                 </Link>
               )}
-              {(userRole === "admin" || userRole === "superadmin") && (
+              {showAdminMenu && (
                 <Link to="/admin" className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground">
                   Painel Admin
                 </Link>
@@ -46,9 +50,11 @@ const Navbar = () => {
               <Link to="/my-reservations" className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground">
                 Minhas Reservas
               </Link>
-              <Link to="/register-restaurant" className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground">
-                Cadastrar Restaurante
-              </Link>
+              {!hasRestaurant && (
+                <Link to="/register-restaurant" className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground">
+                  Cadastrar Restaurante
+                </Link>
+              )}
               <Button variant="ghost" size="sm" onClick={handleSignOut}>
                 Sair
               </Button>
@@ -85,7 +91,7 @@ const Navbar = () => {
                     Super Admin
                   </Link>
                 )}
-                {(userRole === "admin" || userRole === "superadmin") && (
+                {showAdminMenu && (
                   <Link to="/admin" className="text-sm font-medium" onClick={() => setMobileOpen(false)}>
                     Painel Admin
                   </Link>
@@ -93,9 +99,11 @@ const Navbar = () => {
                 <Link to="/my-reservations" className="text-sm font-medium" onClick={() => setMobileOpen(false)}>
                   Minhas Reservas
                 </Link>
-                <Link to="/register-restaurant" className="text-sm font-medium" onClick={() => setMobileOpen(false)}>
-                  Cadastrar Restaurante
-                </Link>
+                {!hasRestaurant && (
+                  <Link to="/register-restaurant" className="text-sm font-medium" onClick={() => setMobileOpen(false)}>
+                    Cadastrar Restaurante
+                  </Link>
+                )}
                 <Button variant="ghost" size="sm" onClick={() => { handleSignOut(); setMobileOpen(false); }}>
                   Sair
                 </Button>
