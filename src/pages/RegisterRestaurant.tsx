@@ -73,6 +73,12 @@ const RegisterRestaurant = () => {
       toast.error("Erro ao cadastrar restaurante");
       console.error(error);
     } else {
+      // Promote user to admin role
+      await supabase
+        .from("user_roles")
+        .update({ role: "admin" as any })
+        .eq("user_id", user.id);
+
       toast.success("Restaurante cadastrado! Aguardando aprovação.");
       navigate("/admin");
     }
