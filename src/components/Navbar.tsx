@@ -1,0 +1,94 @@
+import { Link } from "react-router-dom";
+import { useAuth } from "@/contexts/AuthContext";
+import { Button } from "@/components/ui/button";
+import { UtensilsCrossed, Menu, X } from "lucide-react";
+import { useState } from "react";
+
+const Navbar = () => {
+  const { user, signOut, userRole } = useAuth();
+  const [mobileOpen, setMobileOpen] = useState(false);
+
+  return (
+    <header className="sticky top-0 z-50 border-b bg-background/80 backdrop-blur-md">
+      <div className="container flex h-16 items-center justify-between">
+        <Link to="/" className="flex items-center gap-2">
+          <UtensilsCrossed className="h-6 w-6 text-primary" />
+          <span className="font-serif text-xl font-bold text-foreground">MesaFácil</span>
+        </Link>
+
+        {/* Desktop */}
+        <nav className="hidden items-center gap-6 md:flex">
+          <Link to="/restaurants" className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground">
+            Restaurantes
+          </Link>
+          {user ? (
+            <>
+              {(userRole === "admin" || userRole === "superadmin") && (
+                <Link to="/admin" className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground">
+                  Painel Admin
+                </Link>
+              )}
+              <Link to="/my-reservations" className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground">
+                Minhas Reservas
+              </Link>
+              <Button variant="ghost" size="sm" onClick={signOut}>
+                Sair
+              </Button>
+            </>
+          ) : (
+            <>
+              <Link to="/login">
+                <Button variant="ghost" size="sm">Entrar</Button>
+              </Link>
+              <Link to="/signup">
+                <Button size="sm">Cadastrar</Button>
+              </Link>
+            </>
+          )}
+        </nav>
+
+        {/* Mobile toggle */}
+        <button className="md:hidden" onClick={() => setMobileOpen(!mobileOpen)}>
+          {mobileOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
+        </button>
+      </div>
+
+      {/* Mobile menu */}
+      {mobileOpen && (
+        <div className="border-t bg-background p-4 md:hidden">
+          <nav className="flex flex-col gap-3">
+            <Link to="/restaurants" className="text-sm font-medium" onClick={() => setMobileOpen(false)}>
+              Restaurantes
+            </Link>
+            {user ? (
+              <>
+                {(userRole === "admin" || userRole === "superadmin") && (
+                  <Link to="/admin" className="text-sm font-medium" onClick={() => setMobileOpen(false)}>
+                    Painel Admin
+                  </Link>
+                )}
+                <Link to="/my-reservations" className="text-sm font-medium" onClick={() => setMobileOpen(false)}>
+                  Minhas Reservas
+                </Link>
+                <Button variant="ghost" size="sm" onClick={() => { signOut(); setMobileOpen(false); }}>
+                  Sair
+                </Button>
+              </>
+            ) : (
+              <>
+                <Link to="/login" onClick={() => setMobileOpen(false)}>
+                  <Button variant="ghost" size="sm" className="w-full">Entrar</Button>
+                </Link>
+                <Link to="/signup" onClick={() => setMobileOpen(false)}>
+                  <Button size="sm" className="w-full">Cadastrar</Button>
+                </Link>
+              </>
+            )}
+          </nav>
+        </div>
+      )}
+    </header>
+  );
+};
+
+export default Navbar;

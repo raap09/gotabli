@@ -1,0 +1,196 @@
+import { useEffect, useState } from "react";
+import { useParams, useNavigate } from "react-router-dom";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/contexts/AuthContext";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
+import { MapPin, Phone, Clock, Users } from "lucide-react";
+import { toast } from "sonner";
+import type { Tables } from "@/integrations/supabase/types";
+
+const RestaurantDetail = () => {
+  const { id } = useParams<{ id: string }>();
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const [restaurant, setRestaurant] = useState<Tables<"restaurants"> | null>(null);
+  const [environments, setEnvironments] = useState<Tables<"environments">[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  // Reservation form
+  const [date, setDate] = useState("");
+  const [timeSlot, setTimeSlot] = useState("");
+  const [peopleCount, setPeopleCount] = useState("2");
+  const [guestName, setGuestName] = useState("");
+  const [guestPhone, setGuestPhone] = useState("");
+  const [environmentId, setEnvironmentId] = useState("");
+  const [notes, setNotes] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (!id) return;
+    const fetch = async () => {
+      const [{ data: r }, { data: e }] = await Promise.all([
+        supabase.from("restaurants").select("*").eq("id", id).single(),
+        supabase.from("environments").select("*").eq("restaurant_id", id).eq("is_active", true),
+      ]);
+      setRestaurant(r);
+      setEnvironments(e ?? []);
+      setLoading(false);
+    };
+    fetch();
+  }, [id]);
+
+  const generateTimeSlots = () => {
+    const slots: string[] = [];
+    for (let h = 11; h <= 22; h++) {
+      slots.push(`${h.toString().padStart(2, "0")}:00`);
+      if (h < 22) slots.push(`${h.toString().padStart(2, "0")}:30`);
+    }
+    return slots;
+  };
+
+  const handleReserve = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!user) {
+      toast.error("Faça login para reservar.");
+      navigate("/login");
+      return;
+    }
+    if (!restaurant) return;
+
+    setSubmitting(true);
+    const { error } = await supabase.from("reservations").insert({
+      restaurant_id: restaurant.id,
+      user_id: user.id,
+      date,
+      time_slot: timeSlot,
+      people_count: parseInt(peopleCount),
+      guest_name: guestName || user.user_metadata?.name || "Convidado",
+      guest_phone: guestPhone,
+      preferred_environment_id: environmentId || null,
+      notes: notes || null,
+      source: "online" as const,
+    });
+    setSubmitting(false);
+
+    if (error) {
+      toast.error("Erro ao criar reserva: " + error.message);
+    } else {
+      toast.success("Reserva criada com sucesso!");
+      navigate("/my-reservations");
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="container py-12">
+        <div className="h-64 animate-pulse rounded-xl bg-muted" />
+      </div>
+    );
+  }
+
+  if (!restaurant) {
+    return (
+      <div className="container py-20 text-center text-muted-foreground">
+        Restaurante não encontrado.
+      </div>
+    );
+  }
+
+  return (
+    <div className="container py-12">
+      <div className="grid gap-8 lg:grid-cols-3">
+        {/* Restaurant info */}
+        <div className="lg:col-span-2">
+          <div className="aspect-[16/7] rounded-xl bg-gradient-to-br from-primary/20 to-accent/20" />
+          <h1 className="mt-6 font-serif text-3xl font-bold">{restaurant.name}</h1>
+          <div className="mt-3 flex flex-wrap gap-4 text-sm text-muted-foreground">
+            {restaurant.location && (
+              <span className="flex items-center gap-1"><MapPin className="h-4 w-4" />{restaurant.location}</span>
+            )}
+            {restaurant.phone && (
+              <span className="flex items-center gap-1"><Phone className="h-4 w-4" />{restaurant.phone}</span>
+            )}
+            <span className="flex items-center gap-1">
+              <Clock className="h-4 w-4" />{restaurant.table_duration_minutes}min por mesa
+            </span>
+          </div>
+          <p className="mt-4 text-muted-foreground">{restaurant.description}</p>
+        </div>
+
+        {/* Reservation form */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="font-serif text-xl">Fazer reserva</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <form onSubmit={handleReserve} className="space-y-4">
+              <div className="space-y-2">
+                <Label>Data</Label>
+                <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} required min={new Date().toISOString().split("T")[0]} />
+              </div>
+              <div className="space-y-2">
+                <Label>Horário</Label>
+                <Select value={timeSlot} onValueChange={setTimeSlot} required>
+                  <SelectTrigger><SelectValue placeholder="Selecione" /></SelectTrigger>
+                  <SelectContent>
+                    {generateTimeSlots().map((s) => (
+                      <SelectItem key={s} value={s}>{s}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label>Pessoas</Label>
+                <Select value={peopleCount} onValueChange={setPeopleCount}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {[1, 2, 3, 4, 5, 6, 7, 8, 10, 12].map((n) => (
+                      <SelectItem key={n} value={n.toString()}>
+                        <span className="flex items-center gap-1"><Users className="h-3 w-3" />{n} {n === 1 ? "pessoa" : "pessoas"}</span>
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label>Seu nome</Label>
+                <Input value={guestName} onChange={(e) => setGuestName(e.target.value)} placeholder="Nome completo" required />
+              </div>
+              <div className="space-y-2">
+                <Label>Telefone</Label>
+                <Input value={guestPhone} onChange={(e) => setGuestPhone(e.target.value)} placeholder="(11) 99999-9999" />
+              </div>
+              {environments.length > 0 && (
+                <div className="space-y-2">
+                  <Label>Ambiente</Label>
+                  <Select value={environmentId} onValueChange={setEnvironmentId}>
+                    <SelectTrigger><SelectValue placeholder="Sem preferência" /></SelectTrigger>
+                    <SelectContent>
+                      {environments.map((env) => (
+                        <SelectItem key={env.id} value={env.id}>{env.name}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
+              <div className="space-y-2">
+                <Label>Observações</Label>
+                <Textarea value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Alguma observação especial?" rows={2} />
+              </div>
+              <Button type="submit" className="w-full" disabled={submitting}>
+                {submitting ? "Reservando..." : "Confirmar reserva"}
+              </Button>
+            </form>
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+};
+
+export default RestaurantDetail;
