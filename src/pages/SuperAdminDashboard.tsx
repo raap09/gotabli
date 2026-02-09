@@ -5,10 +5,12 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
-import { Store, Users, Check, X, Ban, ShieldCheck } from "lucide-react";
+import { Store, Users, Check, X, Ban, ShieldCheck, CalendarDays, TrendingUp, Star } from "lucide-react";
+import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from "recharts";
 import type { Tables } from "@/integrations/supabase/types";
 
 type Restaurant = Tables<"restaurants">;
+type ReservationRow = Tables<"reservations">;
 
 const statusLabels: Record<string, string> = {
   pending: "Pendente",
@@ -27,20 +29,26 @@ const statusBadge: Record<string, "default" | "secondary" | "destructive" | "out
 const SuperAdminDashboard = () => {
   const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
   const [profiles, setProfiles] = useState<Tables<"profiles">[]>([]);
+  const [allReservations, setAllReservations] = useState<ReservationRow[]>([]);
+  const [reviews, setReviews] = useState<{ restaurant_id: string; rating: number }[]>([]);
   const [loading, setLoading] = useState(true);
-  const [tab, setTab] = useState("pending");
+  const [tab, setTab] = useState("analytics");
 
   useEffect(() => {
     fetchData();
   }, []);
 
   const fetchData = async () => {
-    const [{ data: r }, { data: p }] = await Promise.all([
+    const [{ data: r }, { data: p }, { data: res }, { data: rev }] = await Promise.all([
       supabase.from("restaurants").select("*").order("created_at", { ascending: false }),
       supabase.from("profiles").select("*").order("created_at", { ascending: false }),
+      supabase.from("reservations").select("*").order("created_at", { ascending: false }),
+      supabase.from("reviews").select("restaurant_id, rating"),
     ]);
     setRestaurants(r ?? []);
     setProfiles(p ?? []);
+    setAllReservations(res ?? []);
+    setReviews(rev ?? []);
     setLoading(false);
   };
 
@@ -60,15 +68,36 @@ const SuperAdminDashboard = () => {
   });
 
   if (loading) {
-    return (
-      <div className="container py-12">
-        <div className="h-64 animate-pulse rounded-xl bg-muted" />
-      </div>
-    );
+    return <div className="container py-12"><div className="h-64 animate-pulse rounded-xl bg-muted" /></div>;
   }
 
   const pendingCount = restaurants.filter((r) => r.status === "pending").length;
   const approvedCount = restaurants.filter((r) => r.status === "approved").length;
+  const totalReservations = allReservations.length;
+  const checkedInTotal = allReservations.filter((r) => r.status === "checked_in").length;
+  const cancelledTotal = allReservations.filter((r) => r.status === "cancelled").length;
+
+  // Ranking by reservation volume
+  const rankingByVolume = restaurants
+    .map((r) => ({
+      name: r.name,
+      reservas: allReservations.filter((res) => res.restaurant_id === r.id && res.status !== "cancelled").length,
+    }))
+    .sort((a, b) => b.reservas - a.reservas)
+    .slice(0, 10);
+
+  // Ranking by avg rating
+  const rankingByRating = restaurants
+    .map((r) => {
+      const rr = reviews.filter((rev) => rev.restaurant_id === r.id);
+      const avg = rr.length > 0 ? rr.reduce((s, x) => s + x.rating, 0) / rr.length : 0;
+      return { name: r.name, nota: parseFloat(avg.toFixed(1)), total: rr.length };
+    })
+    .filter((r) => r.total > 0)
+    .sort((a, b) => b.nota - a.nota)
+    .slice(0, 10);
+
+  const barColor = "hsl(var(--primary))";
 
   return (
     <div className="container py-12">
@@ -77,53 +106,110 @@ const SuperAdminDashboard = () => {
           <ShieldCheck className="h-7 w-7 text-primary" />
           <h1 className="font-serif text-3xl font-bold">Painel Super Admin</h1>
         </div>
-        <p className="text-muted-foreground">Gerencie restaurantes e usuários da plataforma</p>
+        <p className="text-muted-foreground">Gerencie restaurantes, usuários e métricas da plataforma</p>
       </div>
 
       {/* Stats */}
-      <div className="mb-8 grid gap-4 sm:grid-cols-3">
+      <div className="mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
         <Card>
-          <CardContent className="flex items-center gap-4 p-5">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10">
-              <Store className="h-5 w-5 text-primary" />
-            </div>
-            <div>
-              <p className="text-2xl font-bold">{restaurants.length}</p>
-              <p className="text-sm text-muted-foreground">Restaurantes</p>
-            </div>
+          <CardContent className="flex items-center gap-3 p-5">
+            <Store className="h-5 w-5 text-primary" />
+            <div><p className="text-2xl font-bold">{restaurants.length}</p><p className="text-xs text-muted-foreground">Restaurantes</p></div>
           </CardContent>
         </Card>
         <Card>
-          <CardContent className="flex items-center gap-4 p-5">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-warning/10">
-              <Store className="h-5 w-5 text-warning" />
-            </div>
-            <div>
-              <p className="text-2xl font-bold">{pendingCount}</p>
-              <p className="text-sm text-muted-foreground">Pendentes</p>
-            </div>
+          <CardContent className="flex items-center gap-3 p-5">
+            <Users className="h-5 w-5 text-primary" />
+            <div><p className="text-2xl font-bold">{profiles.length}</p><p className="text-xs text-muted-foreground">Usuários</p></div>
           </CardContent>
         </Card>
         <Card>
-          <CardContent className="flex items-center gap-4 p-5">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-success/10">
-              <Users className="h-5 w-5 text-success" />
-            </div>
-            <div>
-              <p className="text-2xl font-bold">{profiles.length}</p>
-              <p className="text-sm text-muted-foreground">Usuários</p>
-            </div>
+          <CardContent className="flex items-center gap-3 p-5">
+            <CalendarDays className="h-5 w-5 text-primary" />
+            <div><p className="text-2xl font-bold">{totalReservations}</p><p className="text-xs text-muted-foreground">Reservas totais</p></div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="flex items-center gap-3 p-5">
+            <Check className="h-5 w-5 text-green-600" />
+            <div><p className="text-2xl font-bold">{checkedInTotal}</p><p className="text-xs text-muted-foreground">Check-ins</p></div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="flex items-center gap-3 p-5">
+            <X className="h-5 w-5 text-destructive" />
+            <div><p className="text-2xl font-bold">{cancelledTotal}</p><p className="text-xs text-muted-foreground">Cancelamentos</p></div>
           </CardContent>
         </Card>
       </div>
 
       <Tabs value={tab} onValueChange={setTab}>
         <TabsList>
+          <TabsTrigger value="analytics">📊 Analytics</TabsTrigger>
           <TabsTrigger value="pending">Pendentes ({pendingCount})</TabsTrigger>
           <TabsTrigger value="approved">Aprovados ({approvedCount})</TabsTrigger>
           <TabsTrigger value="all">Todos</TabsTrigger>
           <TabsTrigger value="users">Usuários</TabsTrigger>
         </TabsList>
+
+        <TabsContent value="analytics" className="mt-6">
+          <div className="grid gap-8 lg:grid-cols-2">
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2 font-serif text-lg">
+                  <TrendingUp className="h-5 w-5" /> Top restaurantes por volume
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                {rankingByVolume.length === 0 ? (
+                  <p className="py-12 text-center text-muted-foreground">Sem dados</p>
+                ) : (
+                  <ResponsiveContainer width="100%" height={300}>
+                    <BarChart data={rankingByVolume} layout="vertical">
+                      <XAxis type="number" allowDecimals={false} tick={{ fontSize: 12 }} />
+                      <YAxis dataKey="name" type="category" width={120} tick={{ fontSize: 11 }} />
+                      <Tooltip />
+                      <Bar dataKey="reservas" radius={[0, 4, 4, 0]}>
+                        {rankingByVolume.map((_, i) => (
+                          <Cell key={i} fill={barColor} />
+                        ))}
+                      </Bar>
+                    </BarChart>
+                  </ResponsiveContainer>
+                )}
+              </CardContent>
+            </Card>
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2 font-serif text-lg">
+                  <Star className="h-5 w-5" /> Top restaurantes por avaliação
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                {rankingByRating.length === 0 ? (
+                  <p className="py-12 text-center text-muted-foreground">Sem avaliações</p>
+                ) : (
+                  <div className="space-y-3">
+                    {rankingByRating.map((r, i) => (
+                      <div key={i} className="flex items-center justify-between rounded-lg border p-3">
+                        <div className="flex items-center gap-3">
+                          <span className="flex h-7 w-7 items-center justify-center rounded-full bg-primary/10 text-sm font-bold text-primary">
+                            {i + 1}
+                          </span>
+                          <span className="font-medium">{r.name}</span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <span className="text-sm text-muted-foreground">{r.total} avaliações</span>
+                          <Badge variant="default">⭐ {r.nota}</Badge>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </div>
+        </TabsContent>
 
         <TabsContent value="users" className="mt-6">
           <div className="space-y-3">
