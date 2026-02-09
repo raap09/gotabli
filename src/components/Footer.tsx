@@ -7,9 +7,8 @@ const Footer = () => {
       <div className="container py-12">
         <div className="grid gap-8 md:grid-cols-3">
           <div>
-            <Link to="/" className="flex items-center gap-2">
-              <img src={gotabliLogo} alt="GoTabli" className="h-7 w-7" />
-              <span className="font-serif text-lg font-bold">GoTabli</span>
+            <Link to="/" className="flex items-center">
+              <img src={gotabliLogo} alt="GoTabli" className="h-10 w-10" />
             </Link>
             <p className="mt-3 text-sm text-muted-foreground">
               A maneira mais fácil de reservar sua mesa nos melhores restaurantes.
