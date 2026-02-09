@@ -6,10 +6,11 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { CalendarDays, Clock, Users, Check, X, UserCheck, Settings } from "lucide-react";
+import { CalendarDays, Clock, Users, Check, X, UserCheck, Settings, UsersRound } from "lucide-react";
 import { toast } from "sonner";
 import { format } from "date-fns";
 import ManualReservationForm from "@/components/ManualReservationForm";
+import ArrivalList from "@/components/ArrivalList";
 import type { Tables } from "@/integrations/supabase/types";
 
 type ReservationRow = Tables<"reservations">;
@@ -135,6 +136,12 @@ const AdminDashboard = () => {
           <p className="text-muted-foreground">Gerencie suas reservas</p>
         </div>
         <div className="flex gap-2">
+          <Link to="/admin/customers">
+            <Button variant="outline" className="gap-2">
+              <UsersRound className="h-4 w-4" />
+              <span className="hidden sm:inline">Clientes</span>
+            </Button>
+          </Link>
           <Link to="/admin/settings">
             <Button variant="outline" className="gap-2">
               <Settings className="h-4 w-4" />
@@ -205,12 +212,29 @@ const AdminDashboard = () => {
               </span>
             )}
           </TabsTrigger>
+          <TabsTrigger value="arrivals">Chegadas</TabsTrigger>
           <TabsTrigger value="today">Hoje</TabsTrigger>
           <TabsTrigger value="upcoming">Próximas</TabsTrigger>
           <TabsTrigger value="past">Passadas</TabsTrigger>
           <TabsTrigger value="all">Todas</TabsTrigger>
         </TabsList>
 
+        {activeTab === "arrivals" ? (
+          <TabsContent value="arrivals" className="mt-6">
+            <ArrivalList
+              reservations={reservations}
+              onUpdate={() => {
+                supabase
+                  .from("reservations")
+                  .select("*")
+                  .eq("restaurant_id", restaurant.id)
+                  .order("date", { ascending: true })
+                  .order("time_slot", { ascending: true })
+                  .then(({ data }) => setReservations(data ?? []));
+              }}
+            />
+          </TabsContent>
+        ) : (
         <TabsContent value={activeTab} className="mt-6">
           {filteredReservations.length === 0 ? (
             <div className="py-12 text-center text-muted-foreground">
@@ -262,6 +286,7 @@ const AdminDashboard = () => {
             </div>
           )}
         </TabsContent>
+        )}
       </Tabs>
     </div>
   );

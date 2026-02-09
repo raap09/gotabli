@@ -8,15 +8,17 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { MapPin, Phone, Clock, Users, UserCheck } from "lucide-react";
+import { MapPin, Phone, Clock, Users, UserCheck, Heart } from "lucide-react";
 import { toast } from "sonner";
 import { generateTimeSlotsForDay, isOperatingDay } from "@/lib/operating-hours";
+import { useFavorites } from "@/hooks/useFavorites";
 import type { Tables } from "@/integrations/supabase/types";
 
 const RestaurantDetail = () => {
   const { id } = useParams<{ id: string }>();
   const { user } = useAuth();
   const navigate = useNavigate();
+  const { isFavorite, toggle } = useFavorites();
   const [restaurant, setRestaurant] = useState<Tables<"restaurants"> | null>(null);
   const [environments, setEnvironments] = useState<Tables<"environments">[]>([]);
   const [loading, setLoading] = useState(true);
@@ -159,7 +161,20 @@ const RestaurantDetail = () => {
           ) : (
             <div className="aspect-[16/7] rounded-xl bg-gradient-to-br from-primary/20 to-accent/20" />
           )}
-          <h1 className="mt-6 font-serif text-3xl font-bold">{restaurant.name}</h1>
+          <div className="mt-6 flex items-center gap-3">
+            <h1 className="font-serif text-3xl font-bold">{restaurant.name}</h1>
+            {user && (
+              <button onClick={() => toggle(restaurant.id)} className="transition-colors">
+                <Heart
+                  className={`h-6 w-6 ${
+                    isFavorite(restaurant.id)
+                      ? "fill-red-500 text-red-500"
+                      : "text-muted-foreground hover:text-red-400"
+                  }`}
+                />
+              </button>
+            )}
+          </div>
           <div className="mt-3 flex flex-wrap gap-4 text-sm text-muted-foreground">
             {restaurant.location && (
               <span className="flex items-center gap-1"><MapPin className="h-4 w-4" />{restaurant.location}</span>
