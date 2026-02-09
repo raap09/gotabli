@@ -7,8 +7,8 @@ import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
 import { ArrowLeft, CalendarDays, Users, XCircle, UserX, UserCheck, CalendarIcon } from "lucide-react";
-import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from "recharts";
-import { format, startOfMonth, endOfMonth, subDays } from "date-fns";
+import { BarChart, Bar, LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from "recharts";
+import { format, startOfMonth, endOfMonth, subDays, eachDayOfInterval } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { cn } from "@/lib/utils";
 import type { Tables } from "@/integrations/supabase/types";
@@ -91,6 +91,13 @@ const RestaurantAnalytics = () => {
   });
 
   const barColor = "hsl(var(--primary))";
+
+  // Daily trend
+  const dailyTrend = eachDayOfInterval({ start: startDate, end: endDate }).map((day) => {
+    const key = format(day, "yyyy-MM-dd");
+    const count = reservations.filter((r) => r.date === key && r.status !== "cancelled").length;
+    return { name: format(day, "dd/MM"), reservas: count };
+  });
 
   const presets = [
     { label: "Este mês", fn: () => { setStartDate(startOfMonth(new Date())); setEndDate(endOfMonth(new Date())); } },
@@ -189,6 +196,25 @@ const RestaurantAnalytics = () => {
           </CardContent>
         </Card>
       </div>
+
+      {/* Daily trend */}
+      <Card className="mb-8">
+        <CardHeader><CardTitle className="font-serif text-lg">Tendência diária de reservas</CardTitle></CardHeader>
+        <CardContent>
+          {total === 0 ? (
+            <p className="py-12 text-center text-muted-foreground">Sem dados para este período</p>
+          ) : (
+            <ResponsiveContainer width="100%" height={280}>
+              <LineChart data={dailyTrend}>
+                <XAxis dataKey="name" tick={{ fontSize: 11 }} interval={Math.max(0, Math.floor(dailyTrend.length / 10))} />
+                <YAxis allowDecimals={false} tick={{ fontSize: 12 }} />
+                <Tooltip />
+                <Line type="monotone" dataKey="reservas" stroke={barColor} strokeWidth={2} dot={dailyTrend.length <= 31} />
+              </LineChart>
+            </ResponsiveContainer>
+          )}
+        </CardContent>
+      </Card>
 
       {/* Charts */}
       <div className="grid gap-8 lg:grid-cols-2">
