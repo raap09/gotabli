@@ -26,9 +26,8 @@ const Navbar = () => {
   return (
     <header className="sticky top-0 z-50 border-b bg-background/80 backdrop-blur-md">
       <div className="container flex h-16 items-center justify-between">
-        <Link to="/" className="flex items-center gap-2">
-          <img src={gotabliLogo} alt="GoTabli" className="h-8 w-8" />
-          <span className="font-serif text-xl font-bold text-foreground">GoTabli</span>
+        <Link to="/" className="flex items-center">
+          <img src={gotabliLogo} alt="GoTabli" className="h-10 w-10" />
         </Link>
 
         {/* Desktop */}
