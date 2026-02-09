@@ -4,11 +4,13 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ArrowLeft, CalendarDays, Users, XCircle, UserX, UserCheck } from "lucide-react";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Calendar } from "@/components/ui/calendar";
+import { ArrowLeft, CalendarDays, Users, XCircle, UserX, UserCheck, CalendarIcon } from "lucide-react";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from "recharts";
-import { format, startOfMonth, endOfMonth, subMonths } from "date-fns";
+import { format, startOfMonth, endOfMonth, subDays } from "date-fns";
 import { ptBR } from "date-fns/locale";
+import { cn } from "@/lib/utils";
 import type { Tables } from "@/integrations/supabase/types";
 
 type ReservationRow = Tables<"reservations">;
@@ -18,7 +20,7 @@ const dayLabels: Record<string, string> = {
 };
 
 const hourSlots = Array.from({ length: 15 }, (_, i) => {
-  const h = i + 8; // 08:00 to 22:00
+  const h = i + 8;
   return `${h.toString().padStart(2, "0")}:00`;
 });
 
@@ -27,7 +29,8 @@ const RestaurantAnalytics = () => {
   const [restaurant, setRestaurant] = useState<Tables<"restaurants"> | null>(null);
   const [reservations, setReservations] = useState<ReservationRow[]>([]);
   const [loading, setLoading] = useState(true);
-  const [monthOffset, setMonthOffset] = useState("0");
+  const [startDate, setStartDate] = useState<Date>(startOfMonth(new Date()));
+  const [endDate, setEndDate] = useState<Date>(endOfMonth(new Date()));
 
   useEffect(() => {
     if (!user) return;
@@ -48,10 +51,8 @@ const RestaurantAnalytics = () => {
 
   useEffect(() => {
     if (!restaurant) return;
-    const offset = parseInt(monthOffset);
-    const ref = subMonths(new Date(), offset);
-    const start = format(startOfMonth(ref), "yyyy-MM-dd");
-    const end = format(endOfMonth(ref), "yyyy-MM-dd");
+    const start = format(startDate, "yyyy-MM-dd");
+    const end = format(endDate, "yyyy-MM-dd");
 
     supabase
       .from("reservations")
@@ -60,7 +61,7 @@ const RestaurantAnalytics = () => {
       .gte("date", start)
       .lte("date", end)
       .then(({ data }) => setReservations(data ?? []));
-  }, [restaurant, monthOffset]);
+  }, [restaurant, startDate, endDate]);
 
   if (loading) {
     return <div className="container py-12"><div className="h-64 animate-pulse rounded-xl bg-muted" /></div>;
@@ -70,24 +71,19 @@ const RestaurantAnalytics = () => {
     return <div className="container py-20 text-center text-muted-foreground">Restaurante não encontrado.</div>;
   }
 
-  const offset = parseInt(monthOffset);
-  const refDate = subMonths(new Date(), offset);
-  const monthLabel = format(refDate, "MMMM yyyy", { locale: ptBR });
-
-  // Monthly summary
+  // Summary
   const total = reservations.length;
   const confirmed = reservations.filter((r) => r.status === "confirmed" || r.status === "checked_in").length;
   const cancelled = reservations.filter((r) => r.status === "cancelled").length;
   const noShows = reservations.filter((r) => r.status === "no_show").length;
   const checkedIn = reservations.filter((r) => r.status === "checked_in").length;
 
-  // Occupancy by day of week
+  // Charts data
   const dayData = Object.keys(dayLabels).map((d) => {
     const count = reservations.filter((r) => new Date(r.date + "T00:00:00").getDay().toString() === d && r.status !== "cancelled").length;
     return { name: dayLabels[d], reservas: count };
   });
 
-  // Occupancy by hour
   const hourData = hourSlots.map((slot) => {
     const hour = slot.split(":")[0];
     const count = reservations.filter((r) => r.time_slot.startsWith(hour) && r.status !== "cancelled").length;
@@ -96,26 +92,68 @@ const RestaurantAnalytics = () => {
 
   const barColor = "hsl(var(--primary))";
 
+  const presets = [
+    { label: "Este mês", fn: () => { setStartDate(startOfMonth(new Date())); setEndDate(endOfMonth(new Date())); } },
+    { label: "Últimos 7 dias", fn: () => { setStartDate(subDays(new Date(), 6)); setEndDate(new Date()); } },
+    { label: "Últimos 30 dias", fn: () => { setStartDate(subDays(new Date(), 29)); setEndDate(new Date()); } },
+  ];
+
   return (
     <div className="container py-12">
-      <div className="mb-8 flex items-center justify-between">
+      <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <Link to="/admin" className="mb-2 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
             <ArrowLeft className="h-4 w-4" /> Voltar ao painel
           </Link>
           <h1 className="font-serif text-3xl font-bold">Relatórios — {restaurant.name}</h1>
-          <p className="text-muted-foreground capitalize">{monthLabel}</p>
+          <p className="text-muted-foreground">
+            {format(startDate, "dd/MM/yyyy")} — {format(endDate, "dd/MM/yyyy")}
+          </p>
         </div>
-        <Select value={monthOffset} onValueChange={setMonthOffset}>
-          <SelectTrigger className="w-44"><SelectValue /></SelectTrigger>
-          <SelectContent>
-            {[0, 1, 2, 3, 4, 5].map((m) => (
-              <SelectItem key={m} value={m.toString()}>
-                {format(subMonths(new Date(), m), "MMMM yyyy", { locale: ptBR })}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+
+        <div className="flex flex-wrap items-center gap-2">
+          {presets.map((p) => (
+            <Button key={p.label} variant="outline" size="sm" onClick={p.fn}>{p.label}</Button>
+          ))}
+
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button variant="outline" size="sm" className={cn("justify-start text-left font-normal")}>
+                <CalendarIcon className="mr-2 h-4 w-4" />
+                Início
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-auto p-0" align="end">
+              <Calendar
+                mode="single"
+                selected={startDate}
+                onSelect={(d) => d && setStartDate(d)}
+                initialFocus
+                className={cn("p-3 pointer-events-auto")}
+                locale={ptBR}
+              />
+            </PopoverContent>
+          </Popover>
+
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button variant="outline" size="sm" className={cn("justify-start text-left font-normal")}>
+                <CalendarIcon className="mr-2 h-4 w-4" />
+                Fim
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-auto p-0" align="end">
+              <Calendar
+                mode="single"
+                selected={endDate}
+                onSelect={(d) => d && setEndDate(d)}
+                initialFocus
+                className={cn("p-3 pointer-events-auto")}
+                locale={ptBR}
+              />
+            </PopoverContent>
+          </Popover>
+        </div>
       </div>
 
       {/* Summary Cards */}
@@ -128,13 +166,13 @@ const RestaurantAnalytics = () => {
         </Card>
         <Card>
           <CardContent className="flex items-center gap-3 p-5">
-            <UserCheck className="h-5 w-5 text-green-600" />
+            <UserCheck className="h-5 w-5 text-primary" />
             <div><p className="text-2xl font-bold">{confirmed}</p><p className="text-xs text-muted-foreground">Confirmadas</p></div>
           </CardContent>
         </Card>
         <Card>
           <CardContent className="flex items-center gap-3 p-5">
-            <Users className="h-5 w-5 text-blue-600" />
+            <Users className="h-5 w-5 text-primary" />
             <div><p className="text-2xl font-bold">{checkedIn}</p><p className="text-xs text-muted-foreground">Check-ins</p></div>
           </CardContent>
         </Card>
@@ -146,7 +184,7 @@ const RestaurantAnalytics = () => {
         </Card>
         <Card>
           <CardContent className="flex items-center gap-3 p-5">
-            <UserX className="h-5 w-5 text-orange-600" />
+            <UserX className="h-5 w-5 text-destructive" />
             <div><p className="text-2xl font-bold">{noShows}</p><p className="text-xs text-muted-foreground">No-shows</p></div>
           </CardContent>
         </Card>
@@ -158,7 +196,7 @@ const RestaurantAnalytics = () => {
           <CardHeader><CardTitle className="font-serif text-lg">Ocupação por dia da semana</CardTitle></CardHeader>
           <CardContent>
             {total === 0 ? (
-              <p className="py-12 text-center text-muted-foreground">Sem dados para este mês</p>
+              <p className="py-12 text-center text-muted-foreground">Sem dados para este período</p>
             ) : (
               <ResponsiveContainer width="100%" height={260}>
                 <BarChart data={dayData}>
@@ -166,9 +204,7 @@ const RestaurantAnalytics = () => {
                   <YAxis allowDecimals={false} tick={{ fontSize: 12 }} />
                   <Tooltip />
                   <Bar dataKey="reservas" radius={[4, 4, 0, 0]}>
-                    {dayData.map((_, i) => (
-                      <Cell key={i} fill={barColor} />
-                    ))}
+                    {dayData.map((_, i) => <Cell key={i} fill={barColor} />)}
                   </Bar>
                 </BarChart>
               </ResponsiveContainer>
@@ -179,7 +215,7 @@ const RestaurantAnalytics = () => {
           <CardHeader><CardTitle className="font-serif text-lg">Ocupação por faixa horária</CardTitle></CardHeader>
           <CardContent>
             {total === 0 ? (
-              <p className="py-12 text-center text-muted-foreground">Sem dados para este mês</p>
+              <p className="py-12 text-center text-muted-foreground">Sem dados para este período</p>
             ) : (
               <ResponsiveContainer width="100%" height={260}>
                 <BarChart data={hourData}>
@@ -187,9 +223,7 @@ const RestaurantAnalytics = () => {
                   <YAxis allowDecimals={false} tick={{ fontSize: 12 }} />
                   <Tooltip />
                   <Bar dataKey="reservas" radius={[4, 4, 0, 0]}>
-                    {hourData.map((_, i) => (
-                      <Cell key={i} fill={barColor} />
-                    ))}
+                    {hourData.map((_, i) => <Cell key={i} fill={barColor} />)}
                   </Bar>
                 </BarChart>
               </ResponsiveContainer>
