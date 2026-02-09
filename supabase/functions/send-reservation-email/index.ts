@@ -134,7 +134,7 @@ serve(async (req: Request) => {
     }
 
     const emailResponse = await resend.emails.send({
-      from: "MesaFácil <onboarding@resend.dev>",
+      from: "GoTabli <onboarding@resend.dev>",
       to: [recipientEmail],
       subject,
       html,

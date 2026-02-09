@@ -61,7 +61,7 @@ serve(async (req: Request) => {
 
       try {
         await resend.emails.send({
-          from: "MesaFácil <onboarding@resend.dev>",
+          from: "GoTabli <onboarding@resend.dev>",
           to: [profile.email],
           subject: `🔔 Lembrete: reserva amanhã - ${restaurantName}`,
           html: `

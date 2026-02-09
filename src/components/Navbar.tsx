@@ -27,7 +27,7 @@ const Navbar = () => {
       <div className="container flex h-16 items-center justify-between">
         <Link to="/" className="flex items-center gap-2">
           <UtensilsCrossed className="h-6 w-6 text-primary" />
-          <span className="font-serif text-xl font-bold text-foreground">MesaFácil</span>
+          <span className="font-serif text-xl font-bold text-foreground">GoTabli</span>
         </Link>
 
         {/* Desktop */}

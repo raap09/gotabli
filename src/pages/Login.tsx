@@ -50,7 +50,7 @@ const Login = () => {
             <UtensilsCrossed className="h-6 w-6 text-primary" />
           </div>
           <CardTitle className="font-serif text-2xl">Entrar</CardTitle>
-          <CardDescription>Acesse sua conta MesaFácil</CardDescription>
+          <CardDescription>Acesse sua conta GoTabli</CardDescription>
         </CardHeader>
         <form onSubmit={handleLogin}>
           <CardContent className="space-y-4">
