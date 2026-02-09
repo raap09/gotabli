@@ -6,7 +6,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { CalendarDays, Clock, Users, Check, X, UserCheck, Settings, UsersRound } from "lucide-react";
+import { CalendarDays, Clock, Users, Check, X, UserCheck, Settings, UsersRound, BarChart3 } from "lucide-react";
 import { toast } from "sonner";
 import { format } from "date-fns";
 import ManualReservationForm from "@/components/ManualReservationForm";
@@ -140,6 +140,12 @@ const AdminDashboard = () => {
           <p className="text-muted-foreground">Gerencie suas reservas</p>
         </div>
         <div className="flex gap-2">
+          <Link to="/admin/analytics">
+            <Button variant="outline" className="gap-2">
+              <BarChart3 className="h-4 w-4" />
+              <span className="hidden sm:inline">Relatórios</span>
+            </Button>
+          </Link>
           <Link to="/admin/customers">
             <Button variant="outline" className="gap-2">
               <UsersRound className="h-4 w-4" />
