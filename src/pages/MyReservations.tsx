@@ -4,10 +4,11 @@ import { useAuth } from "@/contexts/AuthContext";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { CalendarDays, Clock, Users, MapPin } from "lucide-react";
+import { CalendarDays, Clock, Users } from "lucide-react";
 import { toast } from "sonner";
-import { format } from "date-fns";
+import { format, differenceInHours, parseISO } from "date-fns";
 import { ptBR } from "date-fns/locale";
+import ReviewForm from "@/components/ReviewForm";
 
 type ReservationWithRestaurant = {
   id: string;
@@ -18,7 +19,8 @@ type ReservationWithRestaurant = {
   guest_name: string;
   notes: string | null;
   created_at: string;
-  restaurants: { name: string; location: string } | null;
+  restaurant_id: string;
+  restaurants: { name: string; location: string; cancellation_hours: number } | null;
 };
 
 const statusMap: Record<string, { label: string; variant: "default" | "secondary" | "destructive" | "outline" }> = {
@@ -32,34 +34,59 @@ const statusMap: Record<string, { label: string; variant: "default" | "secondary
 const MyReservations = () => {
   const { user } = useAuth();
   const [reservations, setReservations] = useState<ReservationWithRestaurant[]>([]);
+  const [reviews, setReviews] = useState<Set<string>>(new Set());
+  const [showReviewFor, setShowReviewFor] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
-  const fetchReservations = async () => {
+  const fetchData = async () => {
     if (!user) return;
-    const { data } = await supabase
-      .from("reservations")
-      .select("id, date, time_slot, people_count, status, guest_name, notes, created_at, restaurants(name, location)")
-      .eq("user_id", user.id)
-      .order("date", { ascending: false });
-    setReservations((data as unknown as ReservationWithRestaurant[]) ?? []);
+    const [{ data: res }, { data: rev }] = await Promise.all([
+      supabase
+        .from("reservations")
+        .select("id, date, time_slot, people_count, status, guest_name, notes, created_at, restaurant_id, restaurants(name, location, cancellation_hours)")
+        .eq("user_id", user.id)
+        .order("date", { ascending: false }),
+      supabase
+        .from("reviews")
+        .select("reservation_id")
+        .eq("user_id", user.id),
+    ]);
+    setReservations((res as unknown as ReservationWithRestaurant[]) ?? []);
+    setReviews(new Set((rev ?? []).map((r) => r.reservation_id)));
     setLoading(false);
   };
 
   useEffect(() => {
-    fetchReservations();
+    fetchData();
   }, [user]);
 
-  const handleCancel = async (id: string) => {
+  const canCancel = (r: ReservationWithRestaurant) => {
+    if (r.status !== "pending" && r.status !== "confirmed") return false;
+    const cancellationHours = r.restaurants?.cancellation_hours ?? 2;
+    const reservationDateTime = parseISO(`${r.date}T${r.time_slot}`);
+    return differenceInHours(reservationDateTime, new Date()) >= cancellationHours;
+  };
+
+  const handleCancel = async (r: ReservationWithRestaurant) => {
+    if (!canCancel(r)) {
+      const hours = r.restaurants?.cancellation_hours ?? 2;
+      toast.error(`Cancelamento permitido até ${hours}h antes da reserva`);
+      return;
+    }
     const { error } = await supabase
       .from("reservations")
       .update({ status: "cancelled" as const })
-      .eq("id", id);
+      .eq("id", r.id);
     if (error) {
       toast.error("Erro ao cancelar reserva");
     } else {
       toast.success("Reserva cancelada");
-      fetchReservations();
+      fetchData();
     }
+  };
+
+  const canReview = (r: ReservationWithRestaurant) => {
+    return r.status === "checked_in" && !reviews.has(r.id);
   };
 
   if (loading) {
@@ -88,31 +115,51 @@ const MyReservations = () => {
             const status = statusMap[r.status] ?? { label: r.status, variant: "secondary" as const };
             return (
               <Card key={r.id}>
-                <CardContent className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
-                  <div className="space-y-1">
-                    <div className="flex items-center gap-2">
-                      <h3 className="font-serif font-semibold">
-                        {r.restaurants?.name ?? "Restaurante"}
-                      </h3>
-                      <Badge variant={status.variant}>{status.label}</Badge>
+                <CardContent className="flex flex-col gap-4 p-5">
+                  <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-2">
+                        <h3 className="font-serif font-semibold">
+                          {r.restaurants?.name ?? "Restaurante"}
+                        </h3>
+                        <Badge variant={status.variant}>{status.label}</Badge>
+                      </div>
+                      <div className="flex flex-wrap gap-3 text-sm text-muted-foreground">
+                        <span className="flex items-center gap-1">
+                          <CalendarDays className="h-3.5 w-3.5" />
+                          {format(new Date(r.date + "T00:00:00"), "dd 'de' MMMM, yyyy", { locale: ptBR })}
+                        </span>
+                        <span className="flex items-center gap-1">
+                          <Clock className="h-3.5 w-3.5" />{r.time_slot}
+                        </span>
+                        <span className="flex items-center gap-1">
+                          <Users className="h-3.5 w-3.5" />{r.people_count} pessoas
+                        </span>
+                      </div>
                     </div>
-                    <div className="flex flex-wrap gap-3 text-sm text-muted-foreground">
-                      <span className="flex items-center gap-1">
-                        <CalendarDays className="h-3.5 w-3.5" />
-                        {format(new Date(r.date + "T00:00:00"), "dd 'de' MMMM, yyyy", { locale: ptBR })}
-                      </span>
-                      <span className="flex items-center gap-1">
-                        <Clock className="h-3.5 w-3.5" />{r.time_slot}
-                      </span>
-                      <span className="flex items-center gap-1">
-                        <Users className="h-3.5 w-3.5" />{r.people_count} pessoas
-                      </span>
+                    <div className="flex gap-2">
+                      {canCancel(r) && (
+                        <Button variant="destructive" size="sm" onClick={() => handleCancel(r)}>
+                          Cancelar
+                        </Button>
+                      )}
+                      {canReview(r) && (
+                        <Button variant="outline" size="sm" onClick={() => setShowReviewFor(showReviewFor === r.id ? null : r.id)}>
+                          Avaliar
+                        </Button>
+                      )}
                     </div>
                   </div>
-                  {(r.status === "pending" || r.status === "confirmed") && (
-                    <Button variant="destructive" size="sm" onClick={() => handleCancel(r.id)}>
-                      Cancelar
-                    </Button>
+                  {showReviewFor === r.id && user && (
+                    <ReviewForm
+                      reservationId={r.id}
+                      restaurantId={r.restaurant_id}
+                      userId={user.id}
+                      onSubmitted={() => {
+                        setShowReviewFor(null);
+                        fetchData();
+                      }}
+                    />
                   )}
                 </CardContent>
               </Card>
