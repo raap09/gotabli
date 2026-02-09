@@ -9,7 +9,7 @@ const Footer = () => {
           <div>
             <Link to="/" className="flex items-center gap-2">
               <UtensilsCrossed className="h-5 w-5 text-primary" />
-              <span className="font-serif text-lg font-bold">MesaFácil</span>
+              <span className="font-serif text-lg font-bold">GoTabli</span>
             </Link>
             <p className="mt-3 text-sm text-muted-foreground">
               A maneira mais fácil de reservar sua mesa nos melhores restaurantes.
@@ -24,11 +24,11 @@ const Footer = () => {
           </div>
           <div>
             <h4 className="mb-3 font-serif text-sm font-semibold">Contato</h4>
-            <p className="text-sm text-muted-foreground">contato@mesafacil.com</p>
+            <p className="text-sm text-muted-foreground">contato@gotabli.com</p>
           </div>
         </div>
         <div className="mt-8 border-t pt-6 text-center text-xs text-muted-foreground">
-          © {new Date().getFullYear()} MesaFácil. Todos os direitos reservados.
+          © {new Date().getFullYear()} GoTabli. Todos os direitos reservados.
         </div>
       </div>
     </footer>
