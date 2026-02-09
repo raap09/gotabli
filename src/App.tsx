@@ -18,6 +18,7 @@ import AdminDashboard from "./pages/AdminDashboard";
 import RestaurantSettings from "./pages/RestaurantSettings";
 import RegisterRestaurant from "./pages/RegisterRestaurant";
 import SuperAdminDashboard from "./pages/SuperAdminDashboard";
+import CustomerManagement from "./pages/CustomerManagement";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -41,6 +42,7 @@ const App = () => (
               <Route path="/my-reservations" element={<ProtectedRoute><MyReservations /></ProtectedRoute>} />
               <Route path="/admin" element={<ProtectedRoute><AdminDashboard /></ProtectedRoute>} />
               <Route path="/admin/settings" element={<ProtectedRoute><RestaurantSettings /></ProtectedRoute>} />
+              <Route path="/admin/customers" element={<ProtectedRoute><CustomerManagement /></ProtectedRoute>} />
               <Route path="/register-restaurant" element={<ProtectedRoute><RegisterRestaurant /></ProtectedRoute>} />
               <Route path="/superadmin" element={<ProtectedRoute requiredRole="superadmin"><SuperAdminDashboard /></ProtectedRoute>} />
             </Route>
