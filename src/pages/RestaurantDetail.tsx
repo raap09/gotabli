@@ -11,6 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { MapPin, Phone, Clock, Users, UserCheck, Heart } from "lucide-react";
 import { toast } from "sonner";
 import { generateTimeSlotsForDay, isOperatingDay } from "@/lib/operating-hours";
+import { sendReservationEmail } from "@/lib/email";
 import { useFavorites } from "@/hooks/useFavorites";
 import type { Tables } from "@/integrations/supabase/types";
 
@@ -124,6 +125,18 @@ const RestaurantDetail = () => {
     if (error) {
       toast.error("Erro ao criar reserva: " + error.message);
     } else {
+      // Send confirmation email (non-blocking)
+      const { data: inserted } = await supabase
+        .from("reservations")
+        .select("id")
+        .eq("restaurant_id", restaurant.id)
+        .eq("user_id", user.id)
+        .eq("date", date)
+        .eq("time_slot", timeSlot)
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (inserted) sendReservationEmail("confirmation", inserted.id);
       toast.success("Reserva criada com sucesso!");
       navigate("/my-reservations");
     }

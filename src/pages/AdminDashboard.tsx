@@ -12,6 +12,7 @@ import { format } from "date-fns";
 import ManualReservationForm from "@/components/ManualReservationForm";
 import ArrivalList from "@/components/ArrivalList";
 import type { Tables } from "@/integrations/supabase/types";
+import { sendReservationEmail } from "@/lib/email";
 
 type ReservationRow = Tables<"reservations">;
 
@@ -88,6 +89,9 @@ const AdminDashboard = () => {
     if (error) {
       toast.error("Erro ao atualizar reserva");
     } else {
+      // Send email based on status change
+      if (status === "confirmed") sendReservationEmail("confirmation", id);
+      if (status === "cancelled") sendReservationEmail("cancellation", id);
       toast.success("Reserva atualizada");
       setReservations((prev) =>
         prev.map((r) => (r.id === id ? { ...r, ...updateData } as ReservationRow : r))

@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import { format, differenceInHours, parseISO } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import ReviewForm from "@/components/ReviewForm";
+import { sendReservationEmail } from "@/lib/email";
 
 type ReservationWithRestaurant = {
   id: string;
@@ -80,6 +81,7 @@ const MyReservations = () => {
     if (error) {
       toast.error("Erro ao cancelar reserva");
     } else {
+      sendReservationEmail("cancellation", r.id);
       toast.success("Reserva cancelada");
       fetchData();
     }
