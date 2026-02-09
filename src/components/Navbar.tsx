@@ -3,7 +3,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useUserRestaurant } from "@/hooks/useUserRestaurant";
 import { Button } from "@/components/ui/button";
 import { Menu, X } from "lucide-react";
-import gotabliLogo from "@/assets/gotabli-logo.png";
+
 import { useState } from "react";
 
 const Navbar = () => {
@@ -27,7 +27,7 @@ const Navbar = () => {
     <header className="sticky top-0 z-50 border-b bg-background/80 backdrop-blur-md">
       <div className="container flex h-16 items-center justify-between">
         <Link to="/" className="flex items-center">
-          <img src={gotabliLogo} alt="GoTabli" className="h-12 w-12" />
+          <span className="font-serif text-xl font-bold tracking-tight">GoTabli</span>
         </Link>
 
         {/* Desktop */}
