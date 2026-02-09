@@ -2,7 +2,8 @@ import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { useUserRestaurant } from "@/hooks/useUserRestaurant";
 import { Button } from "@/components/ui/button";
-import { UtensilsCrossed, Menu, X } from "lucide-react";
+import { Menu, X } from "lucide-react";
+import gotabliLogo from "@/assets/gotabli-logo.png";
 import { useState } from "react";
 
 const Navbar = () => {
@@ -26,7 +27,7 @@ const Navbar = () => {
     <header className="sticky top-0 z-50 border-b bg-background/80 backdrop-blur-md">
       <div className="container flex h-16 items-center justify-between">
         <Link to="/" className="flex items-center gap-2">
-          <UtensilsCrossed className="h-6 w-6 text-primary" />
+          <img src={gotabliLogo} alt="GoTabli" className="h-8 w-8" />
           <span className="font-serif text-xl font-bold text-foreground">GoTabli</span>
         </Link>
 

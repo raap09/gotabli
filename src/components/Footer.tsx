@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { UtensilsCrossed } from "lucide-react";
+import gotabliLogo from "@/assets/gotabli-logo.png";
 
 const Footer = () => {
   return (
@@ -8,7 +8,7 @@ const Footer = () => {
         <div className="grid gap-8 md:grid-cols-3">
           <div>
             <Link to="/" className="flex items-center gap-2">
-              <UtensilsCrossed className="h-5 w-5 text-primary" />
+              <img src={gotabliLogo} alt="GoTabli" className="h-7 w-7" />
               <span className="font-serif text-lg font-bold">GoTabli</span>
             </Link>
             <p className="mt-3 text-sm text-muted-foreground">
