@@ -8,7 +8,7 @@ const Footer = () => {
         <div className="grid gap-8 md:grid-cols-3">
           <div>
             <Link to="/" className="flex items-center">
-              <img src={gotabliLogo} alt="GoTabli" className="h-10 w-10" />
+              <img src={gotabliLogo} alt="GoTabli" className="h-12 w-12" />
             </Link>
             <p className="mt-3 text-sm text-muted-foreground">
               A maneira mais fácil de reservar sua mesa nos melhores restaurantes.
