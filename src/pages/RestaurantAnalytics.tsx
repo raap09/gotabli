@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
 import { ArrowLeft, CalendarDays, Users, XCircle, UserX, UserCheck, CalendarIcon, Info, Percent } from "lucide-react";
-import { BarChart, Bar, LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from "recharts";
+import { BarChart, Bar, ComposedChart, LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from "recharts";
 import { format, startOfMonth, endOfMonth, subDays, eachDayOfInterval } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { cn } from "@/lib/utils";
@@ -262,7 +262,7 @@ const RestaurantAnalytics = () => {
           </CardHeader>
           <CardContent>
             <ResponsiveContainer width="100%" height={280}>
-              <BarChart data={slotChartData}>
+              <ComposedChart data={slotChartData}>
                 <XAxis dataKey="name" tick={{ fontSize: 11 }} />
                 <YAxis allowDecimals={false} tick={{ fontSize: 12 }} />
                 <Tooltip
@@ -276,11 +276,9 @@ const RestaurantAnalytics = () => {
                   {slotChartData.map((_, i) => <Cell key={i} fill={barColor} />)}
                 </Bar>
                 {slotChartData.some((d) => d.capacidade != null) && (
-                  <Bar dataKey="capacidade" radius={[4, 4, 0, 0]} opacity={0.2}>
-                    {slotChartData.map((_, i) => <Cell key={i} fill={barColor} />)}
-                  </Bar>
+                  <Line type="monotone" dataKey="capacidade" stroke="hsl(var(--destructive))" strokeWidth={2} strokeDasharray="6 3" dot={false} />
                 )}
-              </BarChart>
+              </ComposedChart>
             </ResponsiveContainer>
           </CardContent>
         </Card>
