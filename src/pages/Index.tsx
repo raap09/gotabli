@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Search, CalendarCheck, Star, UtensilsCrossed } from "lucide-react";
 import { motion } from "framer-motion";
+import heroBg from "@/assets/hero-bg.jpg";
 
 const fadeUp = {
   hidden: { opacity: 0, y: 20 },
@@ -34,28 +35,36 @@ const Index = () => {
   return (
     <>
       {/* Hero */}
-      <section className="relative overflow-hidden bg-gradient-to-br from-primary/10 via-background to-accent/10 py-24 md:py-36">
+      <section className="relative overflow-hidden py-24 md:py-36">
+        {/* Background image */}
+        <div
+          className="absolute inset-0 bg-cover bg-center bg-no-repeat"
+          style={{ backgroundImage: `url(${heroBg})` }}
+        />
+        {/* Dark overlay for legibility */}
+        <div className="absolute inset-0 bg-black/60" />
+
         <div className="container relative z-10">
           <motion.div
             className="mx-auto max-w-2xl text-center"
             initial="hidden"
             animate="visible"
           >
-            <motion.div custom={0} variants={fadeUp} className="mb-6 inline-flex items-center gap-2 rounded-full bg-primary/10 px-4 py-1.5 text-sm font-medium text-primary">
+            <motion.div custom={0} variants={fadeUp} className="mb-6 inline-flex items-center gap-2 rounded-full bg-white/15 px-4 py-1.5 text-sm font-medium text-white backdrop-blur-sm">
               <UtensilsCrossed className="h-4 w-4" />
               Reservas simplificadas
             </motion.div>
             <motion.h1
               custom={1}
               variants={fadeUp}
-              className="font-serif text-4xl font-bold leading-tight tracking-tight md:text-6xl"
+              className="font-serif text-4xl font-bold leading-tight tracking-tight text-white md:text-6xl"
             >
               Sua mesa favorita a um clique de distância
             </motion.h1>
             <motion.p
               custom={2}
               variants={fadeUp}
-              className="mt-6 text-lg text-muted-foreground"
+              className="mt-6 text-lg text-white/80"
             >
               Descubra os melhores restaurantes, reserve sua mesa instantaneamente e aproveite experiências gastronômicas inesquecíveis.
             </motion.p>
@@ -67,16 +76,13 @@ const Index = () => {
                 </Button>
               </Link>
               <Link to="/signup">
-                <Button size="lg" variant="outline" className="text-base">
+                <Button size="lg" variant="outline" className="border-white/30 bg-white/10 text-base text-white backdrop-blur-sm hover:bg-white/20">
                   Cadastrar meu restaurante
                 </Button>
               </Link>
             </motion.div>
           </motion.div>
         </div>
-        {/* Decorative blobs */}
-        <div className="absolute -left-32 -top-32 h-96 w-96 rounded-full bg-primary/5 blur-3xl" />
-        <div className="absolute -bottom-32 -right-32 h-96 w-96 rounded-full bg-accent/5 blur-3xl" />
       </section>
 
       {/* Features */}
