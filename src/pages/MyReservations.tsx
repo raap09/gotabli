@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { CalendarDays, Clock, Users } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { CalendarDays, Clock, Users, Mail, ArrowRight, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { format, differenceInHours, parseISO } from "date-fns";
 import { ptBR } from "date-fns/locale";
@@ -32,12 +34,123 @@ const statusMap: Record<string, { label: string; variant: "default" | "secondary
   checked_in: { label: "Check-in", variant: "outline" },
 };
 
+const MagicLinkForm = () => {
+  const [email, setEmail] = useState("");
+  const [sending, setSending] = useState(false);
+  const [sent, setSent] = useState(false);
+
+  const handleSendLink = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!email.trim()) return;
+
+    setSending(true);
+    const { error } = await supabase.auth.signInWithOtp({
+      email: email.trim(),
+      options: {
+        emailRedirectTo: `${window.location.origin}/my-reservations`,
+      },
+    });
+    setSending(false);
+
+    if (error) {
+      toast.error("Erro ao enviar link. Tente novamente.");
+    } else {
+      setSent(true);
+    }
+  };
+
+  if (sent) {
+    return (
+      <div className="flex min-h-[60vh] items-center justify-center px-4">
+        <Card className="w-full max-w-md text-center">
+          <CardHeader>
+            <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-primary/10">
+              <Mail className="h-7 w-7 text-primary" />
+            </div>
+            <CardTitle className="font-serif text-xl">Verifique seu email</CardTitle>
+            <CardDescription>
+              Enviamos um link de acesso para <strong>{email}</strong>. Clique no link para ver suas reservas.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <p className="text-xs text-muted-foreground">
+              O link expira em 1 hora. Verifique também a pasta de spam.
+            </p>
+            <Button variant="ghost" size="sm" onClick={() => { setSent(false); setEmail(""); }}>
+              Usar outro email
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex min-h-[60vh] items-center justify-center px-4">
+      <Card className="w-full max-w-md">
+        <CardHeader className="text-center">
+          <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-primary/10">
+            <CalendarDays className="h-7 w-7 text-primary" />
+          </div>
+          <CardTitle className="font-serif text-xl">Minhas Reservas</CardTitle>
+          <CardDescription>
+            Informe o email usado na reserva para receber um link de acesso — sem senha necessária.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <form onSubmit={handleSendLink} className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="email">Email</Label>
+              <Input
+                id="email"
+                type="email"
+                placeholder="seu@email.com"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
+              />
+            </div>
+            <Button type="submit" className="w-full gap-2" disabled={sending}>
+              {sending ? (
+                <><Loader2 className="h-4 w-4 animate-spin" /> Enviando...</>
+              ) : (
+                <>Enviar link de acesso <ArrowRight className="h-4 w-4" /></>
+              )}
+            </Button>
+          </form>
+          <p className="mt-4 text-center text-xs text-muted-foreground">
+            Tem conta com senha?{" "}
+            <a href="/login" className="font-medium text-primary underline underline-offset-2">
+              Entrar
+            </a>
+          </p>
+        </CardContent>
+      </Card>
+    </div>
+  );
+};
+
 const MyReservations = () => {
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const [reservations, setReservations] = useState<ReservationWithRestaurant[]>([]);
   const [reviews, setReviews] = useState<Set<string>>(new Set());
   const [showReviewFor, setShowReviewFor] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [claimed, setClaimed] = useState(false);
+
+  // Claim orphan reservations on first load after magic link auth
+  useEffect(() => {
+    if (!user || claimed) return;
+    const claimReservations = async () => {
+      try {
+        await supabase.rpc("claim_guest_reservations", { _user_id: user.id });
+      } catch (err) {
+        console.error("Error claiming reservations:", err);
+      }
+      setClaimed(true);
+    };
+    claimReservations();
+  }, [user, claimed]);
 
   const fetchData = async () => {
     if (!user) return;
@@ -58,8 +171,9 @@ const MyReservations = () => {
   };
 
   useEffect(() => {
+    if (!user || !claimed) return;
     fetchData();
-  }, [user]);
+  }, [user, claimed]);
 
   const canCancel = (r: ReservationWithRestaurant) => {
     if (r.status !== "pending" && r.status !== "confirmed") return false;
@@ -91,6 +205,21 @@ const MyReservations = () => {
     return r.status === "checked_in" && !reviews.has(r.id);
   };
 
+  // Show loading while auth initializes
+  if (authLoading) {
+    return (
+      <div className="flex min-h-[60vh] items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  // Not logged in — show magic link form
+  if (!user) {
+    return <MagicLinkForm />;
+  }
+
+  // Logged in but still loading reservations
   if (loading) {
     return (
       <div className="container py-12">
