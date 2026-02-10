@@ -33,6 +33,7 @@ import {
   Clock,
   TrendingDown,
   CalendarDays,
+  MapPin,
 } from "lucide-react";
 import { toast } from "sonner";
 import { useNavigate } from "react-router-dom";
@@ -42,6 +43,7 @@ import type { Tables } from "@/integrations/supabase/types";
 
 type CustomerRow = Tables<"customers">;
 type ReservationRow = Tables<"reservations">;
+type EnvironmentRow = Tables<"environments">;
 
 // Calculated metrics helper
 const calcMetrics = (c: CustomerRow) => {
@@ -92,6 +94,9 @@ const CustomerManagement = () => {
   const [customerReservations, setCustomerReservations] = useState<ReservationRow[]>([]);
   const [loadingHistory, setLoadingHistory] = useState(false);
 
+  // Environments lookup
+  const [environments, setEnvironments] = useState<EnvironmentRow[]>([]);
+
   useEffect(() => {
     if (!user) return;
     const fetchData = async () => {
@@ -105,17 +110,20 @@ const CustomerManagement = () => {
       }
       setRestaurant(r);
       if (r) {
-        const { data: c } = await supabase
-          .from("customers")
-          .select("*")
-          .eq("restaurant_id", r.id)
-          .order("name");
+        const [{ data: c }, { data: envs }] = await Promise.all([
+          supabase.from("customers").select("*").eq("restaurant_id", r.id).order("name"),
+          supabase.from("environments").select("*").eq("restaurant_id", r.id),
+        ]);
         setCustomers(c ?? []);
+        setEnvironments(envs ?? []);
       }
       setLoading(false);
     };
     fetchData();
   }, [user, userRole]);
+
+  const envName = (id: string | null | undefined) =>
+    id ? environments.find((e) => e.id === id)?.name : null;
 
   // All unique tags across customers
   const allTags = useMemo(() => {
@@ -323,6 +331,11 @@ const CustomerManagement = () => {
                             : `${daysSinceLastVisit}d atrás`}
                         </span>
                       )}
+                      {envName(c.preferred_environment_id) && (
+                        <span className="flex items-center gap-1">
+                          <MapPin className="h-3.5 w-3.5" />{envName(c.preferred_environment_id)}
+                        </span>
+                      )}
                     </div>
                     {c.tags && c.tags.length > 0 && (
                       <div className="flex flex-wrap gap-1 pt-1">
@@ -372,13 +385,18 @@ const CustomerManagement = () => {
                 );
               })()}
 
-              {/* Contact info */}
+              {/* Contact info + preferred environment */}
               <div className="flex flex-wrap gap-3 text-sm text-muted-foreground">
                 {editingCustomer.phone && (
                   <span className="flex items-center gap-1"><Phone className="h-4 w-4" />{editingCustomer.phone}</span>
                 )}
                 {editingCustomer.email && (
                   <span className="flex items-center gap-1"><Mail className="h-4 w-4" />{editingCustomer.email}</span>
+                )}
+                {envName(editingCustomer.preferred_environment_id) && (
+                  <span className="flex items-center gap-1 text-primary">
+                    <MapPin className="h-4 w-4" />Prefere: {envName(editingCustomer.preferred_environment_id)}
+                  </span>
                 )}
               </div>
 
