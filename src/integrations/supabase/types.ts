@@ -418,6 +418,7 @@ export type Database = {
       }
       restaurants: {
         Row: {
+          auto_confirm_reservations: boolean
           cancellation_hours: number
           cancellation_message: string | null
           confirmation_message: string | null
@@ -439,6 +440,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          auto_confirm_reservations?: boolean
           cancellation_hours?: number
           cancellation_message?: string | null
           confirmation_message?: string | null
@@ -460,6 +462,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          auto_confirm_reservations?: boolean
           cancellation_hours?: number
           cancellation_message?: string | null
           confirmation_message?: string | null

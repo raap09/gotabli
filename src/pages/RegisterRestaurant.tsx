@@ -51,7 +51,7 @@ const RegisterRestaurant = () => {
     }
 
     if (Object.keys(operatingDays).length === 0) {
-      toast.error("Selecione pelo menos um dia de funcionamento");
+      toast.error("Selecione pelo menos um dia de reservas");
       return;
     }
 
@@ -221,7 +221,7 @@ const RegisterRestaurant = () => {
 
             {/* Operating days */}
             <div className="space-y-3">
-              <Label>Dias de funcionamento *</Label>
+              <Label>Dias de reservas *</Label>
               <div className="space-y-2">
                 {DAYS.map((d) => (
                   <div key={d.key} className="flex items-center gap-3 rounded-lg border p-3">
