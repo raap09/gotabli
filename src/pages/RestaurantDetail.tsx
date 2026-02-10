@@ -8,11 +8,13 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { MapPin, Phone, Clock, Users, UserCheck, Heart, CheckCircle2 } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { MapPin, Phone, Clock, Users, UserCheck, Heart, CheckCircle2, Info } from "lucide-react";
 import { toast } from "sonner";
-import { generateTimeSlotsForDay, isOperatingDay } from "@/lib/operating-hours";
+import { isOperatingDay } from "@/lib/operating-hours";
 import { sendReservationEmail } from "@/lib/email";
 import { useFavorites } from "@/hooks/useFavorites";
+import { useAvailability } from "@/hooks/useAvailability";
 import type { Tables } from "@/integrations/supabase/types";
 
 const RestaurantDetail = () => {
@@ -21,15 +23,14 @@ const RestaurantDetail = () => {
   const navigate = useNavigate();
   const { isFavorite, toggle } = useFavorites();
   const [restaurant, setRestaurant] = useState<Tables<"restaurants"> | null>(null);
-  const [environments, setEnvironments] = useState<Tables<"environments">[]>([]);
   const [loading, setLoading] = useState(true);
 
-  // Profile data (for logged-in users)
+  // Profile data
   const [profileName, setProfileName] = useState("");
   const [profilePhone, setProfilePhone] = useState("");
   const [profileLoaded, setProfileLoaded] = useState(false);
 
-  // Reservation form
+  // Form state
   const [date, setDate] = useState("");
   const [timeSlot, setTimeSlot] = useState("");
   const [peopleCount, setPeopleCount] = useState("2");
@@ -39,42 +40,46 @@ const RestaurantDetail = () => {
   const [environmentId, setEnvironmentId] = useState("");
   const [notes, setNotes] = useState("");
   const [submitting, setSubmitting] = useState(false);
-
-  // Confirmation state
   const [confirmed, setConfirmed] = useState(false);
 
-  // Fetch restaurant + environments
+  const operatingDays = (restaurant?.operating_days ?? {}) as Record<string, { open: string; close: string }>;
+
+  const {
+    mode,
+    loading: availLoading,
+    availableSlots,
+    environments,
+    hasEnvironments,
+    getAvailableEnvironmentsForSlot,
+    getAvailableTablesForSlot,
+    getRemainingCapacity,
+    findBestTable,
+  } = useAvailability({
+    restaurantId: id ?? "",
+    date,
+    peopleCount: parseInt(peopleCount),
+    operatingDays,
+    tableDurationMinutes: restaurant?.table_duration_minutes ?? 120,
+    maxCapacityPerSlot: (restaurant as any)?.max_capacity_per_slot ?? null,
+  });
+
+  // Fetch restaurant
   useEffect(() => {
     if (!id) return;
-    const fetchData = async () => {
-      const [{ data: r }, { data: e }] = await Promise.all([
-        supabase.from("restaurants").select("*").eq("id", id).single(),
-        supabase.from("environments").select("*").eq("restaurant_id", id).eq("is_active", true),
-      ]);
-      setRestaurant(r);
-      setEnvironments(e ?? []);
+    supabase.from("restaurants").select("*").eq("id", id).single().then(({ data }) => {
+      setRestaurant(data);
       setLoading(false);
-    };
-    fetchData();
+    });
   }, [id]);
 
-  // Fetch user profile and pre-fill (only if logged in)
+  // Fetch profile
   useEffect(() => {
-    if (!user) {
-      setProfileLoaded(true);
-      return;
-    }
+    if (!user) { setProfileLoaded(true); return; }
     const fetchProfile = async () => {
-      const { data } = await supabase
-        .from("profiles")
-        .select("name, phone, email")
-        .eq("id", user.id)
-        .maybeSingle();
-
+      const { data } = await supabase.from("profiles").select("name, phone, email").eq("id", user.id).maybeSingle();
       const name = data?.name || user.user_metadata?.name || "";
       const phone = data?.phone || "";
       const email = data?.email || user.email || "";
-
       setProfileName(name);
       setProfilePhone(phone);
       setGuestName(name);
@@ -85,91 +90,94 @@ const RestaurantDetail = () => {
     fetchProfile();
   }, [user]);
 
-  const operatingDays = (restaurant?.operating_days ?? {}) as Record<string, { open: string; close: string }>;
-  const availableSlots = date ? generateTimeSlotsForDay(operatingDays, date) : [];
   const dateIsOperating = date ? isOperatingDay(operatingDays, date) : true;
-
   const hasName = !!profileName;
   const hasPhone = !!profilePhone;
+
+  // Available environments for current slot
+  const slotEnvironments = timeSlot ? getAvailableEnvironmentsForSlot(timeSlot) : environments;
+
+  // Reset dependent fields when parent changes
+  const handleDateChange = (v: string) => {
+    setDate(v);
+    setTimeSlot("");
+    setEnvironmentId("");
+  };
+
+  const handlePeopleChange = (v: string) => {
+    setPeopleCount(v);
+    setTimeSlot("");
+    setEnvironmentId("");
+  };
 
   const handleReserve = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!restaurant) return;
 
-    if (!guestName.trim()) {
-      toast.error("Informe seu nome.");
-      return;
-    }
-    if (!guestPhone.trim()) {
-      toast.error("Informe seu telefone/WhatsApp.");
-      return;
-    }
+    if (!guestName.trim()) { toast.error("Informe seu nome."); return; }
+    if (!guestPhone.trim()) { toast.error("Informe seu telefone/WhatsApp."); return; }
     if (!guestEmail.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(guestEmail.trim())) {
-      toast.error("Informe um e-mail válido.");
-      return;
+      toast.error("Informe um e-mail válido."); return;
+    }
+    if (!isOperatingDay(operatingDays, date)) { toast.error("O restaurante não funciona neste dia."); return; }
+
+    // In tables mode, find a table
+    let tableId: string | null = null;
+    if (mode === "tables") {
+      const table = findBestTable(timeSlot, environmentId || null);
+      if (!table) {
+        toast.error("Não há mesa disponível para este horário e número de pessoas.");
+        return;
+      }
+      tableId = table.id;
     }
 
-    if (!isOperatingDay(operatingDays, date)) {
-      toast.error("O restaurante não funciona neste dia.");
-      return;
+    // In environments mode, validate environment selected and capacity
+    if (mode === "environments" && environmentId) {
+      const remaining = getRemainingCapacity(timeSlot, environmentId);
+      if (remaining !== null && remaining < parseInt(peopleCount)) {
+        toast.error("Capacidade insuficiente neste ambiente para o horário selecionado.");
+        return;
+      }
     }
 
     setSubmitting(true);
 
-    // If logged in, update profile with new data
+    // Update profile if needed
     if (user) {
       const profileUpdates: Record<string, string> = {};
       if (guestName && guestName !== profileName) profileUpdates.name = guestName;
       if (guestPhone && guestPhone !== profilePhone) profileUpdates.phone = guestPhone;
-
       if (Object.keys(profileUpdates).length > 0) {
         await supabase.from("profiles").update(profileUpdates).eq("id", user.id);
       }
     }
 
-    // For logged-in users, use .select() to get the id back for email
-    // For guests (anon), just insert without returning (no SELECT policy)
-    if (user) {
-      const { data: inserted, error: insertError } = await supabase.from("reservations").insert({
-        restaurant_id: restaurant.id,
-        user_id: user.id,
-        date,
-        time_slot: timeSlot,
-        people_count: parseInt(peopleCount),
-        guest_name: guestName.trim(),
-        guest_phone: guestPhone.trim(),
-        guest_email: guestEmail.trim(),
-        preferred_environment_id: environmentId || null,
-        notes: notes || null,
-        source: "online" as const,
-      }).select("id").single();
+    const reservationData = {
+      restaurant_id: restaurant.id,
+      user_id: user?.id ?? null,
+      date,
+      time_slot: timeSlot,
+      people_count: parseInt(peopleCount),
+      guest_name: guestName.trim(),
+      guest_phone: guestPhone.trim(),
+      guest_email: guestEmail.trim(),
+      preferred_environment_id: environmentId || null,
+      table_id: tableId,
+      notes: notes || null,
+      source: "online" as const,
+    };
 
+    if (user) {
+      const { data: inserted, error: insertError } = await supabase.from("reservations")
+        .insert(reservationData).select("id").single();
       setSubmitting(false);
-      if (insertError) {
-        toast.error("Erro ao criar reserva: " + insertError.message);
-        return;
-      }
+      if (insertError) { toast.error("Erro ao criar reserva: " + insertError.message); return; }
       if (inserted) sendReservationEmail("confirmation", inserted.id);
     } else {
-      const { error: insertError } = await supabase.from("reservations").insert({
-        restaurant_id: restaurant.id,
-        user_id: null,
-        date,
-        time_slot: timeSlot,
-        people_count: parseInt(peopleCount),
-        guest_name: guestName.trim(),
-        guest_phone: guestPhone.trim(),
-        guest_email: guestEmail.trim(),
-        preferred_environment_id: environmentId || null,
-        notes: notes || null,
-        source: "online" as const,
-      });
-
+      const { error: insertError } = await supabase.from("reservations").insert(reservationData);
       setSubmitting(false);
-      if (insertError) {
-        toast.error("Erro ao criar reserva: " + insertError.message);
-        return;
-      }
+      if (insertError) { toast.error("Erro ao criar reserva: " + insertError.message); return; }
     }
 
     setConfirmed(true);
@@ -177,20 +185,15 @@ const RestaurantDetail = () => {
   };
 
   if (loading) {
-    return (
-      <div className="container py-12">
-        <div className="h-64 animate-pulse rounded-xl bg-muted" />
-      </div>
-    );
+    return <div className="container py-12"><div className="h-64 animate-pulse rounded-xl bg-muted" /></div>;
   }
 
   if (!restaurant) {
-    return (
-      <div className="container py-20 text-center text-muted-foreground">
-        Restaurante não encontrado.
-      </div>
-    );
+    return <div className="container py-20 text-center text-muted-foreground">Restaurante não encontrado.</div>;
   }
+
+  // Should we show environment selection?
+  const showEnvironmentPicker = (mode === "tables" && hasEnvironments) || mode === "environments";
 
   return (
     <div className="container py-12">
@@ -199,11 +202,7 @@ const RestaurantDetail = () => {
         <div className="lg:col-span-2">
           {restaurant.images && restaurant.images.length > 0 ? (
             <div className="aspect-[16/7] overflow-hidden rounded-xl">
-              <img
-                src={restaurant.images[0]}
-                alt={restaurant.name}
-                className="h-full w-full object-cover"
-              />
+              <img src={restaurant.images[0]} alt={restaurant.name} className="h-full w-full object-cover" />
             </div>
           ) : (
             <div className="aspect-[16/7] rounded-xl bg-gradient-to-br from-primary/20 to-accent/20" />
@@ -212,26 +211,14 @@ const RestaurantDetail = () => {
             <h1 className="font-serif text-3xl font-bold">{restaurant.name}</h1>
             {user && (
               <button onClick={() => toggle(restaurant.id)} className="transition-colors">
-                <Heart
-                  className={`h-6 w-6 ${
-                    isFavorite(restaurant.id)
-                      ? "fill-red-500 text-red-500"
-                      : "text-muted-foreground hover:text-red-400"
-                  }`}
-                />
+                <Heart className={`h-6 w-6 ${isFavorite(restaurant.id) ? "fill-red-500 text-red-500" : "text-muted-foreground hover:text-red-400"}`} />
               </button>
             )}
           </div>
           <div className="mt-3 flex flex-wrap gap-4 text-sm text-muted-foreground">
-            {restaurant.location && (
-              <span className="flex items-center gap-1"><MapPin className="h-4 w-4" />{restaurant.location}</span>
-            )}
-            {restaurant.phone && (
-              <span className="flex items-center gap-1"><Phone className="h-4 w-4" />{restaurant.phone}</span>
-            )}
-            <span className="flex items-center gap-1">
-              <Clock className="h-4 w-4" />{restaurant.table_duration_minutes}min por mesa
-            </span>
+            {restaurant.location && <span className="flex items-center gap-1"><MapPin className="h-4 w-4" />{restaurant.location}</span>}
+            {restaurant.phone && <span className="flex items-center gap-1"><Phone className="h-4 w-4" />{restaurant.phone}</span>}
+            <span className="flex items-center gap-1"><Clock className="h-4 w-4" />{restaurant.table_duration_minutes}min por reserva</span>
           </div>
           <p className="mt-4 text-muted-foreground">{restaurant.description}</p>
         </div>
@@ -256,68 +243,28 @@ const RestaurantDetail = () => {
                   </p>
                 </div>
                 <p className="text-sm text-muted-foreground">
-                  {guestEmail
-                    ? `Enviamos um link de gerenciamento para ${guestEmail}.`
-                    : "Você receberá uma confirmação em breve."}
+                  {guestEmail ? `Enviamos um link de gerenciamento para ${guestEmail}.` : "Você receberá uma confirmação em breve."}
                 </p>
                 {user ? (
-                  <Button variant="outline" className="w-full" onClick={() => navigate("/my-reservations")}>
-                    Ver minhas reservas
-                  </Button>
+                  <Button variant="outline" className="w-full" onClick={() => navigate("/my-reservations")}>Ver minhas reservas</Button>
                 ) : (
                   <div className="space-y-3">
-                    <Button variant="outline" className="w-full" onClick={() => { setConfirmed(false); setDate(""); setTimeSlot(""); setNotes(""); }}>
+                    <Button variant="outline" className="w-full" onClick={() => { setConfirmed(false); setDate(""); setTimeSlot(""); setNotes(""); setEnvironmentId(""); }}>
                       Fazer outra reserva
                     </Button>
                     <p className="text-xs text-muted-foreground">
                       Quer acompanhar suas reservas?{" "}
-                      <a href="/signup" className="font-medium text-primary underline underline-offset-2">
-                        Crie sua conta
-                      </a>
+                      <a href="/signup" className="font-medium text-primary underline underline-offset-2">Crie sua conta</a>
                     </p>
                   </div>
                 )}
               </div>
             ) : (
               <form onSubmit={handleReserve} className="space-y-4">
-                <div className="space-y-2">
-                  <Label>Data</Label>
-                  <Input
-                    type="date"
-                    value={date}
-                    onChange={(e) => { setDate(e.target.value); setTimeSlot(""); }}
-                    required
-                    min={new Date().toISOString().split("T")[0]}
-                  />
-                  {date && !dateIsOperating && (
-                    <p className="text-xs text-destructive">Restaurante fechado neste dia</p>
-                  )}
-                </div>
-                <div className="space-y-2">
-                  <Label>Horário</Label>
-                  {availableSlots.length > 0 ? (
-                    <Select value={timeSlot} onValueChange={setTimeSlot} required>
-                      <SelectTrigger><SelectValue placeholder="Selecione" /></SelectTrigger>
-                      <SelectContent>
-                        {availableSlots.map((s) => (
-                          <SelectItem key={s} value={s}>{s}</SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  ) : date && !dateIsOperating ? (
-                    <p className="text-sm text-muted-foreground">Sem horários disponíveis</p>
-                  ) : (
-                    <Select value={timeSlot} onValueChange={setTimeSlot} disabled>
-                      <SelectTrigger><SelectValue placeholder="Selecione a data primeiro" /></SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="__placeholder" disabled>Selecione uma data</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  )}
-                </div>
+                {/* 1. People count - first because it affects availability */}
                 <div className="space-y-2">
                   <Label>Pessoas</Label>
-                  <Select value={peopleCount} onValueChange={setPeopleCount}>
+                  <Select value={peopleCount} onValueChange={handlePeopleChange}>
                     <SelectTrigger><SelectValue /></SelectTrigger>
                     <SelectContent>
                       {[1, 2, 3, 4, 5, 6, 7, 8, 10, 12].map((n) => (
@@ -329,7 +276,57 @@ const RestaurantDetail = () => {
                   </Select>
                 </div>
 
-                {/* Guest info — inline, always visible for guests; pre-filled for logged-in */}
+                {/* 2. Date */}
+                <div className="space-y-2">
+                  <Label>Data</Label>
+                  <Input type="date" value={date} onChange={(e) => handleDateChange(e.target.value)} required min={new Date().toISOString().split("T")[0]} />
+                  {date && !dateIsOperating && <p className="text-xs text-destructive">Restaurante fechado neste dia</p>}
+                </div>
+
+                {/* 3. Environment (if applicable) */}
+                {showEnvironmentPicker && date && dateIsOperating && (
+                  <div className="space-y-2">
+                    <Label>Ambiente {mode === "environments" ? <span className="text-destructive">*</span> : ""}</Label>
+                    <Select value={environmentId} onValueChange={(v) => { setEnvironmentId(v); setTimeSlot(""); }}>
+                      <SelectTrigger><SelectValue placeholder={mode === "environments" ? "Selecione o ambiente" : "Sem preferência"} /></SelectTrigger>
+                      <SelectContent>
+                        {mode === "tables" && <SelectItem value="__any">Sem preferência</SelectItem>}
+                        {environments.map((env) => (
+                          <SelectItem key={env.id} value={env.id}>{env.name}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                )}
+
+                {/* 4. Time slot */}
+                <div className="space-y-2">
+                  <Label>Horário</Label>
+                  {availLoading ? (
+                    <div className="h-10 animate-pulse rounded-md bg-muted" />
+                  ) : availableSlots.length > 0 ? (
+                    <Select value={timeSlot} onValueChange={setTimeSlot} required>
+                      <SelectTrigger><SelectValue placeholder="Selecione" /></SelectTrigger>
+                      <SelectContent>
+                        {availableSlots.map((s) => {
+                          const remaining = getRemainingCapacity(s, environmentId || null);
+                          return (
+                            <SelectItem key={s} value={s}>
+                              {s}
+                              {remaining !== null && <span className="ml-2 text-xs text-muted-foreground">({remaining} vagas)</span>}
+                            </SelectItem>
+                          );
+                        })}
+                      </SelectContent>
+                    </Select>
+                  ) : date && dateIsOperating ? (
+                    <p className="text-sm text-muted-foreground">Sem horários disponíveis para {parseInt(peopleCount)} {parseInt(peopleCount) === 1 ? "pessoa" : "pessoas"}</p>
+                  ) : (
+                    <Select disabled><SelectTrigger><SelectValue placeholder="Selecione a data primeiro" /></SelectTrigger><SelectContent><SelectItem value="__" disabled>-</SelectItem></SelectContent></Select>
+                  )}
+                </div>
+
+                {/* Guest info */}
                 {user && profileLoaded && hasName ? (
                   <div className="flex items-center gap-2 rounded-md bg-muted/50 px-3 py-2 text-sm">
                     <UserCheck className="h-4 w-4 text-primary" />
@@ -356,7 +353,6 @@ const RestaurantDetail = () => {
                   </div>
                 )}
 
-                {/* Email — required for confirmation */}
                 {user && profileLoaded && guestEmail ? (
                   <div className="flex items-center gap-2 rounded-md bg-muted/50 px-3 py-2 text-sm">
                     <span className="text-muted-foreground">📧</span>
@@ -370,31 +366,16 @@ const RestaurantDetail = () => {
                   </div>
                 )}
 
-                {environments.length > 0 && (
-                  <div className="space-y-2">
-                    <Label>Ambiente</Label>
-                    <Select value={environmentId} onValueChange={setEnvironmentId}>
-                      <SelectTrigger><SelectValue placeholder="Sem preferência" /></SelectTrigger>
-                      <SelectContent>
-                        {environments.map((env) => (
-                          <SelectItem key={env.id} value={env.id}>{env.name}</SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                )}
                 <div className="space-y-2">
                   <Label>Observações</Label>
                   <Textarea value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Alguma observação especial?" rows={2} />
                 </div>
+
                 <Button type="submit" className="w-full" disabled={submitting || (date !== "" && !dateIsOperating)}>
                   {submitting ? "Reservando..." : "Confirmar reserva"}
                 </Button>
-                {!user && (
-                  <p className="text-center text-xs text-muted-foreground">
-                    Sem necessidade de criar conta
-                  </p>
-                )}
+
+                {!user && <p className="text-center text-xs text-muted-foreground">Sem necessidade de criar conta</p>}
               </form>
             )}
           </CardContent>

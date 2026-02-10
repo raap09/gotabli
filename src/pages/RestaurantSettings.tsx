@@ -7,12 +7,15 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
+import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
-import { ArrowLeft, Plus, Trash2, Save, Copy, Link2 } from "lucide-react";
+import { ArrowLeft, Plus, Trash2, Save, Copy, Link2, Info } from "lucide-react";
 import ImageUpload from "@/components/ImageUpload";
 import type { Tables } from "@/integrations/supabase/types";
+
+type OperatingMode = "tables" | "environments" | "establishment";
 
 const DAYS = [
   { key: "monday", label: "Segunda" },
@@ -24,17 +27,22 @@ const DAYS = [
   { key: "sunday", label: "Domingo" },
 ];
 
+const MODE_INFO: Record<OperatingMode, { label: string; description: string }> = {
+  tables: { label: "Controle por mesas", description: "Cada reserva é associada a uma mesa. Overbooking impossível." },
+  environments: { label: "Controle por ambientes", description: "Capacidade controlada por ambiente. Sem alocação individual de mesas." },
+  establishment: { label: "Controle global", description: "Capacidade controlada pelo limite total do estabelecimento por horário." },
+};
+
 const RestaurantSettings = () => {
   const { user, userRole } = useAuth();
   const navigate = useNavigate();
   const [restaurant, setRestaurant] = useState<Tables<"restaurants"> | null>(null);
   const [tables, setTables] = useState<Tables<"tables">[]>([]);
-  const [environments, setEnvironments] = useState<Tables<"environments">[]>([]);
+  const [environments, setEnvironments] = useState<(Tables<"environments"> & { max_capacity?: number | null })[]>([]);
   const [blockedSlots, setBlockedSlots] = useState<Tables<"blocked_slots">[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
-  // Editable form state
   const [form, setForm] = useState({
     name: "",
     description: "",
@@ -45,15 +53,18 @@ const RestaurantSettings = () => {
     cancellation_hours: 2,
     environment_required: false,
     images: [] as string[],
+    max_capacity_per_slot: null as number | null,
   });
   const [days, setDays] = useState<Record<string, { enabled: boolean; open: string; close: string }>>(
     Object.fromEntries(DAYS.map((d) => [d.key, { enabled: false, open: "11:00", close: "23:00" }]))
   );
 
-  // New table form
-  const [newTable, setNewTable] = useState({ table_number: "", capacity: 4 });
-  // New blocked slot form
+  const [newTable, setNewTable] = useState({ table_number: "", capacity: 4, environment_id: "" });
   const [newBlock, setNewBlock] = useState({ date: "", time_slot: "", end_time: "", reason: "" });
+  const [newEnv, setNewEnv] = useState({ name: "", description: "", max_capacity: "" });
+
+  // Detect operating mode
+  const operatingMode: OperatingMode = tables.length > 0 ? "tables" : environments.length > 0 ? "environments" : "establishment";
 
   useEffect(() => {
     if (!user) return;
@@ -67,10 +78,7 @@ const RestaurantSettings = () => {
         r = data;
       }
 
-      if (!r) {
-        setLoading(false);
-        return;
-      }
+      if (!r) { setLoading(false); return; }
 
       setRestaurant(r);
       setForm({
@@ -83,9 +91,9 @@ const RestaurantSettings = () => {
         cancellation_hours: r.cancellation_hours,
         environment_required: r.environment_required,
         images: r.images ?? [],
+        max_capacity_per_slot: (r as any).max_capacity_per_slot ?? null,
       });
 
-      // Parse operating_days
       const opDays = (r.operating_days ?? {}) as Record<string, { open: string; close: string }>;
       const daysState: Record<string, { enabled: boolean; open: string; close: string }> = {};
       for (const d of DAYS) {
@@ -97,7 +105,6 @@ const RestaurantSettings = () => {
       }
       setDays(daysState);
 
-      // Fetch related data
       const [{ data: tbl }, { data: env }, { data: blk }] = await Promise.all([
         supabase.from("tables").select("*").eq("restaurant_id", r.id).order("table_number"),
         supabase.from("environments").select("*").eq("restaurant_id", r.id).order("name"),
@@ -119,33 +126,26 @@ const RestaurantSettings = () => {
     }
 
     if (Object.keys(operatingDays).length === 0) {
-      toast.error("Selecione pelo menos um dia de funcionamento");
-      return;
+      toast.error("Selecione pelo menos um dia de funcionamento"); return;
     }
 
-    // Validate slug format
     const slugValue = form.slug.trim().toLowerCase().replace(/[^a-z0-9-]/g, "");
-    if (!slugValue) {
-      toast.error("O slug não pode ficar vazio");
-      return;
-    }
+    if (!slugValue) { toast.error("O slug não pode ficar vazio"); return; }
 
     setSaving(true);
-    const { error } = await (supabase
-      .from("restaurants")
-      .update({
-        name: form.name,
-        description: form.description,
-        location: form.location,
-        phone: form.phone,
-        table_duration_minutes: form.table_duration_minutes,
-        cancellation_hours: form.cancellation_hours,
-        environment_required: form.environment_required,
-        operating_days: operatingDays,
-        images: form.images,
-        slug: slugValue,
-      } as any)
-      .eq("id", restaurant.id) as any);
+    const { error } = await (supabase.from("restaurants").update({
+      name: form.name,
+      description: form.description,
+      location: form.location,
+      phone: form.phone,
+      table_duration_minutes: form.table_duration_minutes,
+      cancellation_hours: form.cancellation_hours,
+      environment_required: form.environment_required,
+      operating_days: operatingDays,
+      images: form.images,
+      slug: slugValue,
+      max_capacity_per_slot: form.max_capacity_per_slot,
+    } as any).eq("id", restaurant.id) as any);
     setSaving(false);
 
     if (error) {
@@ -158,91 +158,98 @@ const RestaurantSettings = () => {
       setForm((f) => ({ ...f, slug: slugValue }));
       toast.success("Configurações salvas");
     }
-
-    if (error) {
-      toast.error("Erro ao salvar configurações");
-    } else {
-      toast.success("Configurações salvas");
-    }
   };
 
   const handleAddTable = async () => {
     if (!restaurant || !newTable.table_number.trim()) return;
-    const { data, error } = await supabase
-      .from("tables")
-      .insert({
-        restaurant_id: restaurant.id,
-        table_number: newTable.table_number.trim(),
-        capacity: newTable.capacity,
-      })
-      .select()
-      .single();
+    const { data, error } = await supabase.from("tables").insert({
+      restaurant_id: restaurant.id,
+      table_number: newTable.table_number.trim(),
+      capacity: newTable.capacity,
+      environment_id: newTable.environment_id || null,
+    }).select().single();
     if (error) {
       toast.error("Erro ao adicionar mesa");
     } else {
       toast.success("Mesa adicionada");
       setTables((prev) => [...prev, data]);
-      setNewTable({ table_number: "", capacity: 4 });
+      setNewTable({ table_number: "", capacity: 4, environment_id: "" });
     }
   };
 
   const handleDeleteTable = async (id: string) => {
     const { error } = await supabase.from("tables").delete().eq("id", id);
+    if (error) toast.error("Erro ao remover mesa");
+    else { toast.success("Mesa removida"); setTables((prev) => prev.filter((t) => t.id !== id)); }
+  };
+
+  const handleAddEnvironment = async () => {
+    if (!restaurant || !newEnv.name.trim()) return;
+    const { data, error } = await supabase.from("environments").insert({
+      restaurant_id: restaurant.id,
+      name: newEnv.name.trim(),
+      description: newEnv.description.trim() || null,
+      max_capacity: newEnv.max_capacity ? parseInt(newEnv.max_capacity) : null,
+    } as any).select().single();
     if (error) {
-      toast.error("Erro ao remover mesa");
+      toast.error("Erro ao adicionar ambiente");
     } else {
-      toast.success("Mesa removida");
-      setTables((prev) => prev.filter((t) => t.id !== id));
+      toast.success("Ambiente adicionado");
+      setEnvironments((prev) => [...prev, data]);
+      setNewEnv({ name: "", description: "", max_capacity: "" });
     }
+  };
+
+  const handleUpdateEnvCapacity = async (envId: string, capacity: string) => {
+    const val = capacity ? parseInt(capacity) : null;
+    const { error } = await (supabase.from("environments").update({ max_capacity: val } as any).eq("id", envId) as any);
+    if (error) toast.error("Erro ao atualizar capacidade");
+    else {
+      setEnvironments((prev) => prev.map((e) => e.id === envId ? { ...e, max_capacity: val } : e));
+      toast.success("Capacidade atualizada");
+    }
+  };
+
+  const handleToggleEnv = async (envId: string, active: boolean) => {
+    const { error } = await supabase.from("environments").update({ is_active: active }).eq("id", envId);
+    if (error) toast.error("Erro ao atualizar ambiente");
+    else setEnvironments((prev) => prev.map((e) => e.id === envId ? { ...e, is_active: active } : e));
+  };
+
+  const handleDeleteEnvironment = async (id: string) => {
+    const { error } = await supabase.from("environments").delete().eq("id", id);
+    if (error) toast.error("Erro ao remover ambiente");
+    else { toast.success("Ambiente removido"); setEnvironments((prev) => prev.filter((e) => e.id !== id)); }
   };
 
   const handleAddBlock = async () => {
     if (!restaurant || !newBlock.date) return;
-    const { data, error } = await supabase
-      .from("blocked_slots")
-      .insert({
-        restaurant_id: restaurant.id,
-        date: newBlock.date,
-        time_slot: newBlock.time_slot || null,
-        end_time: newBlock.end_time || null,
-        reason: newBlock.reason.trim() || null,
-      })
-      .select()
-      .single();
-    if (error) {
-      toast.error("Erro ao criar bloqueio");
-    } else {
-      toast.success("Bloqueio criado");
-      setBlockedSlots((prev) => [...prev, data]);
-      setNewBlock({ date: "", time_slot: "", end_time: "", reason: "" });
-    }
+    const { data, error } = await supabase.from("blocked_slots").insert({
+      restaurant_id: restaurant.id,
+      date: newBlock.date,
+      time_slot: newBlock.time_slot || null,
+      end_time: newBlock.end_time || null,
+      reason: newBlock.reason.trim() || null,
+    }).select().single();
+    if (error) toast.error("Erro ao criar bloqueio");
+    else { toast.success("Bloqueio criado"); setBlockedSlots((prev) => [...prev, data]); setNewBlock({ date: "", time_slot: "", end_time: "", reason: "" }); }
   };
 
   const handleDeleteBlock = async (id: string) => {
     const { error } = await supabase.from("blocked_slots").delete().eq("id", id);
-    if (error) {
-      toast.error("Erro ao remover bloqueio");
-    } else {
-      toast.success("Bloqueio removido");
-      setBlockedSlots((prev) => prev.filter((b) => b.id !== id));
-    }
+    if (error) toast.error("Erro ao remover bloqueio");
+    else { toast.success("Bloqueio removido"); setBlockedSlots((prev) => prev.filter((b) => b.id !== id)); }
   };
 
   if (loading) {
-    return (
-      <div className="container py-12">
-        <div className="h-64 animate-pulse rounded-xl bg-muted" />
-      </div>
-    );
+    return <div className="container py-12"><div className="h-64 animate-pulse rounded-xl bg-muted" /></div>;
   }
 
   if (!restaurant) {
-    return (
-      <div className="container py-20 text-center text-muted-foreground">
-        Nenhum restaurante encontrado.
-      </div>
-    );
+    return <div className="container py-20 text-center text-muted-foreground">Nenhum restaurante encontrado.</div>;
   }
+
+  const modeInfo = MODE_INFO[operatingMode];
 
   return (
     <div className="container max-w-3xl py-12">
@@ -256,10 +263,25 @@ const RestaurantSettings = () => {
         </div>
       </div>
 
+      {/* Mode indicator */}
+      <Card className="mb-6 border-primary/20 bg-primary/5">
+        <CardContent className="flex items-start gap-3 p-4">
+          <Info className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
+          <div>
+            <p className="text-sm font-semibold">Modo de controle ativo: <Badge variant="secondary">{modeInfo.label}</Badge></p>
+            <p className="mt-1 text-xs text-muted-foreground">{modeInfo.description}</p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              O modo é detectado automaticamente: {tables.length} mesa(s) cadastrada(s), {environments.length} ambiente(s) ativo(s).
+            </p>
+          </div>
+        </CardContent>
+      </Card>
+
       <Tabs defaultValue="general">
         <TabsList className="mb-6">
           <TabsTrigger value="general">Geral</TabsTrigger>
           <TabsTrigger value="hours">Horários</TabsTrigger>
+          <TabsTrigger value="environments">Ambientes</TabsTrigger>
           <TabsTrigger value="tables">Mesas</TabsTrigger>
           <TabsTrigger value="blocks">Bloqueios</TabsTrigger>
         </TabsList>
@@ -272,25 +294,12 @@ const RestaurantSettings = () => {
               <CardDescription>Dados básicos do restaurante</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              {/* Public link */}
               {form.slug && (
                 <div className="flex items-center gap-3 rounded-lg border border-primary/20 bg-primary/5 p-3">
                   <Link2 className="h-4 w-4 shrink-0 text-primary" />
-                  <code className="flex-1 truncate text-xs text-primary">
-                    {window.location.origin}/r/{form.slug}
-                  </code>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="ghost"
-                    className="h-7 gap-1 px-2"
-                    onClick={() => {
-                      navigator.clipboard.writeText(`${window.location.origin}/r/${form.slug}`);
-                      toast.success("Link copiado!");
-                    }}
-                  >
-                    <Copy className="h-3 w-3" />
-                    Copiar
+                  <code className="flex-1 truncate text-xs text-primary">{window.location.origin}/r/{form.slug}</code>
+                  <Button type="button" size="sm" variant="ghost" className="h-7 gap-1 px-2" onClick={() => { navigator.clipboard.writeText(`${window.location.origin}/r/${form.slug}`); toast.success("Link copiado!"); }}>
+                    <Copy className="h-3 w-3" />Copiar
                   </Button>
                 </div>
               )}
@@ -303,16 +312,9 @@ const RestaurantSettings = () => {
                 <Label>Slug da URL</Label>
                 <div className="flex items-center gap-2">
                   <span className="text-sm text-muted-foreground whitespace-nowrap">/r/</span>
-                  <Input
-                    value={form.slug}
-                    onChange={(e) => setForm((f) => ({ ...f, slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "") }))}
-                    placeholder="meu-restaurante"
-                    className="font-mono text-sm"
-                  />
+                  <Input value={form.slug} onChange={(e) => setForm((f) => ({ ...f, slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "") }))} placeholder="meu-restaurante" className="font-mono text-sm" />
                 </div>
-                <p className="text-xs text-muted-foreground">
-                  Apenas letras minúsculas, números e hífens. Este é o endereço público do seu restaurante.
-                </p>
+                <p className="text-xs text-muted-foreground">Apenas letras minúsculas, números e hífens.</p>
               </div>
               <div className="space-y-2">
                 <Label>Descrição</Label>
@@ -330,7 +332,7 @@ const RestaurantSettings = () => {
               </div>
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-2">
-                  <Label>Duração da mesa (min)</Label>
+                  <Label>Duração da reserva (min)</Label>
                   <Input type="number" value={form.table_duration_minutes} onChange={(e) => setForm((f) => ({ ...f, table_duration_minutes: +e.target.value }))} min={30} />
                 </div>
                 <div className="space-y-2">
@@ -338,22 +340,28 @@ const RestaurantSettings = () => {
                   <Input type="number" value={form.cancellation_hours} onChange={(e) => setForm((f) => ({ ...f, cancellation_hours: +e.target.value }))} min={0} />
                 </div>
               </div>
-              <div className="flex items-center gap-3">
-                <Switch checked={form.environment_required} onCheckedChange={(v) => setForm((f) => ({ ...f, environment_required: v }))} />
-                <Label>Exigir escolha de ambiente na reserva</Label>
+
+              {/* Global capacity - only relevant when in establishment mode */}
+              <div className="space-y-2">
+                <Label>Capacidade máxima por horário (modo global)</Label>
+                <Input
+                  type="number"
+                  value={form.max_capacity_per_slot ?? ""}
+                  onChange={(e) => setForm((f) => ({ ...f, max_capacity_per_slot: e.target.value ? parseInt(e.target.value) : null }))}
+                  placeholder="Sem limite"
+                  min={1}
+                />
+                <p className="text-xs text-muted-foreground">
+                  Usado quando não há mesas nem ambientes cadastrados. Deixe vazio para sem limite.
+                </p>
               </div>
+
               <div className="space-y-2">
                 <Label>Fotos do restaurante</Label>
-                <ImageUpload
-                  images={form.images}
-                  onChange={(imgs) => setForm((f) => ({ ...f, images: imgs }))}
-                  folder={restaurant?.id ?? "tmp"}
-                  maxImages={5}
-                />
+                <ImageUpload images={form.images} onChange={(imgs) => setForm((f) => ({ ...f, images: imgs }))} folder={restaurant?.id ?? "tmp"} maxImages={5} />
               </div>
               <Button onClick={handleSaveSettings} disabled={saving} className="gap-2">
-                <Save className="h-4 w-4" />
-                {saving ? "Salvando..." : "Salvar configurações"}
+                <Save className="h-4 w-4" />{saving ? "Salvando..." : "Salvar configurações"}
               </Button>
             </CardContent>
           </Card>
@@ -369,34 +377,79 @@ const RestaurantSettings = () => {
             <CardContent className="space-y-3">
               {DAYS.map((d) => (
                 <div key={d.key} className="flex items-center gap-3 rounded-lg border p-3">
-                  <Switch
-                    checked={days[d.key].enabled}
-                    onCheckedChange={(v) => setDays((prev) => ({ ...prev, [d.key]: { ...prev[d.key], enabled: v } }))}
-                  />
+                  <Switch checked={days[d.key].enabled} onCheckedChange={(v) => setDays((prev) => ({ ...prev, [d.key]: { ...prev[d.key], enabled: v } }))} />
                   <span className="w-20 text-sm font-medium">{d.label}</span>
                   {days[d.key].enabled && (
                     <div className="flex items-center gap-2 text-sm">
-                      <Input
-                        type="time"
-                        value={days[d.key].open}
-                        onChange={(e) => setDays((prev) => ({ ...prev, [d.key]: { ...prev[d.key], open: e.target.value } }))}
-                        className="w-28"
-                      />
+                      <Input type="time" value={days[d.key].open} onChange={(e) => setDays((prev) => ({ ...prev, [d.key]: { ...prev[d.key], open: e.target.value } }))} className="w-28" />
                       <span className="text-muted-foreground">até</span>
-                      <Input
-                        type="time"
-                        value={days[d.key].close}
-                        onChange={(e) => setDays((prev) => ({ ...prev, [d.key]: { ...prev[d.key], close: e.target.value } }))}
-                        className="w-28"
-                      />
+                      <Input type="time" value={days[d.key].close} onChange={(e) => setDays((prev) => ({ ...prev, [d.key]: { ...prev[d.key], close: e.target.value } }))} className="w-28" />
                     </div>
                   )}
                 </div>
               ))}
               <Button onClick={handleSaveSettings} disabled={saving} className="mt-4 gap-2">
-                <Save className="h-4 w-4" />
-                {saving ? "Salvando..." : "Salvar horários"}
+                <Save className="h-4 w-4" />{saving ? "Salvando..." : "Salvar horários"}
               </Button>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* Environments */}
+        <TabsContent value="environments">
+          <Card>
+            <CardHeader>
+              <CardTitle>Ambientes</CardTitle>
+              <CardDescription>
+                Gerencie os ambientes do restaurante. {operatingMode === "environments" && "No modo atual, a capacidade máxima de cada ambiente controla a disponibilidade."}
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              {environments.length > 0 ? (
+                <div className="space-y-2">
+                  {environments.map((env) => (
+                    <div key={env.id} className="flex items-center justify-between gap-3 rounded-lg border p-3">
+                      <div className="flex items-center gap-3 flex-1">
+                        <Switch checked={env.is_active} onCheckedChange={(v) => handleToggleEnv(env.id, v)} />
+                        <div className="flex-1">
+                          <span className="font-medium">{env.name}</span>
+                          {env.description && <span className="ml-2 text-xs text-muted-foreground">{env.description}</span>}
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <Label className="text-xs whitespace-nowrap">Capacidade</Label>
+                          <Input
+                            type="number"
+                            className="w-20"
+                            value={(env as any).max_capacity ?? ""}
+                            onChange={(e) => handleUpdateEnvCapacity(env.id, e.target.value)}
+                            placeholder="∞"
+                            min={1}
+                          />
+                        </div>
+                      </div>
+                      <Button variant="ghost" size="icon" onClick={() => handleDeleteEnvironment(env.id)}>
+                        <Trash2 className="h-4 w-4 text-destructive" />
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-sm text-muted-foreground">Nenhum ambiente cadastrado.</p>
+              )}
+
+              <div className="flex items-end gap-3 rounded-lg border border-dashed p-3">
+                <div className="flex-1 space-y-1">
+                  <Label className="text-xs">Nome *</Label>
+                  <Input value={newEnv.name} onChange={(e) => setNewEnv((f) => ({ ...f, name: e.target.value }))} placeholder="Ex: Terraço, Salão interno" maxLength={50} />
+                </div>
+                <div className="w-24 space-y-1">
+                  <Label className="text-xs">Capacidade</Label>
+                  <Input type="number" value={newEnv.max_capacity} onChange={(e) => setNewEnv((f) => ({ ...f, max_capacity: e.target.value }))} placeholder="∞" min={1} />
+                </div>
+                <Button size="icon" onClick={handleAddEnvironment} disabled={!newEnv.name.trim()}>
+                  <Plus className="h-4 w-4" />
+                </Button>
+              </div>
             </CardContent>
           </Card>
         </TabsContent>
@@ -406,48 +459,55 @@ const RestaurantSettings = () => {
           <Card>
             <CardHeader>
               <CardTitle>Mesas</CardTitle>
-              <CardDescription>Gerencie as mesas do restaurante</CardDescription>
+              <CardDescription>Gerencie as mesas do restaurante. {environments.length > 0 && "Associe cada mesa a um ambiente."}</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              {/* Existing tables */}
               {tables.length > 0 ? (
                 <div className="space-y-2">
-                  {tables.map((t) => (
-                    <div key={t.id} className="flex items-center justify-between rounded-lg border p-3">
-                      <div>
-                        <span className="font-medium">Mesa {t.table_number}</span>
-                        <span className="ml-3 text-sm text-muted-foreground">{t.capacity} lugares</span>
+                  {tables.map((t) => {
+                    const envName = t.environment_id ? environments.find((e) => e.id === t.environment_id)?.name : null;
+                    return (
+                      <div key={t.id} className="flex items-center justify-between rounded-lg border p-3">
+                        <div>
+                          <span className="font-medium">Mesa {t.table_number}</span>
+                          <span className="ml-3 text-sm text-muted-foreground">{t.capacity} lugares</span>
+                          {envName && <Badge variant="secondary" className="ml-2 text-xs">{envName}</Badge>}
+                        </div>
+                        <Button variant="ghost" size="icon" onClick={() => handleDeleteTable(t.id)}>
+                          <Trash2 className="h-4 w-4 text-destructive" />
+                        </Button>
                       </div>
-                      <Button variant="ghost" size="icon" onClick={() => handleDeleteTable(t.id)}>
-                        <Trash2 className="h-4 w-4 text-destructive" />
-                      </Button>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               ) : (
                 <p className="text-sm text-muted-foreground">Nenhuma mesa cadastrada.</p>
               )}
 
-              {/* Add table */}
               <div className="flex items-end gap-3 rounded-lg border border-dashed p-3">
                 <div className="flex-1 space-y-1">
                   <Label className="text-xs">Número/Nome</Label>
-                  <Input
-                    value={newTable.table_number}
-                    onChange={(e) => setNewTable((f) => ({ ...f, table_number: e.target.value }))}
-                    placeholder="Ex: 01, A1..."
-                    maxLength={20}
-                  />
+                  <Input value={newTable.table_number} onChange={(e) => setNewTable((f) => ({ ...f, table_number: e.target.value }))} placeholder="Ex: 01, A1..." maxLength={20} />
                 </div>
                 <div className="w-24 space-y-1">
                   <Label className="text-xs">Lugares</Label>
-                  <Input
-                    type="number"
-                    value={newTable.capacity}
-                    onChange={(e) => setNewTable((f) => ({ ...f, capacity: Math.max(1, +e.target.value) }))}
-                    min={1}
-                  />
+                  <Input type="number" value={newTable.capacity} onChange={(e) => setNewTable((f) => ({ ...f, capacity: Math.max(1, +e.target.value) }))} min={1} />
                 </div>
+                {environments.length > 0 && (
+                  <div className="w-32 space-y-1">
+                    <Label className="text-xs">Ambiente</Label>
+                    <select
+                      className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+                      value={newTable.environment_id}
+                      onChange={(e) => setNewTable((f) => ({ ...f, environment_id: e.target.value }))}
+                    >
+                      <option value="">Nenhum</option>
+                      {environments.map((env) => (
+                        <option key={env.id} value={env.id}>{env.name}</option>
+                      ))}
+                    </select>
+                  </div>
+                )}
                 <Button size="icon" onClick={handleAddTable} disabled={!newTable.table_number.trim()}>
                   <Plus className="h-4 w-4" />
                 </Button>
@@ -483,46 +543,24 @@ const RestaurantSettings = () => {
                 <p className="text-sm text-muted-foreground">Nenhum bloqueio cadastrado.</p>
               )}
 
-              {/* Add block */}
               <div className="space-y-3 rounded-lg border border-dashed p-3">
                 <div className="grid grid-cols-3 gap-3">
                   <div className="space-y-1">
                     <Label className="text-xs">Data *</Label>
-                    <Input
-                      type="date"
-                      value={newBlock.date}
-                      onChange={(e) => setNewBlock((f) => ({ ...f, date: e.target.value }))}
-                      min={new Date().toISOString().split("T")[0]}
-                    />
+                    <Input type="date" value={newBlock.date} onChange={(e) => setNewBlock((f) => ({ ...f, date: e.target.value }))} min={new Date().toISOString().split("T")[0]} />
                   </div>
                   <div className="space-y-1">
                     <Label className="text-xs">Hora início</Label>
-                    <Input
-                      type="time"
-                      value={newBlock.time_slot}
-                      onChange={(e) => setNewBlock((f) => ({ ...f, time_slot: e.target.value }))}
-                    />
+                    <Input type="time" value={newBlock.time_slot} onChange={(e) => setNewBlock((f) => ({ ...f, time_slot: e.target.value }))} />
                   </div>
                   <div className="space-y-1">
                     <Label className="text-xs">Hora fim</Label>
-                    <Input
-                      type="time"
-                      value={newBlock.end_time}
-                      onChange={(e) => setNewBlock((f) => ({ ...f, end_time: e.target.value }))}
-                    />
+                    <Input type="time" value={newBlock.end_time} onChange={(e) => setNewBlock((f) => ({ ...f, end_time: e.target.value }))} />
                   </div>
                 </div>
                 <div className="flex gap-3">
-                  <Input
-                    value={newBlock.reason}
-                    onChange={(e) => setNewBlock((f) => ({ ...f, reason: e.target.value }))}
-                    placeholder="Motivo (opcional)"
-                    className="flex-1"
-                    maxLength={100}
-                  />
-                  <Button onClick={handleAddBlock} disabled={!newBlock.date} className="gap-1">
-                    <Plus className="h-4 w-4" />Bloquear
-                  </Button>
+                  <Input value={newBlock.reason} onChange={(e) => setNewBlock((f) => ({ ...f, reason: e.target.value }))} placeholder="Motivo (opcional)" className="flex-1" maxLength={100} />
+                  <Button onClick={handleAddBlock} disabled={!newBlock.date} className="gap-1"><Plus className="h-4 w-4" />Bloquear</Button>
                 </div>
               </div>
             </CardContent>

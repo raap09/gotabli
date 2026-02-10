@@ -169,8 +169,7 @@ const AdminDashboard = () => {
             </Button>
           </Link>
           <ManualReservationForm
-            restaurantId={restaurant.id}
-            operatingDays={restaurant.operating_days as Record<string, { open: string; close: string }>}
+            restaurant={restaurant}
             onCreated={() => {
               supabase
                 .from("reservations")

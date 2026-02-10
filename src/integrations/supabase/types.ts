@@ -121,6 +121,7 @@ export type Database = {
           description: string | null
           id: string
           is_active: boolean
+          max_capacity: number | null
           name: string
           restaurant_id: string
         }
@@ -129,6 +130,7 @@ export type Database = {
           description?: string | null
           id?: string
           is_active?: boolean
+          max_capacity?: number | null
           name: string
           restaurant_id: string
         }
@@ -137,6 +139,7 @@ export type Database = {
           description?: string | null
           id?: string
           is_active?: boolean
+          max_capacity?: number | null
           name?: string
           restaurant_id?: string
         }
@@ -302,6 +305,7 @@ export type Database = {
           id: string
           images: string[] | null
           location: string
+          max_capacity_per_slot: number | null
           name: string
           no_show_tolerance_minutes: number
           operating_days: Json
@@ -322,6 +326,7 @@ export type Database = {
           id?: string
           images?: string[] | null
           location?: string
+          max_capacity_per_slot?: number | null
           name: string
           no_show_tolerance_minutes?: number
           operating_days?: Json
@@ -342,6 +347,7 @@ export type Database = {
           id?: string
           images?: string[] | null
           location?: string
+          max_capacity_per_slot?: number | null
           name?: string
           no_show_tolerance_minutes?: number
           operating_days?: Json
