@@ -46,6 +46,7 @@ const ManualReservationForm = ({ restaurantId, operatingDays, onCreated }: Manua
   const [form, setForm] = useState({
     guest_name: "",
     guest_phone: "",
+    guest_email: "",
     date: "",
     time_slot: "",
     people_count: 2,
@@ -61,6 +62,7 @@ const ManualReservationForm = ({ restaurantId, operatingDays, onCreated }: Manua
     setForm({
       guest_name: "",
       guest_phone: "",
+      guest_email: "",
       date: "",
       time_slot: "",
       people_count: 2,
@@ -101,6 +103,9 @@ const ManualReservationForm = ({ restaurantId, operatingDays, onCreated }: Manua
         if (!form.guest_name.trim()) {
           updateField("guest_name", data.name);
         }
+        if (!form.guest_email.trim() && data.email) {
+          updateField("guest_email", data.email);
+        }
       } else {
         setMatchedCustomer(null);
       }
@@ -121,6 +126,10 @@ const ManualReservationForm = ({ restaurantId, operatingDays, onCreated }: Manua
       toast.error("Preencha nome, data e horário");
       return;
     }
+    if (!form.guest_email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.guest_email.trim())) {
+      toast.error("Informe um e-mail válido");
+      return;
+    }
 
     if (!isOperatingDay(operatingDays, form.date)) {
       toast.error("O restaurante não funciona neste dia");
@@ -132,6 +141,7 @@ const ManualReservationForm = ({ restaurantId, operatingDays, onCreated }: Manua
       restaurant_id: restaurantId,
       guest_name: form.guest_name.trim(),
       guest_phone: form.guest_phone.trim(),
+      guest_email: form.guest_email.trim(),
       date: form.date,
       time_slot: form.time_slot,
       people_count: form.people_count,
@@ -177,6 +187,19 @@ const ManualReservationForm = ({ restaurantId, operatingDays, onCreated }: Manua
               onChange={(e) => updateField("guest_name", e.target.value)}
               placeholder="Nome completo"
               maxLength={100}
+              required
+            />
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="guest_email">E-mail do cliente *</Label>
+            <Input
+              id="guest_email"
+              type="email"
+              value={form.guest_email}
+              onChange={(e) => updateField("guest_email", e.target.value)}
+              placeholder="cliente@email.com"
+              maxLength={255}
               required
             />
           </div>
