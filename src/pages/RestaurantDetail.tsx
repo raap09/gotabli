@@ -113,7 +113,7 @@ const RestaurantDetail = () => {
 
   const handleReserve = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!restaurant) return;
+    if (!restaurant || submitting) return;
 
     if (!guestName.trim()) { toast.error("Informe seu nome."); return; }
     if (!guestPhone.trim()) { toast.error("Informe seu telefone/WhatsApp."); return; }
