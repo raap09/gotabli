@@ -52,6 +52,57 @@ export type Database = {
           },
         ]
       }
+      communication_logs: {
+        Row: {
+          channel: string
+          created_at: string
+          error_message: string | null
+          event_type: string
+          id: string
+          recipient: string
+          reservation_id: string
+          restaurant_id: string
+          status: string
+        }
+        Insert: {
+          channel: string
+          created_at?: string
+          error_message?: string | null
+          event_type: string
+          id?: string
+          recipient: string
+          reservation_id: string
+          restaurant_id: string
+          status: string
+        }
+        Update: {
+          channel?: string
+          created_at?: string
+          error_message?: string | null
+          event_type?: string
+          id?: string
+          recipient?: string
+          reservation_id?: string
+          restaurant_id?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "communication_logs_reservation_id_fkey"
+            columns: ["reservation_id"]
+            isOneToOne: false
+            referencedRelation: "reservations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "communication_logs_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       customers: {
         Row: {
           created_at: string
@@ -175,6 +226,47 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "favorites_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      notification_channels: {
+        Row: {
+          created_at: string
+          email_enabled: boolean
+          event_type: string
+          id: string
+          reminder_hours: number
+          restaurant_id: string
+          updated_at: string
+          whatsapp_enabled: boolean
+        }
+        Insert: {
+          created_at?: string
+          email_enabled?: boolean
+          event_type: string
+          id?: string
+          reminder_hours?: number
+          restaurant_id: string
+          updated_at?: string
+          whatsapp_enabled?: boolean
+        }
+        Update: {
+          created_at?: string
+          email_enabled?: boolean
+          event_type?: string
+          id?: string
+          reminder_hours?: number
+          restaurant_id?: string
+          updated_at?: string
+          whatsapp_enabled?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notification_channels_restaurant_id_fkey"
             columns: ["restaurant_id"]
             isOneToOne: false
             referencedRelation: "restaurants"
