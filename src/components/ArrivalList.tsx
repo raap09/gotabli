@@ -4,13 +4,14 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Clock, Users, UserCheck, XCircle, Search, AlertTriangle, Tag } from "lucide-react";
+import { Clock, Users, UserCheck, XCircle, Search, AlertTriangle, Tag, MapPin } from "lucide-react";
 import { toast } from "sonner";
 import { format } from "date-fns";
 import type { Tables } from "@/integrations/supabase/types";
 
 type ReservationRow = Tables<"reservations">;
 type CustomerRow = Tables<"customers">;
+type EnvironmentRow = Tables<"environments">;
 
 interface ArrivalListProps {
   reservations: ReservationRow[];
@@ -21,17 +22,22 @@ interface ArrivalListProps {
 const ArrivalList = ({ reservations, restaurantId, onUpdate }: ArrivalListProps) => {
   const [search, setSearch] = useState("");
   const [customers, setCustomers] = useState<CustomerRow[]>([]);
+  const [environments, setEnvironments] = useState<EnvironmentRow[]>([]);
   const today = new Date().toISOString().split("T")[0];
 
-  // Fetch customers for this restaurant to enrich arrival cards
   useEffect(() => {
     if (!restaurantId) return;
-    supabase
-      .from("customers")
-      .select("*")
-      .eq("restaurant_id", restaurantId)
-      .then(({ data }) => setCustomers(data ?? []));
+    Promise.all([
+      supabase.from("customers").select("*").eq("restaurant_id", restaurantId),
+      supabase.from("environments").select("*").eq("restaurant_id", restaurantId),
+    ]).then(([{ data: c }, { data: e }]) => {
+      setCustomers(c ?? []);
+      setEnvironments(e ?? []);
+    });
   }, [restaurantId]);
+
+  const envName = (id: string | null | undefined) =>
+    id ? environments.find((e) => e.id === id)?.name : null;
 
   const getCustomerByPhone = (phone: string | null): CustomerRow | undefined => {
     if (!phone) return undefined;
@@ -151,6 +157,11 @@ const ArrivalList = ({ reservations, restaurantId, onUpdate }: ArrivalListProps)
                         <Users className="h-3.5 w-3.5" />{r.people_count}p
                       </span>
                       {r.guest_phone && <span>{r.guest_phone}</span>}
+                      {envName(customer?.preferred_environment_id) && (
+                        <span className="flex items-center gap-1 text-primary">
+                          <MapPin className="h-3.5 w-3.5" />{envName(customer?.preferred_environment_id)}
+                        </span>
+                      )}
                     </div>
                     {/* Customer tags */}
                     {tags.length > 0 && (

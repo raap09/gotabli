@@ -20,7 +20,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Plus, AlertTriangle, User } from "lucide-react";
+import { Plus, AlertTriangle, User, MapPin } from "lucide-react";
 import { toast } from "sonner";
 import { generateTimeSlotsForDay, isOperatingDay } from "@/lib/operating-hours";
 import type { Tables } from "@/integrations/supabase/types";
@@ -42,6 +42,7 @@ const ManualReservationForm = ({ restaurantId, operatingDays, onCreated }: Manua
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [matchedCustomer, setMatchedCustomer] = useState<Tables<"customers"> | null>(null);
+  const [envNames, setEnvNames] = useState<Record<string, string>>({});
   const [form, setForm] = useState({
     guest_name: "",
     guest_phone: "",
@@ -69,6 +70,16 @@ const ManualReservationForm = ({ restaurantId, operatingDays, onCreated }: Manua
     });
     setMatchedCustomer(null);
   };
+
+  // Fetch environment names
+  useEffect(() => {
+    supabase.from("environments").select("id, name").eq("restaurant_id", restaurantId)
+      .then(({ data }) => {
+        const map: Record<string, string> = {};
+        data?.forEach((e) => { map[e.id] = e.name; });
+        setEnvNames(map);
+      });
+  }, [restaurantId]);
 
   // Debounced phone lookup
   useEffect(() => {
@@ -190,6 +201,12 @@ const ManualReservationForm = ({ restaurantId, operatingDays, onCreated }: Manua
                   <Badge variant="destructive" className="text-[10px] px-1.5 py-0 gap-0.5">
                     <AlertTriangle className="h-2.5 w-2.5" />
                     {matchedCustomer.total_no_shows} no-show
+                  </Badge>
+                )}
+                {matchedCustomer.preferred_environment_id && envNames[matchedCustomer.preferred_environment_id] && (
+                  <Badge variant="secondary" className="text-[10px] px-1.5 py-0 gap-0.5">
+                    <MapPin className="h-2.5 w-2.5" />
+                    {envNames[matchedCustomer.preferred_environment_id]}
                   </Badge>
                 )}
                 {matchedCustomer.tags?.map((tag) => (

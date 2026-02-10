@@ -61,6 +61,7 @@ export type Database = {
           name: string
           notes: string | null
           phone: string | null
+          preferred_environment_id: string | null
           restaurant_id: string
           tags: string[] | null
           total_no_shows: number
@@ -75,6 +76,7 @@ export type Database = {
           name: string
           notes?: string | null
           phone?: string | null
+          preferred_environment_id?: string | null
           restaurant_id: string
           tags?: string[] | null
           total_no_shows?: number
@@ -89,6 +91,7 @@ export type Database = {
           name?: string
           notes?: string | null
           phone?: string | null
+          preferred_environment_id?: string | null
           restaurant_id?: string
           tags?: string[] | null
           total_no_shows?: number
@@ -96,6 +99,13 @@ export type Database = {
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "customers_preferred_environment_id_fkey"
+            columns: ["preferred_environment_id"]
+            isOneToOne: false
+            referencedRelation: "environments"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "customers_restaurant_id_fkey"
             columns: ["restaurant_id"]
