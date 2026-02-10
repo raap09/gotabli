@@ -304,6 +304,7 @@ export type Database = {
           operating_days: Json
           owner_user_id: string
           phone: string
+          slug: string | null
           status: Database["public"]["Enums"]["restaurant_status"]
           table_duration_minutes: number
           updated_at: string
@@ -323,6 +324,7 @@ export type Database = {
           operating_days?: Json
           owner_user_id: string
           phone?: string
+          slug?: string | null
           status?: Database["public"]["Enums"]["restaurant_status"]
           table_duration_minutes?: number
           updated_at?: string
@@ -342,6 +344,7 @@ export type Database = {
           operating_days?: Json
           owner_user_id?: string
           phone?: string
+          slug?: string | null
           status?: Database["public"]["Enums"]["restaurant_status"]
           table_duration_minutes?: number
           updated_at?: string

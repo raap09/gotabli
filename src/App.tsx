@@ -13,6 +13,7 @@ import ForgotPassword from "./pages/ForgotPassword";
 import ResetPassword from "./pages/ResetPassword";
 import Restaurants from "./pages/Restaurants";
 import RestaurantDetail from "./pages/RestaurantDetail";
+import RestaurantPublic from "./pages/RestaurantPublic";
 import MyReservations from "./pages/MyReservations";
 import AdminDashboard from "./pages/AdminDashboard";
 import RestaurantSettings from "./pages/RestaurantSettings";
@@ -39,6 +40,7 @@ const App = () => (
               <Route path="/forgot-password" element={<ForgotPassword />} />
               <Route path="/reset-password" element={<ResetPassword />} />
               <Route path="/restaurants" element={<Restaurants />} />
+              <Route path="/r/:slug" element={<RestaurantPublic />} />
               <Route path="/restaurants/:id" element={<RestaurantDetail />} />
               <Route path="/my-reservations" element={<MyReservations />} />
               <Route path="/admin" element={<ProtectedRoute><AdminDashboard /></ProtectedRoute>} />
