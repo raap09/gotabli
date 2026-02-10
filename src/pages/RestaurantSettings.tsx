@@ -11,9 +11,18 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
-import { ArrowLeft, Plus, Trash2, Save, Copy, Link2, Info } from "lucide-react";
+import { ArrowLeft, Plus, Trash2, Save, Copy, Link2, Info, Mail, MessageSquare, Bell } from "lucide-react";
 import ImageUpload from "@/components/ImageUpload";
 import type { Tables } from "@/integrations/supabase/types";
+
+type NotificationChannel = {
+  id: string;
+  restaurant_id: string;
+  event_type: string;
+  email_enabled: boolean;
+  whatsapp_enabled: boolean;
+  reminder_hours: number;
+};
 
 type OperatingMode = "tables" | "environments" | "establishment";
 
@@ -42,6 +51,8 @@ const RestaurantSettings = () => {
   const [blockedSlots, setBlockedSlots] = useState<Tables<"blocked_slots">[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [channels, setChannels] = useState<NotificationChannel[]>([]);
+  const [savingChannels, setSavingChannels] = useState(false);
 
   const [form, setForm] = useState({
     name: "",
@@ -105,14 +116,16 @@ const RestaurantSettings = () => {
       }
       setDays(daysState);
 
-      const [{ data: tbl }, { data: env }, { data: blk }] = await Promise.all([
+      const [{ data: tbl }, { data: env }, { data: blk }, { data: chn }] = await Promise.all([
         supabase.from("tables").select("*").eq("restaurant_id", r.id).order("table_number"),
         supabase.from("environments").select("*").eq("restaurant_id", r.id).order("name"),
         supabase.from("blocked_slots").select("*").eq("restaurant_id", r.id).order("date"),
+        supabase.from("notification_channels").select("*").eq("restaurant_id", r.id) as any,
       ]);
       setTables(tbl ?? []);
       setEnvironments(env ?? []);
       setBlockedSlots(blk ?? []);
+      setChannels((chn ?? []) as NotificationChannel[]);
       setLoading(false);
     };
     fetchData();
@@ -278,12 +291,13 @@ const RestaurantSettings = () => {
       </Card>
 
       <Tabs defaultValue="general">
-        <TabsList className="mb-6">
+        <TabsList className="mb-6 flex-wrap">
           <TabsTrigger value="general">Geral</TabsTrigger>
           <TabsTrigger value="hours">Horários</TabsTrigger>
           <TabsTrigger value="environments">Ambientes</TabsTrigger>
           <TabsTrigger value="tables">Mesas</TabsTrigger>
           <TabsTrigger value="blocks">Bloqueios</TabsTrigger>
+          <TabsTrigger value="communication" className="gap-1"><Bell className="h-3.5 w-3.5" />Comunicação</TabsTrigger>
         </TabsList>
 
         {/* General */}
@@ -563,6 +577,127 @@ const RestaurantSettings = () => {
                   <Button onClick={handleAddBlock} disabled={!newBlock.date} className="gap-1"><Plus className="h-4 w-4" />Bloquear</Button>
                 </div>
               </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* Communication channels */}
+        <TabsContent value="communication">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2"><Bell className="h-5 w-5" />Canais de comunicação</CardTitle>
+              <CardDescription>Configure como e quando notificar seus clientes por Email e WhatsApp para cada tipo de evento.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              {(["confirmation", "cancellation", "reminder"] as const).map((eventType) => {
+                const config = channels.find((c) => c.event_type === eventType);
+                const labels: Record<string, { title: string; icon: React.ReactNode }> = {
+                  confirmation: { title: "Confirmação de reserva", icon: <span className="text-green-600">✅</span> },
+                  cancellation: { title: "Cancelamento de reserva", icon: <span className="text-red-600">❌</span> },
+                  reminder: { title: "Lembrete pré-reserva", icon: <span className="text-blue-600">🔔</span> },
+                };
+                const { title, icon } = labels[eventType];
+
+                return (
+                  <div key={eventType} className="rounded-lg border p-4 space-y-3">
+                    <div className="flex items-center gap-2 font-medium">
+                      {icon} {title}
+                    </div>
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <div className="flex items-center justify-between rounded-md border p-3">
+                        <div className="flex items-center gap-2">
+                          <Mail className="h-4 w-4 text-muted-foreground" />
+                          <span className="text-sm">Email</span>
+                        </div>
+                        <Switch
+                          checked={config?.email_enabled ?? true}
+                          onCheckedChange={(v) => {
+                            setChannels((prev) =>
+                              prev.map((c) =>
+                                c.event_type === eventType ? { ...c, email_enabled: v } : c
+                              )
+                            );
+                          }}
+                        />
+                      </div>
+                      <div className="flex items-center justify-between rounded-md border p-3">
+                        <div className="flex items-center gap-2">
+                          <MessageSquare className="h-4 w-4 text-muted-foreground" />
+                          <span className="text-sm">WhatsApp</span>
+                        </div>
+                        <Switch
+                          checked={config?.whatsapp_enabled ?? false}
+                          onCheckedChange={(v) => {
+                            setChannels((prev) =>
+                              prev.map((c) =>
+                                c.event_type === eventType ? { ...c, whatsapp_enabled: v } : c
+                              )
+                            );
+                          }}
+                        />
+                      </div>
+                    </div>
+                    {eventType === "reminder" && config && (
+                      <div className="flex items-center gap-3">
+                        <Label className="text-sm whitespace-nowrap">Antecedência do lembrete</Label>
+                        <Input
+                          type="number"
+                          className="w-20"
+                          value={config.reminder_hours}
+                          onChange={(e) => {
+                            const val = Math.max(1, parseInt(e.target.value) || 24);
+                            setChannels((prev) =>
+                              prev.map((c) =>
+                                c.event_type === eventType ? { ...c, reminder_hours: val } : c
+                              )
+                            );
+                          }}
+                          min={1}
+                        />
+                        <span className="text-sm text-muted-foreground">horas</span>
+                      </div>
+                    )}
+                    <p className="text-xs text-muted-foreground">
+                      {!config?.email_enabled && !config?.whatsapp_enabled
+                        ? "⚠️ Nenhum canal ativo. Nenhuma notificação será enviada para este evento."
+                        : config?.email_enabled && config?.whatsapp_enabled
+                          ? "Notificação será enviada por Email e WhatsApp."
+                          : config?.email_enabled
+                            ? "Notificação será enviada apenas por Email."
+                            : "Notificação será enviada apenas por WhatsApp."}
+                    </p>
+                  </div>
+                );
+              })}
+
+              <div className="rounded-md bg-muted/50 p-3 text-xs text-muted-foreground space-y-1">
+                <p>• Email só é enviado se o cliente tiver email cadastrado.</p>
+                <p>• WhatsApp só é enviado se o cliente tiver telefone válido.</p>
+                <p>• Se um canal falhar, o outro continua normalmente.</p>
+              </div>
+
+              <Button
+                onClick={async () => {
+                  if (!restaurant) return;
+                  setSavingChannels(true);
+                  let hasError = false;
+                  for (const ch of channels) {
+                    const { error } = await (supabase.from("notification_channels").update({
+                      email_enabled: ch.email_enabled,
+                      whatsapp_enabled: ch.whatsapp_enabled,
+                      reminder_hours: ch.reminder_hours,
+                    } as any).eq("id", ch.id) as any);
+                    if (error) hasError = true;
+                  }
+                  setSavingChannels(false);
+                  if (hasError) toast.error("Erro ao salvar configuração");
+                  else toast.success("Configuração de comunicação salva");
+                }}
+                disabled={savingChannels}
+                className="gap-2"
+              >
+                <Save className="h-4 w-4" />{savingChannels ? "Salvando..." : "Salvar comunicação"}
+              </Button>
             </CardContent>
           </Card>
         </TabsContent>
