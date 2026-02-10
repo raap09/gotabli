@@ -53,13 +53,35 @@ const SuperAdminDashboard = () => {
   };
 
   const updateRestaurantStatus = async (id: string, status: string) => {
+    const restaurant = restaurants.find((r) => r.id === id);
+    if (!restaurant) return;
+
     const { error } = await supabase.from("restaurants").update({ status: status as Restaurant["status"] }).eq("id", id);
     if (error) {
       toast.error("Erro ao atualizar status");
-    } else {
-      toast.success(`Restaurante ${statusLabels[status]?.toLowerCase()}`);
-      setRestaurants((prev) => prev.map((r) => (r.id === id ? { ...r, status: status as Restaurant["status"] } : r)));
+      return;
     }
+
+    // Sync user role based on restaurant status
+    const ownerId = restaurant.owner_user_id;
+    if (status === "approved") {
+      await supabase.from("user_roles").update({ role: "admin" as any }).eq("user_id", ownerId);
+    } else if (status === "suspended" || status === "rejected") {
+      // Only demote if owner has no other approved restaurants
+      const { data: otherApproved } = await supabase
+        .from("restaurants")
+        .select("id")
+        .eq("owner_user_id", ownerId)
+        .eq("status", "approved" as any)
+        .neq("id", id);
+
+      if (!otherApproved || otherApproved.length === 0) {
+        await supabase.from("user_roles").update({ role: "client" as any }).eq("user_id", ownerId);
+      }
+    }
+
+    toast.success(`Restaurante ${statusLabels[status]?.toLowerCase()}`);
+    setRestaurants((prev) => prev.map((r) => (r.id === id ? { ...r, status: status as Restaurant["status"] } : r)));
   };
 
   const filtered = restaurants.filter((r) => {
