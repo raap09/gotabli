@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { Badge } from "@/components/ui/badge";
 import {
   Dialog,
   DialogContent,
@@ -19,9 +20,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Plus } from "lucide-react";
+import { Plus, AlertTriangle, User } from "lucide-react";
 import { toast } from "sonner";
 import { generateTimeSlotsForDay, isOperatingDay } from "@/lib/operating-hours";
+import type { Tables } from "@/integrations/supabase/types";
 
 interface ManualReservationFormProps {
   restaurantId: string;
@@ -39,6 +41,7 @@ const SOURCE_OPTIONS = [
 const ManualReservationForm = ({ restaurantId, operatingDays, onCreated }: ManualReservationFormProps) => {
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [matchedCustomer, setMatchedCustomer] = useState<Tables<"customers"> | null>(null);
   const [form, setForm] = useState({
     guest_name: "",
     guest_phone: "",
@@ -64,7 +67,35 @@ const ManualReservationForm = ({ restaurantId, operatingDays, onCreated }: Manua
       source_details: "phone",
       status: "confirmed",
     });
+    setMatchedCustomer(null);
   };
+
+  // Debounced phone lookup
+  useEffect(() => {
+    const phone = form.guest_phone.replace(/\D/g, "");
+    if (phone.length < 8) {
+      setMatchedCustomer(null);
+      return;
+    }
+    const timeout = setTimeout(async () => {
+      const { data } = await supabase
+        .from("customers")
+        .select("*")
+        .eq("restaurant_id", restaurantId)
+        .ilike("phone", `%${phone}%`)
+        .limit(1)
+        .maybeSingle();
+      if (data) {
+        setMatchedCustomer(data);
+        if (!form.guest_name.trim()) {
+          updateField("guest_name", data.name);
+        }
+      } else {
+        setMatchedCustomer(null);
+      }
+    }, 400);
+    return () => clearTimeout(timeout);
+  }, [form.guest_phone, restaurantId]);
 
   const availableSlots = form.date
     ? generateTimeSlotsForDay(operatingDays, form.date)
@@ -148,6 +179,26 @@ const ManualReservationForm = ({ restaurantId, operatingDays, onCreated }: Manua
               placeholder="(11) 99999-9999"
               maxLength={20}
             />
+            {matchedCustomer && (
+              <div className="flex flex-wrap items-center gap-1.5 rounded-md border border-primary/20 bg-primary/5 p-2">
+                <User className="h-3.5 w-3.5 text-primary" />
+                <span className="text-xs font-medium">{matchedCustomer.name}</span>
+                <Badge variant="secondary" className="text-[10px] px-1.5 py-0">
+                  {matchedCustomer.total_reservations}ª visita
+                </Badge>
+                {matchedCustomer.total_no_shows > 0 && (
+                  <Badge variant="destructive" className="text-[10px] px-1.5 py-0 gap-0.5">
+                    <AlertTriangle className="h-2.5 w-2.5" />
+                    {matchedCustomer.total_no_shows} no-show
+                  </Badge>
+                )}
+                {matchedCustomer.tags?.map((tag) => (
+                  <Badge key={tag} variant="outline" className="text-[10px] px-1.5 py-0">
+                    {tag}
+                  </Badge>
+                ))}
+              </div>
+            )}
           </div>
 
           <div className="grid grid-cols-2 gap-4">
