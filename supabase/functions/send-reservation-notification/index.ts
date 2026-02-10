@@ -86,7 +86,7 @@ serve(async (req: Request) => {
         const { subject, html } = buildEmailContent(type, reservation, restaurant, restaurantName, dateFormatted);
 
         await resend.emails.send({
-          from: "GoTabli <noreply@gotabli.com>",
+          from: "GoTabli <noreply@contato.gotabli.com>",
           to: [recipientEmail],
           subject,
           html,
