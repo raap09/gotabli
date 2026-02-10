@@ -65,7 +65,7 @@ serve(async (req) => {
     const resend = new Resend(resendKey);
 
     const { error } = await resend.emails.send({
-      from: "GoTabli <noreply@gotabli.com.br>",
+      from: "GoTabli <noreply@gotabli.com>",
       to: emails,
       subject: `Novo usuário: ${user_name}`,
       html: `
