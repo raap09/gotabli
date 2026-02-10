@@ -605,9 +605,52 @@ const RestaurantSettings = () => {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2"><Bell className="h-5 w-5" />Canais de comunicação</CardTitle>
-              <CardDescription>Configure como e quando notificar seus clientes por Email e WhatsApp para cada tipo de evento.</CardDescription>
+              <CardDescription>Configure como e quando notificar seus clientes e você mesmo por Email e WhatsApp para cada tipo de evento.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
+              {/* Admin notification section */}
+              <div className="rounded-lg border border-primary/20 bg-primary/5 p-4 space-y-3">
+                <div className="flex items-center gap-2 font-medium">
+                  <span className="text-primary">📬</span> Notificação para o admin (nova reserva)
+                </div>
+                <p className="text-xs text-muted-foreground">Receba um e-mail sempre que uma nova reserva for criada no seu restaurante.</p>
+                <div className="flex items-center justify-between rounded-md border bg-background p-3">
+                  <div className="flex items-center gap-2">
+                    <Mail className="h-4 w-4 text-muted-foreground" />
+                    <span className="text-sm">Email para o admin</span>
+                  </div>
+                  <Switch
+                    checked={channels.find((c) => c.event_type === "new_reservation_admin")?.email_enabled ?? false}
+                    onCheckedChange={(v) => {
+                      const existing = channels.find((c) => c.event_type === "new_reservation_admin");
+                      if (existing) {
+                        setChannels((prev) =>
+                          prev.map((c) =>
+                            c.event_type === "new_reservation_admin" ? { ...c, email_enabled: v } : c
+                          )
+                        );
+                      } else {
+                        // Create a local placeholder - will be upserted on save
+                        setChannels((prev) => [
+                          ...prev,
+                          {
+                            id: "__new_reservation_admin__",
+                            restaurant_id: restaurant!.id,
+                            event_type: "new_reservation_admin",
+                            email_enabled: v,
+                            whatsapp_enabled: false,
+                            reminder_hours: 24,
+                          },
+                        ]);
+                      }
+                    }}
+                  />
+                </div>
+              </div>
+
+              <hr className="border-border" />
+              <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Notificações para o cliente</p>
+
               {(["confirmation", "cancellation", "reminder"] as const).map((eventType) => {
                 const config = channels.find((c) => c.event_type === eventType);
                 const labels: Record<string, { title: string; icon: React.ReactNode }> = {
@@ -701,12 +744,37 @@ const RestaurantSettings = () => {
                   setSavingChannels(true);
                   let hasError = false;
                   for (const ch of channels) {
-                    const { error } = await (supabase.from("notification_channels").update({
-                      email_enabled: ch.email_enabled,
-                      whatsapp_enabled: ch.whatsapp_enabled,
-                      reminder_hours: ch.reminder_hours,
-                    } as any).eq("id", ch.id) as any);
-                    if (error) hasError = true;
+                    if (ch.id.startsWith("__")) {
+                      // New channel - insert
+                      const { error } = await (supabase.from("notification_channels").insert({
+                        restaurant_id: ch.restaurant_id,
+                        event_type: ch.event_type,
+                        email_enabled: ch.email_enabled,
+                        whatsapp_enabled: ch.whatsapp_enabled,
+                        reminder_hours: ch.reminder_hours,
+                      } as any) as any);
+                      if (error) hasError = true;
+                      else {
+                        const { data: refreshed } = await (supabase
+                          .from("notification_channels")
+                          .select("*")
+                          .eq("restaurant_id", restaurant.id)
+                          .eq("event_type", ch.event_type)
+                          .maybeSingle() as any);
+                        if (refreshed) {
+                          setChannels((prev) =>
+                            prev.map((c) => (c.id === ch.id ? refreshed : c))
+                          );
+                        }
+                      }
+                    } else {
+                      const { error } = await (supabase.from("notification_channels").update({
+                        email_enabled: ch.email_enabled,
+                        whatsapp_enabled: ch.whatsapp_enabled,
+                        reminder_hours: ch.reminder_hours,
+                      } as any).eq("id", ch.id) as any);
+                      if (error) hasError = true;
+                    }
                   }
                   setSavingChannels(false);
                   if (hasError) toast.error("Erro ao salvar configuração");
