@@ -10,7 +10,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Switch } from "@/components/ui/switch";
 import ImageUpload from "@/components/ImageUpload";
 import { toast } from "sonner";
-import { Store } from "lucide-react";
+import { Store, CheckCircle2, Copy, Link2, MessageCircle, CalendarCheck } from "lucide-react";
 
 const DAYS = [
   { key: "monday", label: "Segunda" },
@@ -26,6 +26,7 @@ const RegisterRestaurant = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
+  const [registeredSlug, setRegisteredSlug] = useState<string | null>(null);
   const [images, setImages] = useState<string[]>([]);
   const [form, setForm] = useState({
     name: "",
@@ -55,7 +56,7 @@ const RegisterRestaurant = () => {
     }
 
     setLoading(true);
-    const { error } = await supabase.from("restaurants").insert({
+    const { data: inserted, error } = await supabase.from("restaurants").insert({
       name: form.name,
       description: form.description,
       location: form.location,
@@ -66,10 +67,10 @@ const RegisterRestaurant = () => {
       owner_user_id: user.id,
       images,
       operating_days: operatingDays,
-    });
+    }).select("id").single();
     setLoading(false);
 
-    if (error) {
+    if (error || !inserted) {
       toast.error("Erro ao cadastrar restaurante");
       console.error(error);
     } else {
@@ -79,12 +80,87 @@ const RegisterRestaurant = () => {
         .update({ role: "admin" as any })
         .eq("user_id", user.id);
 
-      toast.success("Restaurante cadastrado! Aguardando aprovação.");
-      navigate("/admin");
+      // Fetch the generated slug
+      const { data: r } = await (supabase.from("restaurants").select("slug" as any).eq("id", inserted.id).single() as any);
+      const slug = r?.slug;
+      if (slug) {
+        setRegisteredSlug(slug);
+      } else {
+        toast.success("Restaurante cadastrado! Aguardando aprovação.");
+        navigate("/admin");
+      }
     }
   };
 
   const updateField = (field: string, value: unknown) => setForm((f) => ({ ...f, [field]: value }));
+
+  const publicUrl = registeredSlug ? `${window.location.origin}/r/${registeredSlug}` : null;
+
+  const copyLink = () => {
+    if (publicUrl) {
+      navigator.clipboard.writeText(publicUrl);
+      toast.success("Link copiado!");
+    }
+  };
+
+  if (registeredSlug && publicUrl) {
+    return (
+      <div className="container max-w-lg py-12">
+        <Card>
+          <CardContent className="space-y-6 p-8 text-center">
+            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-primary/10">
+              <CheckCircle2 className="h-8 w-8 text-primary" />
+            </div>
+            <div>
+              <h2 className="font-serif text-2xl font-bold">Restaurante cadastrado!</h2>
+              <p className="mt-2 text-sm text-muted-foreground">
+                Seu cadastro está aguardando aprovação. Enquanto isso, já salve seu link público de reservas.
+              </p>
+            </div>
+
+            {/* Public link */}
+            <div className="rounded-lg border border-primary/20 bg-primary/5 p-4 text-left">
+              <div className="flex items-center gap-2 text-sm font-semibold">
+                <Link2 className="h-4 w-4 text-primary" />
+                Seu link público
+              </div>
+              <code className="mt-1 block text-xs text-primary break-all">{publicUrl}</code>
+              <p className="mt-2 text-xs text-muted-foreground">
+                Compartilhe no Instagram, Linktree, Google Maps e WhatsApp.
+              </p>
+              <Button size="sm" variant="outline" className="mt-3 gap-1.5" onClick={copyLink}>
+                <Copy className="h-3.5 w-3.5" />
+                Copiar link
+              </Button>
+            </div>
+
+            {/* How it works */}
+            <div className="space-y-3 text-left">
+              <p className="text-sm font-semibold">Como funciona para seus clientes:</p>
+              <div className="flex items-start gap-3 rounded-lg border p-3">
+                <CalendarCheck className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
+                <div>
+                  <p className="text-sm font-medium">Reservar pelo app</p>
+                  <p className="text-xs text-muted-foreground">O cliente escolhe data, horário e confirma na hora.</p>
+                </div>
+              </div>
+              <div className="flex items-start gap-3 rounded-lg border p-3">
+                <MessageCircle className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
+                <div>
+                  <p className="text-sm font-medium">Reservar pelo WhatsApp</p>
+                  <p className="text-xs text-muted-foreground">O cliente inicia uma conversa com você. Depois, registre a reserva manualmente no GoTabli.</p>
+                </div>
+              </div>
+            </div>
+
+            <Button className="w-full" onClick={() => navigate("/admin")}>
+              Ir para o painel
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
 
   return (
     <div className="container max-w-2xl py-12">

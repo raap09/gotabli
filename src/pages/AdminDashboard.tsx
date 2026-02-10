@@ -6,7 +6,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { CalendarDays, Clock, Users, Check, X, UserCheck, Settings, UsersRound, BarChart3 } from "lucide-react";
+import { CalendarDays, Clock, Users, Check, X, UserCheck, Settings, UsersRound, BarChart3, Link2, Copy, MessageCircle } from "lucide-react";
 import { toast } from "sonner";
 import { format } from "date-fns";
 import ManualReservationForm from "@/components/ManualReservationForm";
@@ -132,6 +132,16 @@ const AdminDashboard = () => {
   const todayCount = reservations.filter((r) => r.date === today && r.status !== "cancelled").length;
   const pendingCount = reservations.filter((r) => r.status === "pending").length;
 
+  const restaurantSlug = (restaurant as any).slug;
+  const publicUrl = restaurantSlug ? `${window.location.origin}/r/${restaurantSlug}` : null;
+
+  const copyLink = () => {
+    if (publicUrl) {
+      navigator.clipboard.writeText(publicUrl);
+      toast.success("Link copiado!");
+    }
+  };
+
   return (
     <div className="container py-12">
       <div className="mb-8 flex items-center justify-between">
@@ -173,6 +183,38 @@ const AdminDashboard = () => {
           />
         </div>
       </div>
+
+      {/* Public link banner */}
+      {publicUrl && (
+        <Card className="mb-8 border-primary/20 bg-primary/5">
+          <CardContent className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-start gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10">
+                <Link2 className="h-5 w-5 text-primary" />
+              </div>
+              <div>
+                <p className="text-sm font-semibold">Seu link público de reservas</p>
+                <p className="text-xs text-muted-foreground">
+                  Compartilhe no Instagram, Linktree, Google e WhatsApp. Clientes podem reservar pelo app ou iniciar conversa pelo WhatsApp.
+                </p>
+                <code className="mt-1 block text-xs text-primary">{publicUrl}</code>
+              </div>
+            </div>
+            <div className="flex gap-2">
+              <Button size="sm" variant="outline" className="gap-1.5" onClick={copyLink}>
+                <Copy className="h-3.5 w-3.5" />
+                Copiar
+              </Button>
+              <a href={publicUrl} target="_blank" rel="noopener noreferrer">
+                <Button size="sm" variant="outline" className="gap-1.5">
+                  <MessageCircle className="h-3.5 w-3.5" />
+                  Visualizar
+                </Button>
+              </a>
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       {/* Stats */}
       <div className="mb-8 grid gap-4 sm:grid-cols-3">
