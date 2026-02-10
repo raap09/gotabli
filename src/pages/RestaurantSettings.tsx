@@ -65,6 +65,7 @@ const RestaurantSettings = () => {
     environment_required: false,
     images: [] as string[],
     max_capacity_per_slot: null as number | null,
+    auto_confirm_reservations: false,
   });
   const [days, setDays] = useState<Record<string, { enabled: boolean; open: string; close: string }>>(
     Object.fromEntries(DAYS.map((d) => [d.key, { enabled: false, open: "11:00", close: "23:00" }]))
@@ -103,6 +104,7 @@ const RestaurantSettings = () => {
         environment_required: r.environment_required,
         images: r.images ?? [],
         max_capacity_per_slot: (r as any).max_capacity_per_slot ?? null,
+        auto_confirm_reservations: (r as any).auto_confirm_reservations ?? false,
       });
 
       const opDays = (r.operating_days ?? {}) as Record<string, { open: string; close: string }>;
@@ -139,7 +141,7 @@ const RestaurantSettings = () => {
     }
 
     if (Object.keys(operatingDays).length === 0) {
-      toast.error("Selecione pelo menos um dia de funcionamento"); return;
+      toast.error("Selecione pelo menos um dia de reservas"); return;
     }
 
     const slugValue = form.slug.trim().toLowerCase().replace(/[^a-z0-9-]/g, "");
@@ -158,6 +160,7 @@ const RestaurantSettings = () => {
       images: form.images,
       slug: slugValue,
       max_capacity_per_slot: form.max_capacity_per_slot,
+      auto_confirm_reservations: form.auto_confirm_reservations,
     } as any).eq("id", restaurant.id) as any);
     setSaving(false);
 
@@ -355,6 +358,22 @@ const RestaurantSettings = () => {
                 </div>
               </div>
 
+              {/* Auto-confirm reservations */}
+              <div className="flex items-center justify-between rounded-lg border p-4">
+                <div className="space-y-0.5">
+                  <Label className="text-sm font-medium">Confirmação automática de reservas</Label>
+                  <p className="text-xs text-muted-foreground">
+                    {form.auto_confirm_reservations
+                      ? "Reservas serão confirmadas automaticamente."
+                      : "Reservas entram como pendentes e precisam de aprovação manual."}
+                  </p>
+                </div>
+                <Switch
+                  checked={form.auto_confirm_reservations}
+                  onCheckedChange={(v) => setForm((f) => ({ ...f, auto_confirm_reservations: v }))}
+                />
+              </div>
+
               {/* Global capacity - only relevant when in establishment mode */}
               <div className="space-y-2">
                 <Label>Capacidade máxima por horário (modo global)</Label>
@@ -385,7 +404,7 @@ const RestaurantSettings = () => {
         <TabsContent value="hours">
           <Card>
             <CardHeader>
-              <CardTitle>Dias e horários de funcionamento</CardTitle>
+              <CardTitle>Dias e horários de reservas</CardTitle>
               <CardDescription>Alterações afetam apenas reservas futuras</CardDescription>
             </CardHeader>
             <CardContent className="space-y-3">

@@ -62,6 +62,7 @@ const NotificationBell = () => {
 
   const typeIcon: Record<string, string> = {
     new_user: "👤",
+    new_reservation: "📅",
     info: "ℹ️",
   };
 

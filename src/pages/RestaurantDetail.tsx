@@ -9,7 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
-import { MapPin, Phone, Clock, Users, UserCheck, Heart, CheckCircle2, Info } from "lucide-react";
+import { MapPin, Phone, Users, UserCheck, Heart, CheckCircle2, Info } from "lucide-react";
 import { toast } from "sonner";
 import { isOperatingDay } from "@/lib/operating-hours";
 import { sendReservationEmail } from "@/lib/email";
@@ -154,6 +154,9 @@ const RestaurantDetail = () => {
       }
     }
 
+    // Check if restaurant auto-confirms reservations
+    const autoConfirm = (restaurant as any).auto_confirm_reservations === true;
+
     const reservationData = {
       restaurant_id: restaurant.id,
       user_id: user?.id ?? null,
@@ -167,6 +170,7 @@ const RestaurantDetail = () => {
       table_id: tableId,
       notes: notes || null,
       source: "online" as const,
+      ...(autoConfirm ? { status: "confirmed" as const } : {}),
     };
 
     if (user) {
@@ -219,7 +223,7 @@ const RestaurantDetail = () => {
           <div className="mt-3 flex flex-wrap gap-4 text-sm text-muted-foreground">
             {restaurant.location && <span className="flex items-center gap-1"><MapPin className="h-4 w-4" />{restaurant.location}</span>}
             {restaurant.phone && <span className="flex items-center gap-1"><Phone className="h-4 w-4" />{restaurant.phone}</span>}
-            <span className="flex items-center gap-1"><Clock className="h-4 w-4" />{restaurant.table_duration_minutes}min por reserva</span>
+            
           </div>
           <p className="mt-4 text-muted-foreground">{restaurant.description}</p>
 
