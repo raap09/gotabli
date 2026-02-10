@@ -16,6 +16,7 @@ import { sendReservationEmail } from "@/lib/email";
 import { useFavorites } from "@/hooks/useFavorites";
 import { useAvailability } from "@/hooks/useAvailability";
 import type { Tables } from "@/integrations/supabase/types";
+import RestaurantReviews from "@/components/RestaurantReviews";
 
 const RestaurantDetail = () => {
   const { id } = useParams<{ id: string }>();
@@ -221,6 +222,8 @@ const RestaurantDetail = () => {
             <span className="flex items-center gap-1"><Clock className="h-4 w-4" />{restaurant.table_duration_minutes}min por reserva</span>
           </div>
           <p className="mt-4 text-muted-foreground">{restaurant.description}</p>
+
+          <RestaurantReviews restaurantId={restaurant.id} />
         </div>
 
         {/* Reservation form OR confirmation */}
