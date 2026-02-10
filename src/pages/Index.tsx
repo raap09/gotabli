@@ -35,14 +35,13 @@ const Index = () => {
   return (
     <>
       {/* Hero */}
-      <section className="relative overflow-hidden py-24 md:py-36">
+      <section className="relative overflow-hidden py-28 md:py-44">
         {/* Background image */}
         <div
           className="absolute inset-0 bg-cover bg-center bg-no-repeat"
           style={{ backgroundImage: `url(${heroBg})` }}
         />
-        {/* Dark overlay for legibility */}
-        <div className="absolute inset-0 bg-black/60" />
+        <div className="absolute inset-0 bg-black/65" />
 
         <div className="container relative z-10">
           <motion.div
@@ -68,19 +67,30 @@ const Index = () => {
             >
               Descubra os melhores restaurantes, reserve sua mesa instantaneamente e aproveite experiências gastronômicas inesquecíveis.
             </motion.p>
-            <motion.div custom={3} variants={fadeUp} className="mt-8 flex flex-col items-center gap-4 sm:flex-row sm:justify-center">
+
+            {/* Two intent CTAs */}
+            <motion.div custom={3} variants={fadeUp} className="mt-10 flex flex-col items-center gap-4 sm:flex-row sm:justify-center">
               <Link to="/restaurants">
-                <Button size="lg" className="gap-2 text-base">
-                  <Search className="h-4 w-4" />
-                  Explorar restaurantes
+                <Button size="lg" className="gap-2 px-8 text-base">
+                  <Search className="h-5 w-5" />
+                  Quero reservar uma mesa
                 </Button>
               </Link>
-              <Link to="/signup">
-                <Button size="lg" variant="outline" className="border-white/30 bg-white/10 text-base text-white backdrop-blur-sm hover:bg-white/20">
-                  Cadastrar meu restaurante
+              <Link to="/register-restaurant">
+                <Button size="lg" variant="outline" className="gap-2 border-white/30 bg-white/10 px-8 text-base text-white backdrop-blur-sm hover:bg-white/20">
+                  <UtensilsCrossed className="h-5 w-5" />
+                  Tenho um restaurante
                 </Button>
               </Link>
             </motion.div>
+
+            {/* Discrete login link */}
+            <motion.p custom={4} variants={fadeUp} className="mt-6 text-sm text-white/60">
+              Já tem conta?{" "}
+              <Link to="/login" className="font-medium text-white/80 underline underline-offset-2 transition-colors hover:text-white">
+                Entrar
+              </Link>
+            </motion.p>
           </motion.div>
         </div>
       </section>
