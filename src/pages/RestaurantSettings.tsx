@@ -10,7 +10,7 @@ import { Switch } from "@/components/ui/switch";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
-import { ArrowLeft, Plus, Trash2, Save } from "lucide-react";
+import { ArrowLeft, Plus, Trash2, Save, Copy, Link2 } from "lucide-react";
 import ImageUpload from "@/components/ImageUpload";
 import type { Tables } from "@/integrations/supabase/types";
 
@@ -40,6 +40,7 @@ const RestaurantSettings = () => {
     description: "",
     location: "",
     phone: "",
+    slug: "",
     table_duration_minutes: 120,
     cancellation_hours: 2,
     environment_required: false,
@@ -77,6 +78,7 @@ const RestaurantSettings = () => {
         description: r.description,
         location: r.location,
         phone: r.phone,
+        slug: (r as any).slug || "",
         table_duration_minutes: r.table_duration_minutes,
         cancellation_hours: r.cancellation_hours,
         environment_required: r.environment_required,
@@ -121,8 +123,15 @@ const RestaurantSettings = () => {
       return;
     }
 
+    // Validate slug format
+    const slugValue = form.slug.trim().toLowerCase().replace(/[^a-z0-9-]/g, "");
+    if (!slugValue) {
+      toast.error("O slug não pode ficar vazio");
+      return;
+    }
+
     setSaving(true);
-    const { error } = await supabase
+    const { error } = await (supabase
       .from("restaurants")
       .update({
         name: form.name,
@@ -134,9 +143,21 @@ const RestaurantSettings = () => {
         environment_required: form.environment_required,
         operating_days: operatingDays,
         images: form.images,
-      })
-      .eq("id", restaurant.id);
+        slug: slugValue,
+      } as any)
+      .eq("id", restaurant.id) as any);
     setSaving(false);
+
+    if (error) {
+      if (error.message?.includes("idx_restaurants_slug")) {
+        toast.error("Esse slug já está em uso. Escolha outro.");
+      } else {
+        toast.error("Erro ao salvar configurações");
+      }
+    } else {
+      setForm((f) => ({ ...f, slug: slugValue }));
+      toast.success("Configurações salvas");
+    }
 
     if (error) {
       toast.error("Erro ao salvar configurações");
@@ -251,9 +272,47 @@ const RestaurantSettings = () => {
               <CardDescription>Dados básicos do restaurante</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
+              {/* Public link */}
+              {form.slug && (
+                <div className="flex items-center gap-3 rounded-lg border border-primary/20 bg-primary/5 p-3">
+                  <Link2 className="h-4 w-4 shrink-0 text-primary" />
+                  <code className="flex-1 truncate text-xs text-primary">
+                    {window.location.origin}/r/{form.slug}
+                  </code>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    className="h-7 gap-1 px-2"
+                    onClick={() => {
+                      navigator.clipboard.writeText(`${window.location.origin}/r/${form.slug}`);
+                      toast.success("Link copiado!");
+                    }}
+                  >
+                    <Copy className="h-3 w-3" />
+                    Copiar
+                  </Button>
+                </div>
+              )}
+
               <div className="space-y-2">
                 <Label>Nome</Label>
                 <Input value={form.name} onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))} />
+              </div>
+              <div className="space-y-2">
+                <Label>Slug da URL</Label>
+                <div className="flex items-center gap-2">
+                  <span className="text-sm text-muted-foreground whitespace-nowrap">/r/</span>
+                  <Input
+                    value={form.slug}
+                    onChange={(e) => setForm((f) => ({ ...f, slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "") }))}
+                    placeholder="meu-restaurante"
+                    className="font-mono text-sm"
+                  />
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  Apenas letras minúsculas, números e hífens. Este é o endereço público do seu restaurante.
+                </p>
               </div>
               <div className="space-y-2">
                 <Label>Descrição</Label>
