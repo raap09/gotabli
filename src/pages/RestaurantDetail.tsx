@@ -123,28 +123,51 @@ const RestaurantDetail = () => {
       }
     }
 
-    const { data: inserted, error } = await supabase.from("reservations").insert({
-      restaurant_id: restaurant.id,
-      user_id: user?.id ?? null,
-      date,
-      time_slot: timeSlot,
-      people_count: parseInt(peopleCount),
-      guest_name: guestName.trim(),
-      guest_phone: guestPhone.trim(),
-      preferred_environment_id: environmentId || null,
-      notes: notes || null,
-      source: "online" as const,
-    }).select("id").single();
+    // For logged-in users, use .select() to get the id back for email
+    // For guests (anon), just insert without returning (no SELECT policy)
+    if (user) {
+      const { data: inserted, error: insertError } = await supabase.from("reservations").insert({
+        restaurant_id: restaurant.id,
+        user_id: user.id,
+        date,
+        time_slot: timeSlot,
+        people_count: parseInt(peopleCount),
+        guest_name: guestName.trim(),
+        guest_phone: guestPhone.trim(),
+        preferred_environment_id: environmentId || null,
+        notes: notes || null,
+        source: "online" as const,
+      }).select("id").single();
 
-    setSubmitting(false);
-
-    if (error) {
-      toast.error("Erro ao criar reserva: " + error.message);
-    } else {
+      setSubmitting(false);
+      if (insertError) {
+        toast.error("Erro ao criar reserva: " + insertError.message);
+        return;
+      }
       if (inserted) sendReservationEmail("confirmation", inserted.id);
-      setConfirmed(true);
-      toast.success("Reserva criada com sucesso!");
+    } else {
+      const { error: insertError } = await supabase.from("reservations").insert({
+        restaurant_id: restaurant.id,
+        user_id: null,
+        date,
+        time_slot: timeSlot,
+        people_count: parseInt(peopleCount),
+        guest_name: guestName.trim(),
+        guest_phone: guestPhone.trim(),
+        preferred_environment_id: environmentId || null,
+        notes: notes || null,
+        source: "online" as const,
+      });
+
+      setSubmitting(false);
+      if (insertError) {
+        toast.error("Erro ao criar reserva: " + insertError.message);
+        return;
+      }
     }
+
+    setConfirmed(true);
+    toast.success("Reserva criada com sucesso!");
   };
 
   if (loading) {
