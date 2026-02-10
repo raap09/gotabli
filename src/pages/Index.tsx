@@ -85,7 +85,7 @@ const Index = () => {
               <Link to={restaurantLink}>
                 <Button size="lg" variant="outline" className="gap-2 border-white/30 bg-white/10 px-8 text-base text-white backdrop-blur-sm hover:bg-white/20">
                   <UtensilsCrossed className="h-5 w-5" />
-                  Tenho um restaurante
+                  {user && hasRestaurant ? "Ir para meu painel" : "Tenho um restaurante"}
                 </Button>
               </Link>
             </motion.div>
