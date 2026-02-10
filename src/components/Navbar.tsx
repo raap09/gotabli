@@ -3,6 +3,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useUserRestaurant } from "@/hooks/useUserRestaurant";
 import { Button } from "@/components/ui/button";
 import { Menu, X } from "lucide-react";
+import NotificationBell from "@/components/NotificationBell";
 
 import { useState } from "react";
 
@@ -55,6 +56,7 @@ const Navbar = () => {
                   Cadastrar Restaurante
                 </Link>
               )}
+              {userRole === "superadmin" && <NotificationBell />}
               <Button variant="ghost" size="sm" onClick={handleSignOut}>
                 Sair
               </Button>
