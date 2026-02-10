@@ -120,8 +120,10 @@ serve(async (req: Request) => {
         const twilioUrl = `https://api.twilio.com/2010-04-01/Accounts/${TWILIO_ACCOUNT_SID}/Messages.json`;
         const auth = btoa(`${TWILIO_ACCOUNT_SID}:${TWILIO_AUTH_TOKEN}`);
 
+        const fromNumber = TWILIO_WHATSAPP_NUMBER.startsWith("whatsapp:") ? TWILIO_WHATSAPP_NUMBER : `whatsapp:${TWILIO_WHATSAPP_NUMBER}`;
+        console.log(`Twilio From: ${fromNumber}, To: whatsapp:${toNumber}`);
         const body = new URLSearchParams({
-          From: TWILIO_WHATSAPP_NUMBER.startsWith("whatsapp:") ? TWILIO_WHATSAPP_NUMBER : `whatsapp:${TWILIO_WHATSAPP_NUMBER}`,
+          From: fromNumber,
           To: `whatsapp:${toNumber}`,
           Body: messageBody,
         });
