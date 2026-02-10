@@ -3,6 +3,8 @@ import { Button } from "@/components/ui/button";
 import { Search, CalendarCheck, Star, UtensilsCrossed } from "lucide-react";
 import { motion } from "framer-motion";
 import heroBg from "@/assets/hero-bg.jpg";
+import { useAuth } from "@/contexts/AuthContext";
+import { useUserRestaurant } from "@/hooks/useUserRestaurant";
 
 const fadeUp = {
   hidden: { opacity: 0, y: 20 },
@@ -32,6 +34,10 @@ const features = [
 ];
 
 const Index = () => {
+  const { user } = useAuth();
+  const { hasRestaurant } = useUserRestaurant();
+  const restaurantLink = user && hasRestaurant ? "/admin" : "/register-restaurant";
+
   return (
     <>
       {/* Hero */}
@@ -76,7 +82,7 @@ const Index = () => {
                   Quero reservar uma mesa
                 </Button>
               </Link>
-              <Link to="/register-restaurant">
+              <Link to={restaurantLink}>
                 <Button size="lg" variant="outline" className="gap-2 border-white/30 bg-white/10 px-8 text-base text-white backdrop-blur-sm hover:bg-white/20">
                   <UtensilsCrossed className="h-5 w-5" />
                   Tenho um restaurante
