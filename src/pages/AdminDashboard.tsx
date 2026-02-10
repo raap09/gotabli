@@ -13,6 +13,7 @@ import ManualReservationForm from "@/components/ManualReservationForm";
 import ArrivalList from "@/components/ArrivalList";
 import type { Tables } from "@/integrations/supabase/types";
 import { sendReservationEmail } from "@/lib/email";
+import CommunicationLogs from "@/components/CommunicationLogs";
 
 type ReservationRow = Tables<"reservations">;
 
@@ -268,9 +269,17 @@ const AdminDashboard = () => {
           <TabsTrigger value="upcoming">Próximas</TabsTrigger>
           <TabsTrigger value="past">Passadas</TabsTrigger>
           <TabsTrigger value="all">Todas</TabsTrigger>
+          <TabsTrigger value="logs" className="gap-1">
+            <MessageCircle className="h-3.5 w-3.5" />
+            Comunicações
+          </TabsTrigger>
         </TabsList>
 
-        {activeTab === "arrivals" ? (
+        {activeTab === "logs" ? (
+          <TabsContent value="logs" className="mt-6">
+            <CommunicationLogs restaurantId={restaurant.id} />
+          </TabsContent>
+        ) : activeTab === "arrivals" ? (
           <TabsContent value="arrivals" className="mt-6">
             <ArrivalList
               reservations={reservations}
