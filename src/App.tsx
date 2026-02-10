@@ -40,7 +40,7 @@ const App = () => (
               <Route path="/reset-password" element={<ResetPassword />} />
               <Route path="/restaurants" element={<Restaurants />} />
               <Route path="/restaurants/:id" element={<RestaurantDetail />} />
-              <Route path="/my-reservations" element={<ProtectedRoute><MyReservations /></ProtectedRoute>} />
+              <Route path="/my-reservations" element={<MyReservations />} />
               <Route path="/admin" element={<ProtectedRoute><AdminDashboard /></ProtectedRoute>} />
               <Route path="/admin/settings" element={<ProtectedRoute><RestaurantSettings /></ProtectedRoute>} />
               <Route path="/admin/customers" element={<ProtectedRoute><CustomerManagement /></ProtectedRoute>} />
