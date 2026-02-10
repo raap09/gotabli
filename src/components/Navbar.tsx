@@ -61,11 +61,14 @@ const Navbar = () => {
             </>
           ) : (
             <>
+              <Link to="/my-reservations" className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground">
+                Minhas Reservas
+              </Link>
               <Link to="/login">
                 <Button variant="ghost" size="sm">Entrar</Button>
               </Link>
-              <Link to="/signup">
-                <Button size="sm">Cadastrar</Button>
+              <Link to="/register-restaurant">
+                <Button size="sm">Tenho um restaurante</Button>
               </Link>
             </>
           )}
@@ -84,6 +87,9 @@ const Navbar = () => {
             <Link to="/restaurants" className="text-sm font-medium" onClick={() => setMobileOpen(false)}>
               Restaurantes
             </Link>
+            <Link to="/my-reservations" className="text-sm font-medium" onClick={() => setMobileOpen(false)}>
+              Minhas Reservas
+            </Link>
             {user ? (
               <>
                 {userRole === "superadmin" && (
@@ -96,9 +102,6 @@ const Navbar = () => {
                     Painel Admin
                   </Link>
                 )}
-                <Link to="/my-reservations" className="text-sm font-medium" onClick={() => setMobileOpen(false)}>
-                  Minhas Reservas
-                </Link>
                 {!hasRestaurant && (
                   <Link to="/register-restaurant" className="text-sm font-medium" onClick={() => setMobileOpen(false)}>
                     Cadastrar Restaurante
@@ -113,8 +116,8 @@ const Navbar = () => {
                 <Link to="/login" onClick={() => setMobileOpen(false)}>
                   <Button variant="ghost" size="sm" className="w-full">Entrar</Button>
                 </Link>
-                <Link to="/signup" onClick={() => setMobileOpen(false)}>
-                  <Button size="sm" className="w-full">Cadastrar</Button>
+                <Link to="/register-restaurant" onClick={() => setMobileOpen(false)}>
+                  <Button size="sm" className="w-full">Tenho um restaurante</Button>
                 </Link>
               </>
             )}
