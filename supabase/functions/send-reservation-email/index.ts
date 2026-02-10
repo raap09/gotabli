@@ -50,10 +50,10 @@ serve(async (req: Request) => {
       throw new Error("Reservation not found");
     }
 
-    // Get user email from profiles or auth
-    let recipientEmail: string | null = null;
+    // Use guest_email directly from the reservation, fallback to profile email
+    let recipientEmail: string | null = reservation.guest_email || null;
 
-    if (reservation.user_id) {
+    if (!recipientEmail && reservation.user_id) {
       const { data: profile } = await supabase
         .from("profiles")
         .select("email")

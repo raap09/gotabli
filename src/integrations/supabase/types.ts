@@ -214,6 +214,7 @@ export type Database = {
           checked_in_at: string | null
           created_at: string
           date: string
+          guest_email: string
           guest_name: string
           guest_phone: string
           id: string
@@ -232,6 +233,7 @@ export type Database = {
           checked_in_at?: string | null
           created_at?: string
           date: string
+          guest_email?: string
           guest_name: string
           guest_phone?: string
           id?: string
@@ -250,6 +252,7 @@ export type Database = {
           checked_in_at?: string | null
           created_at?: string
           date?: string
+          guest_email?: string
           guest_name?: string
           guest_phone?: string
           id?: string

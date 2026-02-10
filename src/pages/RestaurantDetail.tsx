@@ -104,6 +104,10 @@ const RestaurantDetail = () => {
       toast.error("Informe seu telefone/WhatsApp.");
       return;
     }
+    if (!guestEmail.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(guestEmail.trim())) {
+      toast.error("Informe um e-mail válido.");
+      return;
+    }
 
     if (!isOperatingDay(operatingDays, date)) {
       toast.error("O restaurante não funciona neste dia.");
@@ -134,6 +138,7 @@ const RestaurantDetail = () => {
         people_count: parseInt(peopleCount),
         guest_name: guestName.trim(),
         guest_phone: guestPhone.trim(),
+        guest_email: guestEmail.trim(),
         preferred_environment_id: environmentId || null,
         notes: notes || null,
         source: "online" as const,
@@ -154,6 +159,7 @@ const RestaurantDetail = () => {
         people_count: parseInt(peopleCount),
         guest_name: guestName.trim(),
         guest_phone: guestPhone.trim(),
+        guest_email: guestEmail.trim(),
         preferred_environment_id: environmentId || null,
         notes: notes || null,
         source: "online" as const,
@@ -350,11 +356,17 @@ const RestaurantDetail = () => {
                   </div>
                 )}
 
-                {/* Email — optional for guests, helps with confirmation */}
-                {!user && (
+                {/* Email — required for confirmation */}
+                {user && profileLoaded && guestEmail ? (
+                  <div className="flex items-center gap-2 rounded-md bg-muted/50 px-3 py-2 text-sm">
+                    <span className="text-muted-foreground">📧</span>
+                    <span className="text-muted-foreground">E-mail</span>
+                    <span className="font-medium">{guestEmail}</span>
+                  </div>
+                ) : (
                   <div className="space-y-2">
-                    <Label>Email <span className="text-xs text-muted-foreground">(opcional)</span></Label>
-                    <Input type="email" value={guestEmail} onChange={(e) => setGuestEmail(e.target.value)} placeholder="seu@email.com" />
+                    <Label>E-mail <span className="text-destructive">*</span></Label>
+                    <Input type="email" value={guestEmail} onChange={(e) => setGuestEmail(e.target.value)} placeholder="seu@email.com" required />
                   </div>
                 )}
 
