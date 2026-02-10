@@ -16,3 +16,16 @@ export const sendReservationEmail = async (type: EmailType, reservationId: strin
     console.error(`Notification send error (${type}):`, err);
   }
 };
+
+export const notifyAdminNewReservation = async (reservationId: string) => {
+  try {
+    const { error } = await supabase.functions.invoke("notify-admin-new-reservation", {
+      body: { reservationId },
+    });
+    if (error) {
+      console.error("Failed to send admin notification:", error);
+    }
+  } catch (err) {
+    console.error("Admin notification error:", err);
+  }
+};

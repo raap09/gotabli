@@ -12,7 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import { MapPin, Phone, Users, UserCheck, Heart, CheckCircle2, Info } from "lucide-react";
 import { toast } from "sonner";
 import { isOperatingDay } from "@/lib/operating-hours";
-import { sendReservationEmail } from "@/lib/email";
+import { sendReservationEmail, notifyAdminNewReservation } from "@/lib/email";
 import { useFavorites } from "@/hooks/useFavorites";
 import { useAvailability } from "@/hooks/useAvailability";
 import type { Tables } from "@/integrations/supabase/types";
@@ -178,11 +178,18 @@ const RestaurantDetail = () => {
         .insert(reservationData).select("id").single();
       setSubmitting(false);
       if (insertError) { toast.error("Erro ao criar reserva: " + insertError.message); return; }
-      if (inserted) sendReservationEmail("confirmation", inserted.id);
+      if (inserted) {
+        sendReservationEmail("confirmation", inserted.id);
+        notifyAdminNewReservation(inserted.id);
+      }
     } else {
-      const { error: insertError } = await supabase.from("reservations").insert(reservationData);
+      const { data: inserted, error: insertError } = await supabase.from("reservations")
+        .insert(reservationData).select("id").single();
       setSubmitting(false);
       if (insertError) { toast.error("Erro ao criar reserva: " + insertError.message); return; }
+      if (inserted) {
+        notifyAdminNewReservation(inserted.id);
+      }
     }
 
     setConfirmed(true);
