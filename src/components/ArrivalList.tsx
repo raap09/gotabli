@@ -45,14 +45,29 @@ const ArrivalList = ({ reservations, restaurantId, onUpdate }: ArrivalListProps)
     return customers.find((c) => c.phone?.replace(/\D/g, "") === normalized);
   };
 
-  const arrivals = reservations
-    .filter((r) => r.date === today && (r.status === "confirmed" || r.status === "checked_in"))
+  // Only confirmed (waiting) arrivals — no checked_in, no no_show
+  const waiting = reservations
+    .filter((r) => r.date === today && r.status === "confirmed")
     .sort((a, b) => a.time_slot.localeCompare(b.time_slot));
 
-  const filtered = arrivals.filter((r) =>
+  // Already checked in
+  const checkedIn = reservations
+    .filter((r) => r.date === today && r.status === "checked_in")
+    .sort((a, b) => {
+      // Sort by check-in time, most recent first
+      const aTime = a.checked_in_at ?? "";
+      const bTime = b.checked_in_at ?? "";
+      return bTime.localeCompare(aTime);
+    });
+
+  const allArrivals = [...waiting, ...checkedIn];
+
+  const filterFn = (r: ReservationRow) =>
     r.guest_name.toLowerCase().includes(search.toLowerCase()) ||
-    r.guest_phone?.includes(search)
-  );
+    r.guest_phone?.includes(search);
+
+  const filteredWaiting = waiting.filter(filterFn);
+  const filteredCheckedIn = checkedIn.filter(filterFn);
 
   const handleCheckIn = async (id: string) => {
     const { error } = await supabase
@@ -80,16 +95,126 @@ const ArrivalList = ({ reservations, restaurantId, onUpdate }: ArrivalListProps)
     }
   };
 
+  const renderCard = (r: ReservationRow, showActions: boolean) => {
+    const customer = getCustomerByPhone(r.guest_phone);
+    const visitCount = customer?.total_reservations ?? 0;
+    const noShowCount = customer?.total_no_shows ?? 0;
+    const tags = customer?.tags ?? [];
+    const prefEnv = envName(customer?.preferred_environment_id);
+    const isCheckedIn = r.status === "checked_in";
+
+    return (
+      <Card
+        key={r.id}
+        className={isCheckedIn ? "border-green-500/30 bg-green-50/30 dark:bg-green-950/10" : ""}
+      >
+        <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+          {/* Left: guest info */}
+          <div className="min-w-0 flex-1 space-y-1.5">
+            {/* Row 1: Name + status badges */}
+            <div className="flex items-center gap-2">
+              <span className="font-semibold truncate">{r.guest_name}</span>
+              {visitCount > 1 && (
+                <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
+                  {visitCount}ª visita
+                </span>
+              )}
+              {noShowCount > 0 && (
+                <span className="shrink-0 flex items-center gap-0.5 rounded-full bg-destructive/10 px-2 py-0.5 text-[10px] font-medium text-destructive">
+                  <AlertTriangle className="h-2.5 w-2.5" />
+                  {noShowCount} no-show{noShowCount > 1 ? "s" : ""}
+                </span>
+              )}
+            </div>
+
+            {/* Row 2: Time, people, phone, environment */}
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
+              <span className="flex items-center gap-1">
+                <Clock className="h-3.5 w-3.5" />{r.time_slot}
+              </span>
+              <span className="flex items-center gap-1">
+                <Users className="h-3.5 w-3.5" />{r.people_count}p
+              </span>
+              {r.guest_phone && <span className="text-xs">{r.guest_phone}</span>}
+              {prefEnv && (
+                <span className="flex items-center gap-1 text-xs text-primary">
+                  <MapPin className="h-3 w-3" />{prefEnv}
+                </span>
+              )}
+            </div>
+
+            {/* Row 3: Tags (compact) */}
+            {tags.length > 0 && (
+              <div className="flex flex-wrap gap-1">
+                {tags.slice(0, 3).map((tag) => (
+                  <span
+                    key={tag}
+                    className="inline-flex items-center gap-0.5 rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground"
+                  >
+                    <Tag className="h-2 w-2" />{tag}
+                  </span>
+                ))}
+                {tags.length > 3 && (
+                  <span className="text-[10px] text-muted-foreground">+{tags.length - 3}</span>
+                )}
+              </div>
+            )}
+
+            {/* Row 4: Notes (reservation + customer) */}
+            {(r.notes || customer?.notes) && (
+              <div className="text-xs text-muted-foreground/80 space-y-0.5">
+                {r.notes && <p>💬 {r.notes}</p>}
+                {customer?.notes && <p className="italic">📝 {customer.notes}</p>}
+              </div>
+            )}
+          </div>
+
+          {/* Right: actions */}
+          <div className="flex shrink-0 items-center gap-2">
+            {showActions && r.status === "confirmed" && (
+              <>
+                <Button size="sm" onClick={() => handleCheckIn(r.id)} className="gap-1">
+                  <UserCheck className="h-3 w-3" /> Check-in
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => handleNoShow(r.id)}
+                  className="gap-1 text-destructive hover:text-destructive"
+                >
+                  <XCircle className="h-3 w-3" /> No-show
+                </Button>
+              </>
+            )}
+            {isCheckedIn && r.checked_in_at && (
+              <span className="flex items-center gap-1 text-xs text-green-600">
+                <UserCheck className="h-3.5 w-3.5" />
+                {format(new Date(r.checked_in_at), "HH:mm")}
+              </span>
+            )}
+          </div>
+        </CardContent>
+      </Card>
+    );
+  };
+
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
+      {/* Header */}
       <div className="flex items-center justify-between">
         <h2 className="font-serif text-xl font-semibold">
-          Chegadas de hoje — {format(new Date(), "dd/MM/yyyy")}
+          Chegadas — {format(new Date(), "dd/MM/yyyy")}
         </h2>
-        <Badge variant="outline">{arrivals.length} reservas</Badge>
+        <div className="flex items-center gap-2">
+          <Badge variant="outline">{waiting.length} aguardando</Badge>
+          <Badge variant="secondary" className="gap-1">
+            <UserCheck className="h-3 w-3" />{checkedIn.length}
+          </Badge>
+        </div>
       </div>
 
-      {arrivals.length > 3 && (
+      {/* Search */}
+      {allArrivals.length > 3 && (
         <div className="relative max-w-sm">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
@@ -101,109 +226,42 @@ const ArrivalList = ({ reservations, restaurantId, onUpdate }: ArrivalListProps)
         </div>
       )}
 
-      {filtered.length === 0 ? (
+      {allArrivals.length === 0 ? (
         <div className="py-12 text-center text-muted-foreground">
-          {arrivals.length === 0
-            ? "Nenhuma chegada prevista para hoje."
-            : "Nenhum resultado encontrado."}
+          Nenhuma chegada prevista para hoje.
         </div>
       ) : (
-        <div className="space-y-3">
-          {filtered.map((r) => {
-            const customer = getCustomerByPhone(r.guest_phone);
-            const visitCount = customer?.total_reservations ?? 0;
-            const noShowCount = customer?.total_no_shows ?? 0;
-            const tags = customer?.tags ?? [];
+        <div className="space-y-6">
+          {/* Section 1: Waiting (confirmed) */}
+          {filteredWaiting.length > 0 && (
+            <div className="space-y-3">
+              <h3 className="text-sm font-medium text-muted-foreground uppercase tracking-wider">
+                Aguardando chegada ({filteredWaiting.length})
+              </h3>
+              <div className="space-y-2">
+                {filteredWaiting.map((r) => renderCard(r, true))}
+              </div>
+            </div>
+          )}
 
-            return (
-              <Card
-                key={r.id}
-                className={
-                  r.status === "checked_in"
-                    ? "border-green-400/50 bg-green-50/50 dark:bg-green-950/20"
-                    : ""
-                }
-              >
-                <CardContent className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
-                  <div className="space-y-1">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="font-semibold">{r.guest_name}</span>
-                      {r.status === "checked_in" ? (
-                        <Badge variant="default" className="gap-1 bg-green-600">
-                          <UserCheck className="h-3 w-3" /> Check-in
-                        </Badge>
-                      ) : (
-                        <Badge variant="secondary">Confirmada</Badge>
-                      )}
-                      {/* Visit count indicator */}
-                      {visitCount > 1 && (
-                        <Badge variant="outline" className="gap-1 text-xs">
-                          {visitCount}ª visita
-                        </Badge>
-                      )}
-                      {/* No-show warning */}
-                      {noShowCount > 0 && (
-                        <Badge variant="destructive" className="gap-1 text-xs">
-                          <AlertTriangle className="h-3 w-3" />
-                          {noShowCount} no-show{noShowCount > 1 ? "s" : ""}
-                        </Badge>
-                      )}
-                    </div>
-                    <div className="flex flex-wrap gap-3 text-sm text-muted-foreground">
-                      <span className="flex items-center gap-1">
-                        <Clock className="h-3.5 w-3.5" />{r.time_slot}
-                      </span>
-                      <span className="flex items-center gap-1">
-                        <Users className="h-3.5 w-3.5" />{r.people_count}p
-                      </span>
-                      {r.guest_phone && <span>{r.guest_phone}</span>}
-                      {envName(customer?.preferred_environment_id) && (
-                        <span className="flex items-center gap-1 text-primary">
-                          <MapPin className="h-3.5 w-3.5" />{envName(customer?.preferred_environment_id)}
-                        </span>
-                      )}
-                    </div>
-                    {/* Customer tags */}
-                    {tags.length > 0 && (
-                      <div className="flex flex-wrap gap-1 pt-0.5">
-                        {tags.map((tag) => (
-                          <Badge key={tag} variant="outline" className="text-xs gap-1">
-                            <Tag className="h-2.5 w-2.5" />{tag}
-                          </Badge>
-                        ))}
-                      </div>
-                    )}
-                    {r.notes && <p className="text-xs text-muted-foreground">{r.notes}</p>}
-                    {customer?.notes && (
-                      <p className="text-xs text-muted-foreground italic">📝 {customer.notes}</p>
-                    )}
-                  </div>
-                  <div className="flex gap-2">
-                    {r.status === "confirmed" && (
-                      <>
-                        <Button size="sm" onClick={() => handleCheckIn(r.id)} className="gap-1">
-                          <UserCheck className="h-3 w-3" /> Check-in
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="destructive"
-                          onClick={() => handleNoShow(r.id)}
-                          className="gap-1"
-                        >
-                          <XCircle className="h-3 w-3" /> No-show
-                        </Button>
-                      </>
-                    )}
-                    {r.status === "checked_in" && r.checked_in_at && (
-                      <span className="text-xs text-muted-foreground">
-                        às {format(new Date(r.checked_in_at), "HH:mm")}
-                      </span>
-                    )}
-                  </div>
-                </CardContent>
-              </Card>
-            );
-          })}
+          {/* Section 2: Checked in */}
+          {filteredCheckedIn.length > 0 && (
+            <div className="space-y-3">
+              <h3 className="text-sm font-medium text-muted-foreground uppercase tracking-wider">
+                Já fizeram check-in ({filteredCheckedIn.length})
+              </h3>
+              <div className="space-y-2">
+                {filteredCheckedIn.map((r) => renderCard(r, false))}
+              </div>
+            </div>
+          )}
+
+          {/* Empty search result */}
+          {filteredWaiting.length === 0 && filteredCheckedIn.length === 0 && search && (
+            <div className="py-8 text-center text-muted-foreground">
+              Nenhum resultado para "{search}".
+            </div>
+          )}
         </div>
       )}
     </div>
