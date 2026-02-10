@@ -64,8 +64,8 @@ const Navbar = () => {
               <Link to="/my-reservations" className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground">
                 Minhas Reservas
               </Link>
-              <Link to="/login">
-                <Button variant="ghost" size="sm">Entrar</Button>
+              <Link to="/login" className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground">
+                Entrar
               </Link>
               <Link to="/register-restaurant">
                 <Button size="sm">Tenho um restaurante</Button>
@@ -113,8 +113,8 @@ const Navbar = () => {
               </>
             ) : (
               <>
-                <Link to="/login" onClick={() => setMobileOpen(false)}>
-                  <Button variant="ghost" size="sm" className="w-full">Entrar</Button>
+                <Link to="/login" className="text-sm font-medium" onClick={() => setMobileOpen(false)}>
+                  Entrar
                 </Link>
                 <Link to="/register-restaurant" onClick={() => setMobileOpen(false)}>
                   <Button size="sm" className="w-full">Tenho um restaurante</Button>
