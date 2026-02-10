@@ -56,7 +56,7 @@ const Navbar = () => {
                   Cadastrar Restaurante
                 </Link>
               )}
-              {userRole === "superadmin" && <NotificationBell />}
+              {(userRole === "superadmin" || userRole === "admin") && <NotificationBell />}
               <Button variant="ghost" size="sm" onClick={handleSignOut}>
                 Sair
               </Button>
@@ -109,6 +109,7 @@ const Navbar = () => {
                     Cadastrar Restaurante
                   </Link>
                 )}
+                {(userRole === "superadmin" || userRole === "admin") && <NotificationBell />}
                 <Button variant="ghost" size="sm" onClick={() => { handleSignOut(); setMobileOpen(false); }}>
                   Sair
                 </Button>
