@@ -233,6 +233,7 @@ const AdminDashboard = () => {
           <TabsContent value="arrivals" className="mt-6">
             <ArrivalList
               reservations={reservations}
+              restaurantId={restaurant.id}
               onUpdate={() => {
                 supabase
                   .from("reservations")
