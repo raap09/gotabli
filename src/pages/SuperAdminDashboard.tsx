@@ -8,6 +8,8 @@ import { toast } from "sonner";
 import { Store, Users, Check, X, Ban, ShieldCheck, CalendarDays, TrendingUp, Star } from "lucide-react";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from "recharts";
 import type { Tables } from "@/integrations/supabase/types";
+import { useAuth } from "@/contexts/AuthContext";
+import SuperAdminUsersTab from "@/components/SuperAdminUsersTab";
 
 type Restaurant = Tables<"restaurants">;
 type ReservationRow = Tables<"reservations">;
@@ -27,6 +29,7 @@ const statusBadge: Record<string, "default" | "secondary" | "destructive" | "out
 };
 
 const SuperAdminDashboard = () => {
+  const { user } = useAuth();
   const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
   const [profiles, setProfiles] = useState<Tables<"profiles">[]>([]);
   const [allReservations, setAllReservations] = useState<ReservationRow[]>([]);
@@ -234,24 +237,7 @@ const SuperAdminDashboard = () => {
         </TabsContent>
 
         <TabsContent value="users" className="mt-6">
-          <div className="space-y-3">
-            {profiles.map((p) => (
-              <Card key={p.id}>
-                <CardContent className="flex items-center justify-between p-5">
-                  <div>
-                    <p className="font-semibold">{p.name}</p>
-                    <p className="text-sm text-muted-foreground">{p.email}</p>
-                  </div>
-                  <p className="text-xs text-muted-foreground">
-                    {new Date(p.created_at).toLocaleDateString("pt-BR")}
-                  </p>
-                </CardContent>
-              </Card>
-            ))}
-            {profiles.length === 0 && (
-              <p className="py-12 text-center text-muted-foreground">Nenhum usuário encontrado.</p>
-            )}
-          </div>
+          <SuperAdminUsersTab profiles={profiles} currentUserId={user?.id ?? null} />
         </TabsContent>
 
         {["pending", "approved", "all"].map((tabKey) => (
