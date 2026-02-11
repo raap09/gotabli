@@ -557,15 +557,18 @@ const Index = () => {
             viewport={{ once: true }}
           >
             <motion.h2 custom={0} variants={fadeUp} className="font-serif text-3xl font-bold">
-              Comece em 3 passos simples
+              Comece a organizar suas reservas em poucos minutos
             </motion.h2>
+            <motion.p custom={1} variants={fadeUp} className="mt-4 text-muted-foreground">
+              Sem complexidade. Sem implantação demorada.
+            </motion.p>
           </motion.div>
 
           <div className="mx-auto mt-12 grid max-w-3xl gap-8 md:grid-cols-3">
             {[
-              { step: "1", title: "Cadastre-se", desc: "Crie sua conta e registre seu restaurante em menos de 2 minutos." },
-              { step: "2", title: "Configure", desc: "Defina horários, mesas, ambientes e regras de cancelamento." },
-              { step: "3", title: "Receba reservas", desc: "Seus clientes reservam online e você gerencia tudo no painel." },
+              { step: "1", title: "Cadastre seu estabelecimento", desc: "Crie sua conta gratuitamente em menos de 2 minutos." },
+              { step: "2", title: "Configure suas regras", desc: "Defina horários, capacidade, confirmação automática e políticas de tolerância." },
+              { step: "3", title: "Comece a receber reservas", desc: "Visualize tudo no painel e tenha controle total da ocupação do seu bar ou restaurante." },
             ].map((item, i) => (
               <motion.div
                 key={item.step}
@@ -584,6 +587,17 @@ const Index = () => {
               </motion.div>
             ))}
           </div>
+
+          <motion.p
+            custom={4}
+            initial="hidden"
+            whileInView="visible"
+            viewport={{ once: true }}
+            variants={fadeUp}
+            className="mt-10 text-center text-sm text-muted-foreground"
+          >
+            Você pode começar no mesmo dia.
+          </motion.p>
         </div>
       </section>
 
