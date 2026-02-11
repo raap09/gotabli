@@ -1,37 +1,64 @@
 import { Link } from "react-router-dom";
 
-
 const Footer = () => {
   return (
     <footer className="border-t bg-secondary/30">
       <div className="container py-12">
-        <div className="grid gap-8 md:grid-cols-3">
+        <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
+          {/* Marca */}
           <div>
             <Link to="/" className="flex items-center">
               <span className="font-serif text-xl font-bold tracking-tight">GoTabli</span>
             </Link>
-            <p className="mt-3 text-sm text-muted-foreground">
-              A maneira mais fácil de reservar sua mesa nos melhores restaurantes.
+            <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+              Plataforma de gestão de reservas para bares e restaurantes.
             </p>
           </div>
+
+          {/* Para estabelecimentos */}
           <div>
-            <h4 className="mb-3 font-serif text-sm font-semibold">Links</h4>
+            <h4 className="mb-3 font-serif text-sm font-semibold">Para estabelecimentos</h4>
             <nav className="flex flex-col gap-2 text-sm text-muted-foreground">
-              <Link to="/restaurants" className="hover:text-foreground">Restaurantes</Link>
-              <Link to="/signup" className="hover:text-foreground">Cadastrar Restaurante</Link>
+              <Link to="/register-restaurant" className="transition-colors hover:text-foreground">Cadastrar estabelecimento</Link>
+              <Link to="/login" className="transition-colors hover:text-foreground">Entrar</Link>
+              <a href="#como-funciona" className="transition-colors hover:text-foreground">Como funciona</a>
+              <a href="#parceiros-fundadores" className="transition-colors hover:text-foreground">Programa de parceiros fundadores</a>
             </nav>
           </div>
+
+          {/* Marketplace */}
           <div>
-            <h4 className="mb-3 font-serif text-sm font-semibold">Contato</h4>
-            <p className="text-sm text-muted-foreground">contato@gotabli.com</p>
-            <a href="https://instagram.com/go.tabli" target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground">
-              <svg className="h-4 w-4" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.052.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98C8.333 23.986 8.741 24 12 24c3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z"/></svg>
-              @go.tabli
-            </a>
+            <h4 className="mb-3 font-serif text-sm font-semibold">Marketplace</h4>
+            <nav className="flex flex-col gap-2 text-sm text-muted-foreground">
+              <Link to="/restaurants" className="transition-colors hover:text-foreground">Explorar estabelecimentos</Link>
+              <a href="#como-reservar" className="transition-colors hover:text-foreground">Como reservar</a>
+              <Link to="/my-reservations" className="transition-colors hover:text-foreground">Minhas reservas</Link>
+            </nav>
+          </div>
+
+          {/* Empresa */}
+          <div>
+            <h4 className="mb-3 font-serif text-sm font-semibold">Empresa</h4>
+            <nav className="flex flex-col gap-2 text-sm text-muted-foreground">
+              <a href="#sobre" className="transition-colors hover:text-foreground">Sobre</a>
+              <a href="mailto:contato@gotabli.com" className="transition-colors hover:text-foreground">Contato</a>
+              <a href="#privacidade" className="transition-colors hover:text-foreground">Política de privacidade</a>
+              <a href="#termos" className="transition-colors hover:text-foreground">Termos de uso</a>
+            </nav>
           </div>
         </div>
-        <div className="mt-8 border-t pt-6 text-center text-xs text-muted-foreground">
-          © {new Date().getFullYear()} GoTabli. Todos os direitos reservados.
+
+        {/* Linha inferior */}
+        <div className="mt-10 flex flex-col items-center justify-between gap-3 border-t pt-6 text-xs text-muted-foreground sm:flex-row">
+          <p>© 2026 GoTabli. Todos os direitos reservados.</p>
+          <a
+            href="https://instagram.com/gotabli"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="transition-colors hover:text-foreground"
+          >
+            Instagram: @gotabli
+          </a>
         </div>
       </div>
     </footer>
