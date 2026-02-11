@@ -5,7 +5,8 @@ import { useFavorites } from "@/hooks/useFavorites";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { MapPin, Search, Heart } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { MapPin, Search, Heart, TrendingUp } from "lucide-react";
 import { Link } from "react-router-dom";
 import type { Tables } from "@/integrations/supabase/types";
 
@@ -16,6 +17,7 @@ const Restaurants = () => {
   const [search, setSearch] = useState("");
   const [showFavoritesOnly, setShowFavoritesOnly] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [reservationCounts, setReservationCounts] = useState<Record<string, number>>({});
 
   useEffect(() => {
     const fetchRestaurants = async () => {
@@ -45,6 +47,7 @@ const Restaurants = () => {
         return diff !== 0 ? diff : a.name.localeCompare(b.name);
       });
 
+      setReservationCounts(countMap);
       setRestaurants(sorted);
       setLoading(false);
     };
@@ -135,9 +138,17 @@ const Restaurants = () => {
                     <div className="aspect-[16/10] bg-gradient-to-br from-primary/20 to-accent/20" />
                   )}
                   <CardContent className="p-5">
-                    <h3 className="font-serif text-lg font-semibold group-hover:text-primary">
-                      {restaurant.name}
-                    </h3>
+                    <div className="flex items-center gap-2">
+                      <h3 className="font-serif text-lg font-semibold group-hover:text-primary">
+                        {restaurant.name}
+                      </h3>
+                      {(reservationCounts[restaurant.id] || 0) > 0 && (
+                        <Badge variant="secondary" className="gap-1 text-xs">
+                          <TrendingUp className="h-3 w-3" />
+                          Popular
+                        </Badge>
+                      )}
+                    </div>
                     <div className="mt-2 flex items-center gap-1 text-sm text-muted-foreground">
                       <MapPin className="h-3.5 w-3.5" />
                       {restaurant.location || "Sem localização"}
