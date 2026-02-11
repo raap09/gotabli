@@ -32,23 +32,23 @@ const fadeUp = {
 const problems = [
   {
     icon: XCircle,
-    title: "Mesas vazias",
-    description: "Horários ociosos que poderiam gerar receita ficam sem ocupação.",
+    title: "Mesas vazias em horário de pico",
+    description: "Cada mesa ociosa em sexta ou sábado representa receita que nunca será recuperada.",
   },
   {
     icon: Users,
     title: "No-show recorrente",
-    description: "Clientes que reservam e não aparecem, causando prejuízo direto.",
+    description: "Clientes que reservam e não aparecem podem gerar milhares em prejuízo ao longo do mês.",
   },
   {
     icon: Clock,
     title: "Overbooking e desorganização",
-    description: "Controle manual gera erros, conflitos de horário e experiência ruim.",
+    description: "Controle manual aumenta risco de conflito, atraso e experiência negativa.",
   },
   {
     icon: BarChart3,
-    title: "Falta de dados",
-    description: "Sem visibilidade sobre ocupação, perfil de cliente e tendências.",
+    title: "Decisões sem previsibilidade",
+    description: "Sem dados claros de ocupação e comparecimento, você opera sem visão real do seu potencial de faturamento.",
   },
 ];
 
@@ -179,10 +179,10 @@ const Index = () => {
               O desafio
             </motion.p>
             <motion.h2 custom={1} variants={fadeUp} className="font-serif text-3xl font-bold md:text-4xl">
-              Você reconhece algum desses problemas?
+              Quanto dinheiro seu bar ou restaurante está deixando na mesa?
             </motion.h2>
             <motion.p custom={2} variants={fadeUp} className="mt-4 text-muted-foreground">
-              A maioria dos restaurantes ainda gerencia reservas de forma manual — e paga caro por isso.
+              Pequenos erros na gestão de reservas podem gerar grandes perdas todos os meses.
             </motion.p>
           </motion.div>
 
