@@ -19,12 +19,35 @@ const Restaurants = () => {
 
   useEffect(() => {
     const fetchRestaurants = async () => {
-      const { data } = await supabase
+      const { data: restData } = await supabase
         .from("restaurants")
         .select("*")
-        .eq("status", "approved")
-        .order("name");
-      setRestaurants(data ?? []);
+        .eq("status", "approved");
+
+      if (!restData || restData.length === 0) {
+        setRestaurants([]);
+        setLoading(false);
+        return;
+      }
+
+      // Count reservations per restaurant for relevance sorting
+      const { data: countData } = await supabase
+        .from("reservations")
+        .select("restaurant_id")
+        .in("restaurant_id", restData.map((r) => r.id));
+
+      const countMap: Record<string, number> = {};
+      (countData ?? []).forEach((r) => {
+        countMap[r.restaurant_id] = (countMap[r.restaurant_id] || 0) + 1;
+      });
+
+      // Sort by reservation count descending, then name as tiebreaker
+      const sorted = restData.sort((a, b) => {
+        const diff = (countMap[b.id] || 0) - (countMap[a.id] || 0);
+        return diff !== 0 ? diff : a.name.localeCompare(b.name);
+      });
+
+      setRestaurants(sorted);
       setLoading(false);
     };
     fetchRestaurants();
