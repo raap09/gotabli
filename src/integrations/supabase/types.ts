@@ -602,6 +602,13 @@ export type Database = {
     }
     Functions: {
       claim_guest_reservations: { Args: { _user_id: string }; Returns: number }
+      get_restaurant_reservation_counts: {
+        Args: never
+        Returns: {
+          reservation_count: number
+          restaurant_id: string
+        }[]
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
