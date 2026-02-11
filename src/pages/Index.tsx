@@ -424,6 +424,66 @@ const Index = () => {
         </div>
       </section>
 
+      {/* ─── EARLY PARTNERS ─── */}
+      <section className="relative overflow-hidden border-y border-primary/10 bg-gradient-to-b from-primary/5 via-background to-primary/5 py-20">
+        <div className="container">
+          <motion.div
+            className="mx-auto max-w-2xl text-center"
+            initial="hidden"
+            whileInView="visible"
+            viewport={{ once: true }}
+          >
+            <motion.div custom={0} variants={fadeUp} className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-primary/10">
+              <Star className="h-5 w-5 text-primary" />
+            </motion.div>
+            <motion.h2 custom={1} variants={fadeUp} className="font-serif text-3xl font-bold md:text-4xl">
+              Seja um dos estabelecimentos fundadores do GoTabli
+            </motion.h2>
+            <motion.p custom={2} variants={fadeUp} className="mt-4 text-lg text-muted-foreground">
+              Os primeiros bares e restaurantes parceiros terão acesso vitalício gratuito à plataforma.
+            </motion.p>
+          </motion.div>
+
+          <motion.div
+            custom={3}
+            initial="hidden"
+            whileInView="visible"
+            viewport={{ once: true }}
+            variants={fadeUp}
+            className="mx-auto mt-10 max-w-xl text-center"
+          >
+            <p className="text-sm leading-relaxed text-muted-foreground">
+              Estamos abrindo vagas limitadas para estabelecimentos que desejam organizar suas reservas, reduzir no-show e aumentar ocupação desde o início da plataforma.
+            </p>
+
+            <div className="mt-8 grid gap-3 sm:grid-cols-2">
+              {[
+                "Acesso vitalício gratuito",
+                "Prioridade em novas funcionalidades",
+                "Destaque no marketplace",
+                "Canal direto com os fundadores",
+              ].map((item) => (
+                <div key={item} className="flex items-center gap-2 rounded-lg border bg-card px-4 py-3 text-left text-sm">
+                  <CheckCircle2 className="h-4 w-4 shrink-0 text-primary" />
+                  {item}
+                </div>
+              ))}
+            </div>
+
+            <p className="mt-8 text-xs text-muted-foreground">
+              As vagas são limitadas aos primeiros estabelecimentos que se cadastrarem.
+            </p>
+
+            <Link to="/register-restaurant" className="mt-6 inline-block">
+              <Button size="lg" className="gap-2 text-base shadow-md">
+                Quero garantir minha vaga gratuita
+              </Button>
+            </Link>
+            <p className="mt-3 text-xs text-muted-foreground">Sem cartão. Sem compromisso.</p>
+          </motion.div>
+        </div>
+      </section>
+
       {/* ─── PROVA SOCIAL / NÚMEROS ─── */}
       <section className="bg-primary py-16">
         <div className="container">
