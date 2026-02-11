@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
+import { Eye } from "lucide-react";
 import {
   Search,
   CalendarCheck,
@@ -23,6 +24,7 @@ import {
 } from "lucide-react";
 import { motion } from "framer-motion";
 import heroBg from "@/assets/hero-bg.jpg";
+import dashboardPreview from "@/assets/dashboard-preview.jpg";
 import { useAuth } from "@/contexts/AuthContext";
 import { useUserRestaurant } from "@/hooks/useUserRestaurant";
 
@@ -341,6 +343,84 @@ const Index = () => {
               </motion.div>
             ))}
           </div>
+        </div>
+      </section>
+
+      {/* ─── PREVIEW DO SISTEMA ─── */}
+      <section className="bg-secondary/30 py-20">
+        <div className="container">
+          <motion.div
+            className="mx-auto max-w-2xl text-center"
+            initial="hidden"
+            whileInView="visible"
+            viewport={{ once: true }}
+          >
+            <motion.p custom={0} variants={fadeUp} className="mb-2 text-sm font-semibold uppercase tracking-wider text-primary">
+              O sistema
+            </motion.p>
+            <motion.h2 custom={1} variants={fadeUp} className="font-serif text-3xl font-bold md:text-4xl">
+              Veja sua operação em tempo real
+            </motion.h2>
+            <motion.p custom={2} variants={fadeUp} className="mt-4 text-muted-foreground">
+              Visualize mesas, reservas confirmadas, cancelamentos e ocupação futura em um único painel simples e intuitivo.
+            </motion.p>
+          </motion.div>
+
+          <motion.div
+            custom={3}
+            initial="hidden"
+            whileInView="visible"
+            viewport={{ once: true }}
+            variants={fadeUp}
+            className="mx-auto mt-12 max-w-5xl overflow-hidden rounded-xl border bg-card shadow-lg"
+          >
+            <img
+              src={dashboardPreview}
+              alt="Painel de gestão de reservas do GoTabli mostrando agenda em tempo real"
+              className="w-full"
+              loading="lazy"
+            />
+          </motion.div>
+
+          <motion.div
+            custom={4}
+            initial="hidden"
+            whileInView="visible"
+            viewport={{ once: true }}
+            variants={fadeUp}
+            className="mx-auto mt-8 max-w-2xl"
+          >
+            <ul className="flex flex-col items-center gap-3 text-sm text-muted-foreground sm:flex-row sm:justify-center sm:gap-6">
+              <li className="flex items-center gap-2">
+                <CheckCircle2 className="h-4 w-4 text-primary" />
+                Visualização por horário e ambiente
+              </li>
+              <li className="flex items-center gap-2">
+                <CheckCircle2 className="h-4 w-4 text-primary" />
+                Status de confirmação em tempo real
+              </li>
+              <li className="flex items-center gap-2">
+                <CheckCircle2 className="h-4 w-4 text-primary" />
+                Controle de capacidade e ocupação futura
+              </li>
+            </ul>
+          </motion.div>
+
+          <motion.div
+            custom={5}
+            initial="hidden"
+            whileInView="visible"
+            viewport={{ once: true }}
+            variants={fadeUp}
+            className="mt-8 text-center"
+          >
+            <Link to={restaurantLink}>
+              <Button variant="outline" size="lg" className="gap-2">
+                <Eye className="h-4 w-4" />
+                Ver demonstração do sistema
+              </Button>
+            </Link>
+          </motion.div>
         </div>
       </section>
 
