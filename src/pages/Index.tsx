@@ -131,37 +131,37 @@ const Index = () => {
               variants={fadeUp}
               className="font-serif text-4xl font-bold leading-tight tracking-tight text-white md:text-6xl"
             >
-              Lote suas mesas, reduza no-shows e tenha controle total da operação
+              Lote suas mesas, reduza no-shows e tenha controle total da operação do seu bar ou restaurante.
             </motion.h1>
             <motion.p
               custom={2}
               variants={fadeUp}
               className="mt-6 text-lg text-white/80 md:text-xl"
             >
-              O GoTabli é o sistema de reservas que aumenta sua ocupação, elimina a desorganização e ainda atrai novos clientes pelo marketplace.
+              O GoTabli é a plataforma de reservas feita para bares e restaurantes que querem mais ocupação, menos faltas e gestão profissional sem planilhas ou WhatsApp.
             </motion.p>
 
-            <motion.div custom={3} variants={fadeUp} className="mt-10 flex flex-col items-center gap-4 sm:flex-row sm:justify-center">
+            <motion.div custom={3} variants={fadeUp} className="mt-10 flex flex-col items-center">
               <Link to={restaurantLink}>
-                <Button size="lg" className="gap-2 px-8 text-base">
+                <Button size="lg" className="gap-2 px-10 py-6 text-base">
                   <UtensilsCrossed className="h-5 w-5" />
-                  {restaurantCTA}
+                  {user && hasRestaurant ? "Ir para meu painel" : "Cadastrar meu estabelecimento gratuitamente"}
                 </Button>
               </Link>
-              <Link to="/restaurants">
-                <Button size="lg" variant="outline" className="gap-2 border-white/30 bg-white/10 px-8 text-base text-white backdrop-blur-sm hover:bg-white/20">
-                  <Search className="h-5 w-5" />
-                  Sou cliente, quero reservar
-                </Button>
-              </Link>
+              <p className="mt-3 text-xs text-white/50">
+                Sem cartão de crédito. Cadastro em menos de 2 minutos.
+              </p>
             </motion.div>
 
-            <motion.p custom={4} variants={fadeUp} className="mt-6 text-sm text-white/60">
-              Já tem conta?{" "}
-              <Link to="/login" className="font-medium text-white/80 underline underline-offset-2 transition-colors hover:text-white">
-                Entrar
+            <motion.div custom={4} variants={fadeUp} className="mt-6 flex items-center gap-4 text-sm text-white/60">
+              <Link to="/login" className="font-medium text-white/70 underline underline-offset-2 transition-colors hover:text-white">
+                Já tem conta? Entrar
               </Link>
-            </motion.p>
+              <span className="text-white/30">|</span>
+              <Link to="/restaurants" className="font-medium text-white/70 underline underline-offset-2 transition-colors hover:text-white">
+                Sou cliente e quero reservar →
+              </Link>
+            </motion.div>
           </motion.div>
         </div>
       </section>
