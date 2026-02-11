@@ -14,7 +14,6 @@ import {
   TrendingUp,
   ShieldCheck,
   Smartphone,
-  Sparkles,
   Settings,
   ToggleRight,
   Database,
@@ -80,24 +79,6 @@ const solutions = [
     icon: BarChart3,
     title: "Dados para decisões mais lucrativas",
     description: "Acompanhe taxa de comparecimento, horários de maior demanda e padrões de reserva para ajustar estratégia e aumentar faturamento.",
-  },
-];
-
-const clientBenefits = [
-  {
-    icon: Search,
-    title: "Descubra novos lugares",
-    description: "Explore restaurantes por localização, avaliações e disponibilidade.",
-  },
-  {
-    icon: Smartphone,
-    title: "Reserve em segundos",
-    description: "Escolha data, horário e número de pessoas com poucos cliques.",
-  },
-  {
-    icon: Star,
-    title: "Avalie e compartilhe",
-    description: "Deixe sua opinião e ajude a comunidade a encontrar os melhores lugares.",
   },
 ];
 
@@ -505,48 +486,6 @@ const Index = () => {
         </div>
       </section>
 
-      {/* ─── BENEFÍCIOS PARA CLIENTES FINAIS ─── */}
-      <section className="py-20">
-        <div className="container">
-          <motion.div
-            className="mx-auto max-w-2xl text-center"
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true }}
-          >
-            <motion.div custom={0} variants={fadeUp} className="mx-auto mb-4 flex h-10 w-10 items-center justify-center rounded-full bg-accent/20">
-              <Sparkles className="h-5 w-5 text-accent-foreground" />
-            </motion.div>
-            <motion.h2 custom={1} variants={fadeUp} className="font-serif text-3xl font-bold">
-              Seus clientes também ganham
-            </motion.h2>
-            <motion.p custom={2} variants={fadeUp} className="mt-4 text-muted-foreground">
-              Quando você oferece reservas pelo GoTabli, seus clientes têm uma experiência moderna e sem atrito.
-            </motion.p>
-          </motion.div>
-
-          <div className="mt-12 grid gap-8 md:grid-cols-3">
-            {clientBenefits.map((item, i) => (
-              <motion.div
-                key={item.title}
-                custom={i}
-                initial="hidden"
-                whileInView="visible"
-                viewport={{ once: true }}
-                variants={fadeUp}
-                className="rounded-xl border bg-card p-8 text-center shadow-sm transition-shadow hover:shadow-md"
-              >
-                <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-primary/10">
-                  <item.icon className="h-6 w-6 text-primary" />
-                </div>
-                <h3 className="mb-2 font-serif text-xl font-semibold">{item.title}</h3>
-                <p className="text-sm text-muted-foreground">{item.description}</p>
-              </motion.div>
-            ))}
-          </div>
-        </div>
-      </section>
-
       {/* ─── COMO FUNCIONA (passo a passo B2B) ─── */}
       <section className="bg-secondary/30 py-20">
         <div className="container">
@@ -627,6 +566,46 @@ const Index = () => {
             <motion.p custom={3} variants={fadeUp} className="mt-4 text-xs text-primary-foreground/60">
               Sem cartão. Sem compromisso. Vagas limitadas.
             </motion.p>
+          </motion.div>
+        </div>
+      </section>
+
+      {/* ─── VISIBILIDADE / MARKETPLACE ─── */}
+      <section className="py-16">
+        <div className="container">
+          <motion.div
+            className="mx-auto max-w-2xl text-center"
+            initial="hidden"
+            whileInView="visible"
+            viewport={{ once: true }}
+          >
+            <motion.h2 custom={0} variants={fadeUp} className="font-serif text-2xl font-bold md:text-3xl">
+              Mais visibilidade para o seu estabelecimento
+            </motion.h2>
+            <motion.p custom={1} variants={fadeUp} className="mt-4 text-sm text-muted-foreground leading-relaxed">
+              Além de organizar suas reservas, o GoTabli permite que seu bar ou restaurante apareça para novos clientes que já estão buscando onde reservar.
+            </motion.p>
+
+            <motion.ul custom={2} variants={fadeUp} className="mt-6 inline-flex flex-col gap-2 text-left text-sm text-muted-foreground">
+              <li className="flex items-center gap-2">
+                <CheckCircle2 className="h-4 w-4 shrink-0 text-primary/60" />
+                Exposição no marketplace GoTabli
+              </li>
+              <li className="flex items-center gap-2">
+                <CheckCircle2 className="h-4 w-4 shrink-0 text-primary/60" />
+                Novos clientes orgânicos
+              </li>
+              <li className="flex items-center gap-2">
+                <CheckCircle2 className="h-4 w-4 shrink-0 text-primary/60" />
+                Mais ocupação sem depender apenas de redes sociais
+              </li>
+            </motion.ul>
+
+            <motion.div custom={3} variants={fadeUp} className="mt-6">
+              <Link to="/restaurants" className="text-sm text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground">
+                Explorar marketplace →
+              </Link>
+            </motion.div>
           </motion.div>
         </div>
       </section>
