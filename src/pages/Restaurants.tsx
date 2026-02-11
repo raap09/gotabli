@@ -32,13 +32,11 @@ const Restaurants = () => {
 
       // Count reservations per restaurant for relevance sorting
       const { data: countData } = await supabase
-        .from("reservations")
-        .select("restaurant_id")
-        .in("restaurant_id", restData.map((r) => r.id));
+        .rpc("get_restaurant_reservation_counts");
 
       const countMap: Record<string, number> = {};
-      (countData ?? []).forEach((r) => {
-        countMap[r.restaurant_id] = (countMap[r.restaurant_id] || 0) + 1;
+      (countData ?? []).forEach((r: { restaurant_id: string; reservation_count: number }) => {
+        countMap[r.restaurant_id] = r.reservation_count;
       });
 
       // Sort by reservation count descending, then name as tiebreaker
