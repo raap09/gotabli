@@ -1,6 +1,20 @@
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { Search, CalendarCheck, Star, UtensilsCrossed } from "lucide-react";
+import {
+  Search,
+  CalendarCheck,
+  Star,
+  UtensilsCrossed,
+  XCircle,
+  Users,
+  BarChart3,
+  Clock,
+  CheckCircle2,
+  TrendingUp,
+  ShieldCheck,
+  Smartphone,
+  Sparkles,
+} from "lucide-react";
 import { motion } from "framer-motion";
 import heroBg from "@/assets/hero-bg.jpg";
 import { useAuth } from "@/contexts/AuthContext";
@@ -15,34 +29,87 @@ const fadeUp = {
   }),
 };
 
-const features = [
+const problems = [
   {
-    icon: Search,
-    title: "Encontre restaurantes",
-    description: "Busque e filtre por localização, tipo de cozinha e avaliações.",
+    icon: XCircle,
+    title: "Mesas vazias",
+    description: "Horários ociosos que poderiam gerar receita ficam sem ocupação.",
   },
   {
+    icon: Users,
+    title: "No-show recorrente",
+    description: "Clientes que reservam e não aparecem, causando prejuízo direto.",
+  },
+  {
+    icon: Clock,
+    title: "Overbooking e desorganização",
+    description: "Controle manual gera erros, conflitos de horário e experiência ruim.",
+  },
+  {
+    icon: BarChart3,
+    title: "Falta de dados",
+    description: "Sem visibilidade sobre ocupação, perfil de cliente e tendências.",
+  },
+];
+
+const solutions = [
+  {
     icon: CalendarCheck,
+    title: "Agenda inteligente",
+    description: "Gestão centralizada de reservas com confirmação automática e controle de capacidade em tempo real.",
+  },
+  {
+    icon: ShieldCheck,
+    title: "Redução de no-show",
+    description: "Lembretes automáticos por e-mail e controle de tolerância reduzem faltas drasticamente.",
+  },
+  {
+    icon: TrendingUp,
+    title: "Mais ocupação",
+    description: "Seu restaurante aparece no marketplace GoTabli, atraindo novos clientes organicamente.",
+  },
+  {
+    icon: BarChart3,
+    title: "Analytics completo",
+    description: "Dados de ocupação, horários de pico e perfil de clientes para decisões estratégicas.",
+  },
+];
+
+const clientBenefits = [
+  {
+    icon: Search,
+    title: "Descubra novos lugares",
+    description: "Explore restaurantes por localização, avaliações e disponibilidade.",
+  },
+  {
+    icon: Smartphone,
     title: "Reserve em segundos",
-    description: "Escolha data, horário e número de pessoas com facilidade.",
+    description: "Escolha data, horário e número de pessoas com poucos cliques.",
   },
   {
     icon: Star,
     title: "Avalie e compartilhe",
-    description: "Deixe sua avaliação e ajude outros a encontrar os melhores lugares.",
+    description: "Deixe sua opinião e ajude a comunidade a encontrar os melhores lugares.",
   },
+];
+
+const proofPoints = [
+  { value: "100%", label: "Gratuito para começar" },
+  { value: "24/7", label: "Reservas online sempre ativas" },
+  { value: "–70%", label: "Redução esperada em no-shows" },
+  { value: "2min", label: "Para cadastrar seu restaurante" },
 ];
 
 const Index = () => {
   const { user } = useAuth();
   const { hasRestaurant } = useUserRestaurant();
   const restaurantLink = user && hasRestaurant ? "/admin" : "/register-restaurant";
+  const restaurantCTA = user && hasRestaurant ? "Ir para meu painel" : "Cadastrar meu restaurante";
 
   return (
     <>
-      {/* Hero */}
+      {/* ─── HERO ─── */}
       <section className="relative overflow-hidden py-28 md:py-44">
-        {/* Background image */}
         <div
           className="absolute inset-0 bg-cover bg-center bg-no-repeat"
           style={{ backgroundImage: `url(${heroBg})` }}
@@ -51,46 +118,44 @@ const Index = () => {
 
         <div className="container relative z-10">
           <motion.div
-            className="mx-auto max-w-2xl text-center"
+            className="mx-auto max-w-3xl text-center"
             initial="hidden"
             animate="visible"
           >
             <motion.div custom={0} variants={fadeUp} className="mb-6 inline-flex items-center gap-2 rounded-full bg-white/15 px-4 py-1.5 text-sm font-medium text-white backdrop-blur-sm">
               <UtensilsCrossed className="h-4 w-4" />
-              Reservas simplificadas
+              Plataforma para bares e restaurantes
             </motion.div>
             <motion.h1
               custom={1}
               variants={fadeUp}
               className="font-serif text-4xl font-bold leading-tight tracking-tight text-white md:text-6xl"
             >
-              Sua mesa favorita a um clique de distância
+              Lote suas mesas, reduza no-shows e tenha controle total da operação
             </motion.h1>
             <motion.p
               custom={2}
               variants={fadeUp}
-              className="mt-6 text-lg text-white/80"
+              className="mt-6 text-lg text-white/80 md:text-xl"
             >
-              Descubra os melhores restaurantes, reserve sua mesa instantaneamente e aproveite experiências gastronômicas inesquecíveis.
+              O GoTabli é o sistema de reservas que aumenta sua ocupação, elimina a desorganização e ainda atrai novos clientes pelo marketplace.
             </motion.p>
 
-            {/* Two intent CTAs */}
             <motion.div custom={3} variants={fadeUp} className="mt-10 flex flex-col items-center gap-4 sm:flex-row sm:justify-center">
-              <Link to="/restaurants">
+              <Link to={restaurantLink}>
                 <Button size="lg" className="gap-2 px-8 text-base">
-                  <Search className="h-5 w-5" />
-                  Quero reservar uma mesa
+                  <UtensilsCrossed className="h-5 w-5" />
+                  {restaurantCTA}
                 </Button>
               </Link>
-              <Link to={restaurantLink}>
+              <Link to="/restaurants">
                 <Button size="lg" variant="outline" className="gap-2 border-white/30 bg-white/10 px-8 text-base text-white backdrop-blur-sm hover:bg-white/20">
-                  <UtensilsCrossed className="h-5 w-5" />
-                  {user && hasRestaurant ? "Ir para meu painel" : "Tenho um restaurante"}
+                  <Search className="h-5 w-5" />
+                  Sou cliente, quero reservar
                 </Button>
               </Link>
             </motion.div>
 
-            {/* Discrete login link */}
             <motion.p custom={4} variants={fadeUp} className="mt-6 text-sm text-white/60">
               Já tem conta?{" "}
               <Link to="/login" className="font-medium text-white/80 underline underline-offset-2 transition-colors hover:text-white">
@@ -101,14 +166,137 @@ const Index = () => {
         </div>
       </section>
 
-      {/* Features */}
+      {/* ─── PROBLEMA ─── */}
       <section className="py-20">
         <div className="container">
-          <h2 className="mb-12 text-center font-serif text-3xl font-bold">Como funciona</h2>
-          <div className="grid gap-8 md:grid-cols-3">
-            {features.map((feature, i) => (
+          <motion.div
+            className="mx-auto max-w-2xl text-center"
+            initial="hidden"
+            whileInView="visible"
+            viewport={{ once: true }}
+          >
+            <motion.p custom={0} variants={fadeUp} className="mb-2 text-sm font-semibold uppercase tracking-wider text-primary">
+              O desafio
+            </motion.p>
+            <motion.h2 custom={1} variants={fadeUp} className="font-serif text-3xl font-bold md:text-4xl">
+              Você reconhece algum desses problemas?
+            </motion.h2>
+            <motion.p custom={2} variants={fadeUp} className="mt-4 text-muted-foreground">
+              A maioria dos restaurantes ainda gerencia reservas de forma manual — e paga caro por isso.
+            </motion.p>
+          </motion.div>
+
+          <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            {problems.map((item, i) => (
               <motion.div
-                key={feature.title}
+                key={item.title}
+                custom={i}
+                initial="hidden"
+                whileInView="visible"
+                viewport={{ once: true }}
+                variants={fadeUp}
+                className="rounded-xl border border-destructive/20 bg-destructive/5 p-6 text-center"
+              >
+                <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-destructive/10">
+                  <item.icon className="h-5 w-5 text-destructive" />
+                </div>
+                <h3 className="font-serif text-lg font-semibold">{item.title}</h3>
+                <p className="mt-2 text-sm text-muted-foreground">{item.description}</p>
+              </motion.div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ─── SOLUÇÃO ─── */}
+      <section className="bg-secondary/30 py-20">
+        <div className="container">
+          <motion.div
+            className="mx-auto max-w-2xl text-center"
+            initial="hidden"
+            whileInView="visible"
+            viewport={{ once: true }}
+          >
+            <motion.p custom={0} variants={fadeUp} className="mb-2 text-sm font-semibold uppercase tracking-wider text-primary">
+              A solução
+            </motion.p>
+            <motion.h2 custom={1} variants={fadeUp} className="font-serif text-3xl font-bold md:text-4xl">
+              Como o GoTabli transforma sua operação
+            </motion.h2>
+            <motion.p custom={2} variants={fadeUp} className="mt-4 text-muted-foreground">
+              Ferramentas práticas que geram resultado desde o primeiro dia.
+            </motion.p>
+          </motion.div>
+
+          <div className="mt-12 grid gap-8 md:grid-cols-2">
+            {solutions.map((item, i) => (
+              <motion.div
+                key={item.title}
+                custom={i}
+                initial="hidden"
+                whileInView="visible"
+                viewport={{ once: true }}
+                variants={fadeUp}
+                className="flex gap-4 rounded-xl border bg-card p-6 shadow-sm"
+              >
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary/10">
+                  <item.icon className="h-5 w-5 text-primary" />
+                </div>
+                <div>
+                  <h3 className="font-serif text-lg font-semibold">{item.title}</h3>
+                  <p className="mt-1 text-sm text-muted-foreground">{item.description}</p>
+                </div>
+              </motion.div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ─── PROVA SOCIAL / NÚMEROS ─── */}
+      <section className="bg-primary py-16">
+        <div className="container">
+          <div className="grid gap-8 text-center sm:grid-cols-2 lg:grid-cols-4">
+            {proofPoints.map((point, i) => (
+              <motion.div
+                key={point.label}
+                custom={i}
+                initial="hidden"
+                whileInView="visible"
+                viewport={{ once: true }}
+                variants={fadeUp}
+              >
+                <p className="font-serif text-4xl font-bold text-primary-foreground">{point.value}</p>
+                <p className="mt-1 text-sm text-primary-foreground/70">{point.label}</p>
+              </motion.div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ─── BENEFÍCIOS PARA CLIENTES FINAIS ─── */}
+      <section className="py-20">
+        <div className="container">
+          <motion.div
+            className="mx-auto max-w-2xl text-center"
+            initial="hidden"
+            whileInView="visible"
+            viewport={{ once: true }}
+          >
+            <motion.div custom={0} variants={fadeUp} className="mx-auto mb-4 flex h-10 w-10 items-center justify-center rounded-full bg-accent/20">
+              <Sparkles className="h-5 w-5 text-accent-foreground" />
+            </motion.div>
+            <motion.h2 custom={1} variants={fadeUp} className="font-serif text-3xl font-bold">
+              Seus clientes também ganham
+            </motion.h2>
+            <motion.p custom={2} variants={fadeUp} className="mt-4 text-muted-foreground">
+              Quando você oferece reservas pelo GoTabli, seus clientes têm uma experiência moderna e sem atrito.
+            </motion.p>
+          </motion.div>
+
+          <div className="mt-12 grid gap-8 md:grid-cols-3">
+            {clientBenefits.map((item, i) => (
+              <motion.div
+                key={item.title}
                 custom={i}
                 initial="hidden"
                 whileInView="visible"
@@ -117,30 +305,83 @@ const Index = () => {
                 className="rounded-xl border bg-card p-8 text-center shadow-sm transition-shadow hover:shadow-md"
               >
                 <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-primary/10">
-                  <feature.icon className="h-6 w-6 text-primary" />
+                  <item.icon className="h-6 w-6 text-primary" />
                 </div>
-                <h3 className="mb-2 font-serif text-xl font-semibold">{feature.title}</h3>
-                <p className="text-sm text-muted-foreground">{feature.description}</p>
+                <h3 className="mb-2 font-serif text-xl font-semibold">{item.title}</h3>
+                <p className="text-sm text-muted-foreground">{item.description}</p>
               </motion.div>
             ))}
           </div>
         </div>
       </section>
 
-      {/* CTA */}
-      <section className="bg-primary py-16">
-        <div className="container text-center">
-          <h2 className="font-serif text-3xl font-bold text-primary-foreground">
-            Pronto para simplificar suas reservas?
-          </h2>
-          <p className="mt-4 text-primary-foreground/80">
-            Cadastre-se gratuitamente e comece a reservar agora mesmo.
-          </p>
-          <Link to="/signup">
-            <Button size="lg" variant="secondary" className="mt-8 text-base">
-              Começar agora
-            </Button>
-          </Link>
+      {/* ─── COMO FUNCIONA (passo a passo B2B) ─── */}
+      <section className="bg-secondary/30 py-20">
+        <div className="container">
+          <motion.div
+            className="mx-auto max-w-2xl text-center"
+            initial="hidden"
+            whileInView="visible"
+            viewport={{ once: true }}
+          >
+            <motion.h2 custom={0} variants={fadeUp} className="font-serif text-3xl font-bold">
+              Comece em 3 passos simples
+            </motion.h2>
+          </motion.div>
+
+          <div className="mx-auto mt-12 grid max-w-3xl gap-8 md:grid-cols-3">
+            {[
+              { step: "1", title: "Cadastre-se", desc: "Crie sua conta e registre seu restaurante em menos de 2 minutos." },
+              { step: "2", title: "Configure", desc: "Defina horários, mesas, ambientes e regras de cancelamento." },
+              { step: "3", title: "Receba reservas", desc: "Seus clientes reservam online e você gerencia tudo no painel." },
+            ].map((item, i) => (
+              <motion.div
+                key={item.step}
+                custom={i}
+                initial="hidden"
+                whileInView="visible"
+                viewport={{ once: true }}
+                variants={fadeUp}
+                className="text-center"
+              >
+                <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-primary font-serif text-lg font-bold text-primary-foreground">
+                  {item.step}
+                </div>
+                <h3 className="font-serif text-lg font-semibold">{item.title}</h3>
+                <p className="mt-1 text-sm text-muted-foreground">{item.desc}</p>
+              </motion.div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ─── CTA FINAL ─── */}
+      <section className="py-20">
+        <div className="container">
+          <motion.div
+            className="mx-auto max-w-2xl rounded-2xl bg-primary p-10 text-center md:p-16"
+            initial="hidden"
+            whileInView="visible"
+            viewport={{ once: true }}
+          >
+            <motion.h2 custom={0} variants={fadeUp} className="font-serif text-3xl font-bold text-primary-foreground md:text-4xl">
+              Pronto para lotar suas mesas?
+            </motion.h2>
+            <motion.p custom={1} variants={fadeUp} className="mt-4 text-primary-foreground/80">
+              Cadastre seu restaurante gratuitamente e comece a receber reservas hoje mesmo.
+            </motion.p>
+            <motion.div custom={2} variants={fadeUp} className="mt-8 flex flex-col items-center gap-4 sm:flex-row sm:justify-center">
+              <Link to={restaurantLink}>
+                <Button size="lg" variant="secondary" className="gap-2 text-base">
+                  <CheckCircle2 className="h-5 w-5" />
+                  {restaurantCTA}
+                </Button>
+              </Link>
+            </motion.div>
+            <motion.p custom={3} variants={fadeUp} className="mt-4 text-xs text-primary-foreground/60">
+              Sem cartão de crédito. Sem compromisso.
+            </motion.p>
+          </motion.div>
         </div>
       </section>
     </>
