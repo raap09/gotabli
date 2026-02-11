@@ -372,7 +372,7 @@ const Index = () => {
             whileInView="visible"
             viewport={{ once: true }}
             variants={fadeUp}
-            className="mx-auto mt-12 max-w-5xl overflow-hidden rounded-xl border bg-card shadow-lg"
+            className="mx-auto mt-12 max-w-3xl overflow-hidden rounded-xl border bg-card shadow-lg"
           >
             <img
               src={dashboardPreview}
