@@ -4,7 +4,7 @@ const Footer = () => {
   return (
     <footer className="border-t bg-secondary/30">
       <div className="container py-12">
-        <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-10 sm:grid-cols-3">
           {/* Marca */}
           <div>
             <Link to="/" className="flex items-center">
@@ -21,8 +21,6 @@ const Footer = () => {
             <nav className="flex flex-col gap-2 text-sm text-muted-foreground">
               <Link to="/register-restaurant" className="transition-colors hover:text-foreground">Cadastrar estabelecimento</Link>
               <Link to="/login" className="transition-colors hover:text-foreground">Entrar</Link>
-              <a href="#como-funciona" className="transition-colors hover:text-foreground">Como funciona</a>
-              <a href="#parceiros-fundadores" className="transition-colors hover:text-foreground">Programa de parceiros fundadores</a>
             </nav>
           </div>
 
@@ -31,19 +29,7 @@ const Footer = () => {
             <h4 className="mb-3 font-serif text-sm font-semibold">Marketplace</h4>
             <nav className="flex flex-col gap-2 text-sm text-muted-foreground">
               <Link to="/restaurants" className="transition-colors hover:text-foreground">Explorar estabelecimentos</Link>
-              <a href="#como-reservar" className="transition-colors hover:text-foreground">Como reservar</a>
               <Link to="/my-reservations" className="transition-colors hover:text-foreground">Minhas reservas</Link>
-            </nav>
-          </div>
-
-          {/* Empresa */}
-          <div>
-            <h4 className="mb-3 font-serif text-sm font-semibold">Empresa</h4>
-            <nav className="flex flex-col gap-2 text-sm text-muted-foreground">
-              <a href="#sobre" className="transition-colors hover:text-foreground">Sobre</a>
-              <a href="mailto:contato@gotabli.com" className="transition-colors hover:text-foreground">Contato</a>
-              <a href="#privacidade" className="transition-colors hover:text-foreground">Política de privacidade</a>
-              <a href="#termos" className="transition-colors hover:text-foreground">Termos de uso</a>
             </nav>
           </div>
         </div>
