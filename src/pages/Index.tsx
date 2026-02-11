@@ -55,23 +55,23 @@ const problems = [
 const solutions = [
   {
     icon: CalendarCheck,
-    title: "Agenda inteligente",
-    description: "Gestão centralizada de reservas com confirmação automática e controle de capacidade em tempo real.",
+    title: "Agenda inteligente em tempo real",
+    description: "Visualize todas as reservas por horário e ambiente em um único painel. Evite conflitos, maximize horários de pico e mantenha controle total da operação.",
   },
   {
     icon: ShieldCheck,
-    title: "Redução de no-show",
-    description: "Lembretes automáticos por e-mail e controle de tolerância reduzem faltas drasticamente.",
+    title: "Redução automática de no-show",
+    description: "Confirmações automáticas e regras configuráveis ajudam a reduzir até 70% das faltas, protegendo sua receita.",
   },
   {
     icon: TrendingUp,
-    title: "Mais ocupação",
-    description: "Seu restaurante aparece no marketplace GoTabli, atraindo novos clientes organicamente.",
+    title: "Mais ocupação com marketplace integrado",
+    description: "Seu bar ou restaurante aparece para novos clientes que já estão buscando onde reservar.",
   },
   {
     icon: BarChart3,
-    title: "Analytics completo",
-    description: "Dados de ocupação, horários de pico e perfil de clientes para decisões estratégicas.",
+    title: "Dados para decisões mais lucrativas",
+    description: "Acompanhe taxa de comparecimento, horários de maior demanda e padrões de reserva para ajustar estratégia e aumentar faturamento.",
   },
 ];
 
@@ -221,10 +221,10 @@ const Index = () => {
               A solução
             </motion.p>
             <motion.h2 custom={1} variants={fadeUp} className="font-serif text-3xl font-bold md:text-4xl">
-              Como o GoTabli transforma sua operação
+              Como o GoTabli transforma reservas em receita previsível
             </motion.h2>
             <motion.p custom={2} variants={fadeUp} className="mt-4 text-muted-foreground">
-              Ferramentas práticas que geram resultado desde o primeiro dia.
+              Mais controle, menos faltas e mais ocupação com uma gestão inteligente de reservas.
             </motion.p>
           </motion.div>
 
@@ -249,6 +249,17 @@ const Index = () => {
               </motion.div>
             ))}
           </div>
+
+          <motion.p
+            custom={5}
+            initial="hidden"
+            whileInView="visible"
+            viewport={{ once: true }}
+            variants={fadeUp}
+            className="mx-auto mt-12 max-w-2xl text-center text-base text-muted-foreground italic"
+          >
+            Se cada mesa tem um ticket médio de R$120, pequenas melhorias na ocupação podem representar milhares a mais por mês.
+          </motion.p>
         </div>
       </section>
 
