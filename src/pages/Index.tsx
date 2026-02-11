@@ -14,6 +14,12 @@ import {
   ShieldCheck,
   Smartphone,
   Sparkles,
+  Settings,
+  ToggleRight,
+  Database,
+  BadgeDollarSign,
+  Store,
+  Zap,
 } from "lucide-react";
 import { motion } from "framer-motion";
 import heroBg from "@/assets/hero-bg.jpg";
@@ -90,6 +96,39 @@ const clientBenefits = [
     icon: Star,
     title: "Avalie e compartilhe",
     description: "Deixe sua opinião e ajude a comunidade a encontrar os melhores lugares.",
+  },
+];
+
+const differentials = [
+  {
+    icon: Settings,
+    title: "Controle total das regras",
+    description: "Defina horários, limites, tolerância e políticas de confirmação do seu jeito.",
+  },
+  {
+    icon: ToggleRight,
+    title: "Aprovação manual opcional",
+    description: "Escolha se deseja aprovar reservas manualmente ou automaticamente.",
+  },
+  {
+    icon: Database,
+    title: "Dados pertencem ao estabelecimento",
+    description: "Informações dos clientes ficam com você, não com intermediários.",
+  },
+  {
+    icon: BadgeDollarSign,
+    title: "Sem taxas abusivas por reserva",
+    description: "Cresça sua ocupação sem comprometer sua margem.",
+  },
+  {
+    icon: Store,
+    title: "Ideal para bares e restaurantes",
+    description: "Funciona tanto para reservas formais quanto para operações com alta rotatividade.",
+  },
+  {
+    icon: Zap,
+    title: "Implementação em minutos",
+    description: "Configure seu estabelecimento e comece a receber reservas rapidamente.",
   },
 ];
 
@@ -260,6 +299,48 @@ const Index = () => {
           >
             Se cada mesa tem um ticket médio de R$120, pequenas melhorias na ocupação podem representar milhares a mais por mês.
           </motion.p>
+        </div>
+      </section>
+
+      {/* ─── DIFERENCIAIS ─── */}
+      <section className="py-20">
+        <div className="container">
+          <motion.div
+            className="mx-auto max-w-2xl text-center"
+            initial="hidden"
+            whileInView="visible"
+            viewport={{ once: true }}
+          >
+            <motion.p custom={0} variants={fadeUp} className="mb-2 text-sm font-semibold uppercase tracking-wider text-primary">
+              Diferenciais
+            </motion.p>
+            <motion.h2 custom={1} variants={fadeUp} className="font-serif text-3xl font-bold md:text-4xl">
+              Por que escolher o GoTabli?
+            </motion.h2>
+            <motion.p custom={2} variants={fadeUp} className="mt-4 text-muted-foreground">
+              Mais do que um sistema de reservas. Uma plataforma feita para o crescimento do seu bar ou restaurante.
+            </motion.p>
+          </motion.div>
+
+          <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {differentials.map((item, i) => (
+              <motion.div
+                key={item.title}
+                custom={i}
+                initial="hidden"
+                whileInView="visible"
+                viewport={{ once: true }}
+                variants={fadeUp}
+                className="rounded-xl border bg-card p-6 text-center shadow-sm transition-shadow hover:shadow-md"
+              >
+                <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-primary/10">
+                  <item.icon className="h-5 w-5 text-primary" />
+                </div>
+                <h3 className="font-serif text-lg font-semibold">{item.title}</h3>
+                <p className="mt-2 text-sm text-muted-foreground">{item.description}</p>
+              </motion.div>
+            ))}
+          </div>
         </div>
       </section>
 
