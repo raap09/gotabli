@@ -611,21 +611,21 @@ const Index = () => {
             viewport={{ once: true }}
           >
             <motion.h2 custom={0} variants={fadeUp} className="font-serif text-3xl font-bold text-primary-foreground md:text-4xl">
-              Pronto para lotar suas mesas?
+              Pronto para ter mais controle e menos mesas vazias?
             </motion.h2>
             <motion.p custom={1} variants={fadeUp} className="mt-4 text-primary-foreground/80">
-              Cadastre seu restaurante gratuitamente e comece a receber reservas hoje mesmo.
+              Garanta sua vaga como estabelecimento fundador e organize suas reservas de forma profissional desde o primeiro dia.
             </motion.p>
-            <motion.div custom={2} variants={fadeUp} className="mt-8 flex flex-col items-center gap-4 sm:flex-row sm:justify-center">
-              <Link to={restaurantLink}>
-                <Button size="lg" variant="secondary" className="gap-2 text-base">
+            <motion.div custom={2} variants={fadeUp} className="mt-8">
+              <Link to="/register-restaurant">
+                <Button size="lg" variant="secondary" className="gap-2 text-base shadow-md">
                   <CheckCircle2 className="h-5 w-5" />
-                  {restaurantCTA}
+                  Garantir acesso gratuito vitalício
                 </Button>
               </Link>
             </motion.div>
             <motion.p custom={3} variants={fadeUp} className="mt-4 text-xs text-primary-foreground/60">
-              Sem cartão de crédito. Sem compromisso.
+              Sem cartão. Sem compromisso. Vagas limitadas.
             </motion.p>
             <motion.div custom={4} variants={fadeUp} className="mt-6">
               <a href="https://instagram.com/go.tabli" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 text-sm text-primary-foreground/70 transition-colors hover:text-primary-foreground">
