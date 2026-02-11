@@ -418,10 +418,10 @@ const Index = () => {
               <Star className="h-5 w-5 text-primary" />
             </motion.div>
             <motion.h2 custom={1} variants={fadeUp} className="font-serif text-3xl font-bold md:text-4xl">
-              Seja um dos estabelecimentos fundadores do GoTabli
+              Programa Fundadores GoTabli
             </motion.h2>
             <motion.p custom={2} variants={fadeUp} className="mt-4 text-lg text-muted-foreground">
-              Os primeiros bares e restaurantes parceiros terão acesso vitalício gratuito à plataforma.
+              Os primeiros bares e restaurantes parceiros terão acesso vitalício gratuito ao plano profissional da plataforma.
             </motion.p>
           </motion.div>
 
@@ -433,16 +433,25 @@ const Index = () => {
             variants={fadeUp}
             className="mx-auto mt-10 max-w-xl text-center"
           >
-            <p className="text-sm leading-relaxed text-muted-foreground">
-              Estamos abrindo vagas limitadas para estabelecimentos que desejam organizar suas reservas, reduzir no-show e aumentar ocupação desde o início da plataforma.
-            </p>
+            <div className="space-y-4 text-sm leading-relaxed text-muted-foreground">
+              <p>
+                Estamos selecionando até 20 estabelecimentos para participar do Programa Fundadores GoTabli.
+              </p>
+              <p>
+                Os parceiros fundadores terão acesso vitalício gratuito ao plano profissional e participarão ativamente da evolução da plataforma nos primeiros meses.
+              </p>
+              <p>
+                Buscamos bares e restaurantes que queiram organizar suas reservas, reduzir no-show e contribuir com feedback real para aprimorar o sistema.
+              </p>
+            </div>
 
             <div className="mt-8 grid gap-3 sm:grid-cols-2">
               {[
-                "Acesso vitalício gratuito",
+                "Acesso vitalício gratuito ao plano profissional",
                 "Prioridade em novas funcionalidades",
                 "Destaque no marketplace",
                 "Canal direto com os fundadores",
+                "Participação ativa na evolução do produto",
               ].map((item) => (
                 <div key={item} className="flex items-center gap-2 rounded-lg border bg-card px-4 py-3 text-left text-sm">
                   <CheckCircle2 className="h-4 w-4 shrink-0 text-primary" />
@@ -452,15 +461,15 @@ const Index = () => {
             </div>
 
             <p className="mt-8 text-xs text-muted-foreground">
-              As vagas são limitadas aos primeiros estabelecimentos que se cadastrarem.
+              O acesso vitalício é destinado a estabelecimentos que utilizarem ativamente a plataforma durante o período inicial.
             </p>
 
             <Link to="/register-restaurant" className="mt-6 inline-block">
               <Button size="lg" className="gap-2 text-base shadow-md">
-                Quero garantir minha vaga gratuita
+                Quero participar do Programa Fundadores
               </Button>
             </Link>
-            <p className="mt-3 text-xs text-muted-foreground">Sem cartão. Sem compromisso.</p>
+            <p className="mt-3 text-xs text-muted-foreground">Sem cartão. Sem compromisso. Vagas limitadas.</p>
           </motion.div>
         </div>
       </section>
@@ -555,15 +564,18 @@ const Index = () => {
             <motion.p custom={1} variants={fadeUp} className="mt-4 text-primary-foreground/80">
               Garanta sua vaga como estabelecimento fundador e organize suas reservas de forma profissional desde o primeiro dia.
             </motion.p>
-            <motion.div custom={2} variants={fadeUp} className="mt-8">
+            <motion.p custom={2} variants={fadeUp} className="mt-3 text-sm text-primary-foreground/60">
+              Após o lançamento oficial, o acesso será via assinatura mensal.
+            </motion.p>
+            <motion.div custom={3} variants={fadeUp} className="mt-8">
               <Link to="/register-restaurant">
                 <Button size="lg" variant="secondary" className="gap-2 text-base shadow-md">
                   <CheckCircle2 className="h-5 w-5" />
-                  Garantir acesso gratuito vitalício
+                  Garantir acesso vitalício como fundador
                 </Button>
               </Link>
             </motion.div>
-            <motion.p custom={3} variants={fadeUp} className="mt-4 text-xs text-primary-foreground/60">
+            <motion.p custom={4} variants={fadeUp} className="mt-4 text-xs text-primary-foreground/60">
               Sem cartão. Sem compromisso. Vagas limitadas.
             </motion.p>
           </motion.div>
