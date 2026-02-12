@@ -114,7 +114,6 @@ serve(async (req: Request) => {
           throw new Error("Twilio credentials not configured");
         }
 
-        const messageBody = buildWhatsAppMessage(type, reservation, restaurantName, dateFormatted);
         const toNumber = recipientPhone.startsWith("+") ? recipientPhone : `+55${recipientPhone.replace(/\D/g, "")}`;
 
         const twilioUrl = `https://api.twilio.com/2010-04-01/Accounts/${TWILIO_ACCOUNT_SID}/Messages.json`;
@@ -122,10 +121,27 @@ serve(async (req: Request) => {
 
         const fromNumber = TWILIO_WHATSAPP_NUMBER.startsWith("whatsapp:") ? TWILIO_WHATSAPP_NUMBER : `whatsapp:${TWILIO_WHATSAPP_NUMBER}`;
         console.log(`Twilio From: ${fromNumber}, To: whatsapp:${toNumber}`);
+
+        // Use Twilio Content API with Meta-approved template SIDs
+        const contentSidMap: Record<EventType, string> = {
+          confirmation: "HX2a47b651ed81de7bfed6f09d2b70d4ad",
+          cancellation: "HX3cf5af329af4813775f9ac33c15fed43",
+          reminder: "HX6d21966e3ddbe0500af2403299de4758",
+        };
+
+        const contentVariables = JSON.stringify({
+          "1": reservation.guest_name,
+          "2": restaurantName,
+          "3": dateFormatted,
+          "4": reservation.time_slot,
+          "5": String(reservation.people_count),
+        });
+
         const body = new URLSearchParams({
           From: fromNumber,
           To: `whatsapp:${toNumber}`,
-          Body: messageBody,
+          ContentSid: contentSidMap[type],
+          ContentVariables: contentVariables,
         });
 
         const twilioRes = await fetch(twilioUrl, {
@@ -256,17 +272,3 @@ function buildEmailContent(
   return { subject, html };
 }
 
-function buildWhatsAppMessage(
-  type: EventType,
-  reservation: any,
-  restaurantName: string,
-  dateFormatted: string,
-): string {
-  if (type === "confirmation") {
-    return `✅ *Reserva Confirmada!*\n\nOlá, ${reservation.guest_name}!\n\nSua reserva no *${restaurantName}* foi confirmada:\n\n📅 ${dateFormatted}\n🕐 ${reservation.time_slot}\n👥 ${reservation.people_count} pessoa(s)\n\nAté lá! 🎉`;
-  } else if (type === "cancellation") {
-    return `❌ *Reserva Cancelada*\n\nOlá, ${reservation.guest_name}.\n\nSua reserva no *${restaurantName}* para ${dateFormatted} às ${reservation.time_slot} foi cancelada.\n\nEsperamos vê-lo em breve!`;
-  } else {
-    return `🔔 *Lembrete de Reserva*\n\nOlá, ${reservation.guest_name}!\n\nLembramos que você tem uma reserva *amanhã*:\n\n🏠 ${restaurantName}\n🕐 ${reservation.time_slot}\n👥 ${reservation.people_count} pessoa(s)\n\nNos vemos amanhã! 😊`;
-  }
-}
