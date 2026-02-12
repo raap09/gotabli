@@ -1,41 +1,90 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo, useCallback } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Calendar } from "@/components/ui/calendar";
-import { ArrowLeft, CalendarDays, Users, XCircle, UserX, UserCheck, CalendarIcon, Info, Percent } from "lucide-react";
-import { BarChart, Bar, ComposedChart, LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from "recharts";
-import { format, startOfMonth, endOfMonth, subDays, eachDayOfInterval } from "date-fns";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import {
+  ArrowLeft, CalendarDays, Users, XCircle, UserX, UserCheck,
+  ChevronLeft, ChevronRight, Info, Percent, TrendingUp, TrendingDown, Minus,
+} from "lucide-react";
+import {
+  BarChart, Bar, ComposedChart, LineChart, Line, XAxis, YAxis,
+  Tooltip as RechartsTooltip, ResponsiveContainer, Cell,
+} from "recharts";
+import {
+  format, startOfMonth, endOfMonth, startOfWeek, endOfWeek, subDays,
+  subWeeks, subMonths, addDays, addWeeks, addMonths, eachDayOfInterval,
+  startOfDay, endOfDay, isAfter,
+} from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { cn } from "@/lib/utils";
 import { useOccupancyAnalytics } from "@/hooks/useOccupancyAnalytics";
 import type { Tables } from "@/integrations/supabase/types";
 
 type ReservationRow = Tables<"reservations">;
+type PeriodMode = "daily" | "weekly" | "monthly";
 
 const dayLabels: Record<string, string> = {
   "0": "Dom", "1": "Seg", "2": "Ter", "3": "Qua", "4": "Qui", "5": "Sex", "6": "Sáb",
 };
 
 const MODE_LABELS: Record<string, { label: string; description: string }> = {
-  tables: { label: "Controle por mesas", description: "Ocupação medida por mesa. Cada reserva está associada a uma mesa específica." },
-  environments: { label: "Controle por ambientes", description: "Ocupação medida por ambiente. Capacidade controlada pelo limite máximo de cada ambiente." },
-  establishment: { label: "Controle global", description: "Ocupação medida pelo limite total do estabelecimento por horário." },
+  tables: { label: "Controle por mesas", description: "Ocupação medida por mesa." },
+  environments: { label: "Controle por ambientes", description: "Ocupação medida por ambiente." },
+  establishment: { label: "Controle global", description: "Ocupação medida pelo limite total por horário." },
+};
+
+const getPeriodRange = (mode: PeriodMode, anchor: Date): { start: Date; end: Date } => {
+  switch (mode) {
+    case "daily":
+      return { start: startOfDay(anchor), end: endOfDay(anchor) };
+    case "weekly":
+      return { start: startOfWeek(anchor, { weekStartsOn: 1 }), end: endOfWeek(anchor, { weekStartsOn: 1 }) };
+    case "monthly":
+      return { start: startOfMonth(anchor), end: endOfMonth(anchor) };
+  }
+};
+
+const getPeriodLabel = (mode: PeriodMode, anchor: Date): string => {
+  switch (mode) {
+    case "daily":
+      return format(anchor, "EEEE, dd 'de' MMMM", { locale: ptBR });
+    case "weekly": {
+      const { start, end } = getPeriodRange(mode, anchor);
+      return `${format(start, "dd/MM")} — ${format(end, "dd/MM/yyyy")}`;
+    }
+    case "monthly":
+      return format(anchor, "MMMM 'de' yyyy", { locale: ptBR });
+  }
+};
+
+const navigatePeriod = (mode: PeriodMode, anchor: Date, direction: -1 | 1): Date => {
+  switch (mode) {
+    case "daily": return direction === -1 ? subDays(anchor, 1) : addDays(anchor, 1);
+    case "weekly": return direction === -1 ? subWeeks(anchor, 1) : addWeeks(anchor, 1);
+    case "monthly": return direction === -1 ? subMonths(anchor, 1) : addMonths(anchor, 1);
+  }
 };
 
 const RestaurantAnalytics = () => {
   const { user, userRole } = useAuth();
   const [restaurant, setRestaurant] = useState<Tables<"restaurants"> | null>(null);
   const [reservations, setReservations] = useState<ReservationRow[]>([]);
+  const [prevReservations, setPrevReservations] = useState<ReservationRow[]>([]);
   const [tables, setTables] = useState<Tables<"tables">[]>([]);
   const [environments, setEnvironments] = useState<(Tables<"environments"> & { max_capacity?: number | null })[]>([]);
   const [loading, setLoading] = useState(true);
-  const [startDate, setStartDate] = useState<Date>(startOfMonth(new Date()));
-  const [endDate, setEndDate] = useState<Date>(endOfMonth(new Date()));
+  const [periodMode, setPeriodMode] = useState<PeriodMode>("monthly");
+  const [anchor, setAnchor] = useState<Date>(new Date());
+
+  const { start: startDate, end: endDate } = useMemo(() => getPeriodRange(periodMode, anchor), [periodMode, anchor]);
+  const prevRange = useMemo(() => {
+    const prevAnchor = navigatePeriod(periodMode, anchor, -1);
+    return getPeriodRange(periodMode, prevAnchor);
+  }, [periodMode, anchor]);
 
   useEffect(() => {
     if (!user) return;
@@ -64,16 +113,18 @@ const RestaurantAnalytics = () => {
 
   useEffect(() => {
     if (!restaurant) return;
-    const start = format(startDate, "yyyy-MM-dd");
-    const end = format(endDate, "yyyy-MM-dd");
-    supabase
-      .from("reservations")
-      .select("*")
-      .eq("restaurant_id", restaurant.id)
-      .gte("date", start)
-      .lte("date", end)
-      .then(({ data }) => setReservations(data ?? []));
-  }, [restaurant, startDate, endDate]);
+    const s = format(startDate, "yyyy-MM-dd");
+    const e = format(endDate, "yyyy-MM-dd");
+    const ps = format(prevRange.start, "yyyy-MM-dd");
+    const pe = format(prevRange.end, "yyyy-MM-dd");
+    Promise.all([
+      supabase.from("reservations").select("*").eq("restaurant_id", restaurant.id).gte("date", s).lte("date", e),
+      supabase.from("reservations").select("*").eq("restaurant_id", restaurant.id).gte("date", ps).lte("date", pe),
+    ]).then(([{ data: curr }, { data: prev }]) => {
+      setReservations(curr ?? []);
+      setPrevReservations(prev ?? []);
+    });
+  }, [restaurant, startDate, endDate, prevRange]);
 
   const occupancy = useOccupancyAnalytics({
     reservations,
@@ -83,43 +134,69 @@ const RestaurantAnalytics = () => {
     tableDurationMinutes: restaurant?.table_duration_minutes ?? 120,
   });
 
+  const handlePeriodChange = useCallback((mode: PeriodMode) => {
+    setPeriodMode(mode);
+    setAnchor(new Date());
+  }, []);
+
+  const canGoForward = !isAfter(startDate, new Date());
+
   if (loading) {
     return <div className="container py-12"><div className="h-64 animate-pulse rounded-xl bg-muted" /></div>;
   }
-
   if (!restaurant) {
     return <div className="container py-20 text-center text-muted-foreground">Restaurante não encontrado.</div>;
   }
 
-  // Summary stats
   const total = reservations.length;
   const confirmed = reservations.filter((r) => r.status === "confirmed" || r.status === "checked_in").length;
   const cancelled = reservations.filter((r) => r.status === "cancelled").length;
   const noShows = reservations.filter((r) => r.status === "no_show").length;
   const checkedIn = reservations.filter((r) => r.status === "checked_in").length;
 
-  // Charts data
-  const dayData = Object.keys(dayLabels).map((d) => {
-    const count = reservations.filter((r) => new Date(r.date + "T00:00:00").getDay().toString() === d && r.status !== "cancelled").length;
-    return { name: dayLabels[d], reservas: count };
-  });
+  const prevTotal = prevReservations.length;
+  const prevConfirmed = prevReservations.filter((r) => r.status === "confirmed" || r.status === "checked_in").length;
+  const prevCancelled = prevReservations.filter((r) => r.status === "cancelled").length;
+  const prevNoShows = prevReservations.filter((r) => r.status === "no_show").length;
+
+  const pctChange = (curr: number, prev: number) => {
+    if (prev === 0) return curr > 0 ? 100 : 0;
+    return Math.round(((curr - prev) / prev) * 100);
+  };
+
+  const TrendBadge = ({ curr, prev, invertColor = false }: { curr: number; prev: number; invertColor?: boolean }) => {
+    const change = pctChange(curr, prev);
+    if (change === 0) return <span className="inline-flex items-center gap-0.5 text-xs text-muted-foreground"><Minus className="h-3 w-3" /> 0%</span>;
+    const isPositive = change > 0;
+    const color = invertColor
+      ? (isPositive ? "text-destructive" : "text-green-600")
+      : (isPositive ? "text-green-600" : "text-destructive");
+    const Icon = isPositive ? TrendingUp : TrendingDown;
+    return <span className={`inline-flex items-center gap-0.5 text-xs font-medium ${color}`}><Icon className="h-3 w-3" />{Math.abs(change)}%</span>;
+  };
+
+  // Charts
+  const dayData = Object.keys(dayLabels).map((d) => ({
+    name: dayLabels[d],
+    reservas: reservations.filter((r) => new Date(r.date + "T00:00:00").getDay().toString() === d && r.status !== "cancelled").length,
+  }));
 
   const dailyTrend = eachDayOfInterval({ start: startDate, end: endDate }).map((day) => {
     const key = format(day, "yyyy-MM-dd");
     const count = reservations.filter((r) => r.date === key && r.status !== "cancelled").length;
-    return { name: format(day, "dd/MM"), reservas: count };
+    return { name: periodMode === "monthly" ? format(day, "dd") : format(day, "EEE dd", { locale: ptBR }), reservas: count };
   });
+
+  const statusData = [
+    { name: "Confirmadas", value: confirmed, color: "hsl(var(--primary))" },
+    { name: "Canceladas", value: cancelled, color: "hsl(var(--destructive))" },
+    { name: "No-show", value: noShows, color: "hsl(30, 90%, 50%)" },
+    { name: "Check-in", value: checkedIn, color: "hsl(142, 71%, 45%)" },
+  ].filter((d) => d.value > 0);
 
   const barColor = "hsl(var(--primary))";
   const modeInfo = MODE_LABELS[occupancy.mode];
 
-  const presets = [
-    { label: "Este mês", fn: () => { setStartDate(startOfMonth(new Date())); setEndDate(endOfMonth(new Date())); } },
-    { label: "Últimos 7 dias", fn: () => { setStartDate(subDays(new Date(), 6)); setEndDate(new Date()); } },
-    { label: "Últimos 30 dias", fn: () => { setStartDate(subDays(new Date(), 29)); setEndDate(new Date()); } },
-  ];
-
-  // Slot occupancy chart data
   const slotChartData = occupancy.slotOccupancy.map((s) => ({
     name: s.slot,
     ocupação: s.occupied,
@@ -128,274 +205,265 @@ const RestaurantAnalytics = () => {
   }));
 
   return (
-    <div className="container py-12">
+    <div className="container py-8">
       {/* Header */}
-      <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <Link to="/admin" className="mb-2 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
+          <Link to="/admin" className="mb-1 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
             <ArrowLeft className="h-4 w-4" /> Voltar ao painel
           </Link>
-          <h1 className="font-serif text-3xl font-bold">Relatórios — {restaurant.name}</h1>
-          <p className="text-muted-foreground">
-            {format(startDate, "dd/MM/yyyy")} — {format(endDate, "dd/MM/yyyy")}
-          </p>
+          <h1 className="font-serif text-2xl font-bold">Relatórios — {restaurant.name}</h1>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {presets.map((p) => (
-            <Button key={p.label} variant="outline" size="sm" onClick={p.fn}>{p.label}</Button>
-          ))}
-          <Popover>
-            <PopoverTrigger asChild>
-              <Button variant="outline" size="sm"><CalendarIcon className="mr-2 h-4 w-4" />Início</Button>
-            </PopoverTrigger>
-            <PopoverContent className="w-auto p-0" align="end">
-              <Calendar mode="single" selected={startDate} onSelect={(d) => d && setStartDate(d)} initialFocus className="p-3 pointer-events-auto" locale={ptBR} />
-            </PopoverContent>
-          </Popover>
-          <Popover>
-            <PopoverTrigger asChild>
-              <Button variant="outline" size="sm"><CalendarIcon className="mr-2 h-4 w-4" />Fim</Button>
-            </PopoverTrigger>
-            <PopoverContent className="w-auto p-0" align="end">
-              <Calendar mode="single" selected={endDate} onSelect={(d) => d && setEndDate(d)} initialFocus className="p-3 pointer-events-auto" locale={ptBR} />
-            </PopoverContent>
-          </Popover>
+        <div className="flex items-center gap-2">
+          <TooltipProvider>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Badge variant="secondary" className="gap-1 text-xs">
+                  <Info className="h-3 w-3" />{modeInfo.label}
+                </Badge>
+              </TooltipTrigger>
+              <TooltipContent><p className="max-w-xs text-xs">{modeInfo.description}</p></TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
         </div>
       </div>
 
-      {/* Mode indicator */}
-      <Card className="mb-6 border-primary/20 bg-primary/5">
-        <CardContent className="flex items-start gap-3 p-4">
-          <Info className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
-          <div>
-            <p className="text-sm font-semibold">
-              Modo de ocupação: <Badge variant="secondary">{modeInfo.label}</Badge>
-            </p>
-            <p className="mt-1 text-xs text-muted-foreground">{modeInfo.description}</p>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Summary Cards */}
-      <div className="mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-6">
-        <Card>
-          <CardContent className="flex items-center gap-3 p-5">
-            <CalendarDays className="h-5 w-5 text-primary" />
-            <div><p className="text-2xl font-bold">{total}</p><p className="text-xs text-muted-foreground">Total</p></div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="flex items-center gap-3 p-5">
-            <UserCheck className="h-5 w-5 text-primary" />
-            <div><p className="text-2xl font-bold">{confirmed}</p><p className="text-xs text-muted-foreground">Confirmadas</p></div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="flex items-center gap-3 p-5">
-            <Users className="h-5 w-5 text-primary" />
-            <div><p className="text-2xl font-bold">{checkedIn}</p><p className="text-xs text-muted-foreground">Check-ins</p></div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="flex items-center gap-3 p-5">
-            <XCircle className="h-5 w-5 text-destructive" />
-            <div><p className="text-2xl font-bold">{cancelled}</p><p className="text-xs text-muted-foreground">Canceladas</p></div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="flex items-center gap-3 p-5">
-            <UserX className="h-5 w-5 text-destructive" />
-            <div><p className="text-2xl font-bold">{noShows}</p><p className="text-xs text-muted-foreground">No-shows</p></div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="flex items-center gap-3 p-5">
-            <Percent className="h-5 w-5 text-primary" />
-            <div>
-              <p className="text-2xl font-bold">{occupancy.overallRate != null ? `${occupancy.overallRate}%` : "—"}</p>
-              <p className="text-xs text-muted-foreground">Ocupação geral</p>
-            </div>
-          </CardContent>
-        </Card>
+      {/* Period selector */}
+      <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <Tabs value={periodMode} onValueChange={(v) => handlePeriodChange(v as PeriodMode)}>
+          <TabsList>
+            <TabsTrigger value="daily">Diário</TabsTrigger>
+            <TabsTrigger value="weekly">Semanal</TabsTrigger>
+            <TabsTrigger value="monthly">Mensal</TabsTrigger>
+          </TabsList>
+        </Tabs>
+        <div className="flex items-center gap-2">
+          <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => setAnchor(navigatePeriod(periodMode, anchor, -1))}>
+            <ChevronLeft className="h-4 w-4" />
+          </Button>
+          <span className="min-w-[180px] text-center text-sm font-medium capitalize">
+            {getPeriodLabel(periodMode, anchor)}
+          </span>
+          <Button variant="outline" size="icon" className="h-8 w-8" disabled={!canGoForward} onClick={() => setAnchor(navigatePeriod(periodMode, anchor, 1))}>
+            <ChevronRight className="h-4 w-4" />
+          </Button>
+          <Button variant="ghost" size="sm" className="text-xs" onClick={() => setAnchor(new Date())}>Hoje</Button>
+        </div>
       </div>
 
-      {/* People served */}
-      <Card className="mb-8">
-        <CardContent className="flex items-center gap-3 p-5">
-          <Users className="h-5 w-5 text-primary" />
-          <div>
-            <p className="text-2xl font-bold">{occupancy.totalPeopleServed}</p>
-            <p className="text-xs text-muted-foreground">Total de pessoas atendidas no período (reservas confirmadas/check-in)</p>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Daily trend */}
-      <Card className="mb-8">
-        <CardHeader><CardTitle className="font-serif text-lg">Tendência diária de reservas</CardTitle></CardHeader>
-        <CardContent>
-          {total === 0 ? (
-            <p className="py-12 text-center text-muted-foreground">Sem dados para este período</p>
-          ) : (
-            <ResponsiveContainer width="100%" height={280}>
-              <LineChart data={dailyTrend}>
-                <XAxis dataKey="name" tick={{ fontSize: 11 }} interval={Math.max(0, Math.floor(dailyTrend.length / 10))} />
-                <YAxis allowDecimals={false} tick={{ fontSize: 12 }} />
-                <Tooltip />
-                <Line type="monotone" dataKey="reservas" stroke={barColor} strokeWidth={2} dot={dailyTrend.length <= 31} />
-              </LineChart>
-            </ResponsiveContainer>
-          )}
-        </CardContent>
-      </Card>
-
-      {/* Occupancy by slot */}
-      {slotChartData.length > 0 && (
-        <Card className="mb-8">
-          <CardHeader>
-            <CardTitle className="font-serif text-lg">
-              Ocupação por horário
-              {occupancy.mode === "tables" && <span className="ml-2 text-sm font-normal text-muted-foreground">(mesas ocupadas)</span>}
-              {occupancy.mode === "environments" && <span className="ml-2 text-sm font-normal text-muted-foreground">(pessoas)</span>}
-              {occupancy.mode === "establishment" && <span className="ml-2 text-sm font-normal text-muted-foreground">(ocupação global)</span>}
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <ResponsiveContainer width="100%" height={280}>
-              <ComposedChart data={slotChartData}>
-                <XAxis dataKey="name" tick={{ fontSize: 11 }} />
-                <YAxis allowDecimals={false} tick={{ fontSize: 12 }} />
-                <Tooltip
-                  formatter={(value: number, name: string) => {
-                    if (name === "ocupação") return [value, occupancy.mode === "tables" ? "Mesas ocupadas" : "Pessoas"];
-                    if (name === "capacidade") return [value, "Capacidade"];
-                    return [value, name];
-                  }}
-                />
-                <Bar dataKey="ocupação" radius={[4, 4, 0, 0]}>
-                  {slotChartData.map((_, i) => <Cell key={i} fill={barColor} />)}
-                </Bar>
-                {slotChartData.some((d) => d.capacidade != null) && (
-                  <Line type="monotone" dataKey="capacidade" stroke="hsl(var(--destructive))" strokeWidth={2} strokeDasharray="6 3" dot={false} />
+      {/* KPI Cards */}
+      <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-6">
+        {[
+          { icon: CalendarDays, label: "Total", value: total, prev: prevTotal, iconColor: "text-primary" },
+          { icon: UserCheck, label: "Confirmadas", value: confirmed, prev: prevConfirmed, iconColor: "text-primary" },
+          { icon: Users, label: "Check-ins", value: checkedIn, prev: prevReservations.filter((r) => r.status === "checked_in").length, iconColor: "text-primary" },
+          { icon: XCircle, label: "Canceladas", value: cancelled, prev: prevCancelled, iconColor: "text-destructive", invertColor: true },
+          { icon: UserX, label: "No-shows", value: noShows, prev: prevNoShows, iconColor: "text-destructive", invertColor: true },
+          { icon: Percent, label: "Ocupação", value: occupancy.overallRate != null ? occupancy.overallRate : null, isPercent: true, iconColor: "text-primary" },
+        ].map((card, i) => (
+          <Card key={i}>
+            <CardContent className="p-4">
+              <div className="flex items-center justify-between">
+                <card.icon className={`h-4 w-4 ${card.iconColor}`} />
+                {card.prev != null && card.value != null && !('isPercent' in card) && (
+                  <TrendBadge curr={card.value as number} prev={card.prev as number} invertColor={!!card.invertColor} />
                 )}
-              </ComposedChart>
-            </ResponsiveContainer>
-          </CardContent>
-        </Card>
-      )}
-
-      {/* MODE-SPECIFIC: Table occupancy */}
-      {occupancy.mode === "tables" && occupancy.tableOccupancy.length > 0 && (
-        <Card className="mb-8">
-          <CardHeader><CardTitle className="font-serif text-lg">Ocupação por mesa</CardTitle></CardHeader>
-          <CardContent>
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b text-left text-muted-foreground">
-                    <th className="pb-2 pr-4">Mesa</th>
-                    {environments.length > 0 && <th className="pb-2 pr-4">Ambiente</th>}
-                    <th className="pb-2 pr-4">Capacidade</th>
-                    <th className="pb-2 pr-4">Reservas</th>
-                    <th className="pb-2">Pessoas atendidas</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {occupancy.tableOccupancy.map((t) => (
-                    <tr key={t.tableId} className="border-b last:border-0">
-                      <td className="py-2 pr-4 font-medium">{t.tableNumber}</td>
-                      {environments.length > 0 && (
-                        <td className="py-2 pr-4">{environments.find((e) => e.id === t.environmentId)?.name ?? "—"}</td>
-                      )}
-                      <td className="py-2 pr-4">{t.capacity}</td>
-                      <td className="py-2 pr-4">{t.reservationCount}</td>
-                      <td className="py-2">{t.totalPeople}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </CardContent>
-        </Card>
-      )}
-
-      {/* MODE-SPECIFIC: Environment occupancy (both tables+env and pure env modes) */}
-      {occupancy.environmentOccupancy.length > 0 && (
-        <Card className="mb-8">
-          <CardHeader>
-            <CardTitle className="font-serif text-lg">Ocupação por ambiente</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b text-left text-muted-foreground">
-                    <th className="pb-2 pr-4">Ambiente</th>
-                    <th className="pb-2 pr-4">{occupancy.mode === "tables" ? "Capacidade (mesas)" : "Capacidade máx."}</th>
-                    <th className="pb-2 pr-4">Reservas</th>
-                    <th className="pb-2 pr-4">Pessoas</th>
-                    <th className="pb-2">Taxa</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {occupancy.environmentOccupancy.map((e) => (
-                    <tr key={e.envId} className="border-b last:border-0">
-                      <td className="py-2 pr-4 font-medium">{e.name}</td>
-                      <td className="py-2 pr-4">{e.maxCapacity ?? "Sem limite"}</td>
-                      <td className="py-2 pr-4">{e.reservationCount}</td>
-                      <td className="py-2 pr-4">{e.totalPeople}</td>
-                      <td className="py-2">{e.rate != null ? `${e.rate}%` : "—"}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </CardContent>
-        </Card>
-      )}
-
-      {/* Day of week chart */}
-      <div className="grid gap-8 lg:grid-cols-2">
-        <Card>
-          <CardHeader><CardTitle className="font-serif text-lg">Reservas por dia da semana</CardTitle></CardHeader>
-          <CardContent>
-            {total === 0 ? (
-              <p className="py-12 text-center text-muted-foreground">Sem dados para este período</p>
-            ) : (
-              <ResponsiveContainer width="100%" height={260}>
-                <BarChart data={dayData}>
-                  <XAxis dataKey="name" tick={{ fontSize: 12 }} />
-                  <YAxis allowDecimals={false} tick={{ fontSize: 12 }} />
-                  <Tooltip />
-                  <Bar dataKey="reservas" radius={[4, 4, 0, 0]}>
-                    {dayData.map((_, i) => <Cell key={i} fill={barColor} />)}
-                  </Bar>
-                </BarChart>
-              </ResponsiveContainer>
-            )}
-          </CardContent>
-        </Card>
-
-        {/* Info card about mode */}
-        <Card>
-          <CardHeader><CardTitle className="font-serif text-lg">Sobre as métricas</CardTitle></CardHeader>
-          <CardContent className="space-y-3 text-sm text-muted-foreground">
-            <p><strong className="text-foreground">Modo ativo:</strong> {modeInfo.label}</p>
-            <p>{modeInfo.description}</p>
-            <ul className="list-inside list-disc space-y-1">
-              <li>Apenas reservas confirmadas e check-ins são contabilizadas na ocupação</li>
-              <li>Reservas canceladas e no-shows não entram no cálculo de ocupação</li>
-              {occupancy.mode === "tables" && <li>A taxa de ocupação reflete mesas utilizadas vs. disponíveis por horário</li>}
-              {occupancy.mode === "environments" && <li>A taxa reflete pessoas reservadas vs. capacidade máxima dos ambientes</li>}
-              {occupancy.mode === "establishment" && (
-                occupancy.overallRate != null
-                  ? <li>A taxa reflete pessoas reservadas vs. capacidade total configurada ({(restaurant as any)?.max_capacity_per_slot}/horário)</li>
-                  : <li>Configure a capacidade máxima por horário nas configurações para ver a taxa de ocupação</li>
-              )}
-            </ul>
-          </CardContent>
-        </Card>
+              </div>
+              <p className="mt-2 text-2xl font-bold">{card.value != null ? ('isPercent' in card ? `${card.value}%` : card.value) : "—"}</p>
+              <p className="text-xs text-muted-foreground">{card.label}</p>
+            </CardContent>
+          </Card>
+        ))}
       </div>
+
+      {/* People served + occupancy info row */}
+      <div className="mb-6 grid gap-3 lg:grid-cols-2">
+        <Card>
+          <CardContent className="flex items-center gap-3 p-4">
+            <Users className="h-5 w-5 text-primary" />
+            <div>
+              <p className="text-xl font-bold">{occupancy.totalPeopleServed}</p>
+              <p className="text-xs text-muted-foreground">Pessoas atendidas no período</p>
+            </div>
+          </CardContent>
+        </Card>
+        {statusData.length > 0 && (
+          <Card>
+            <CardContent className="flex flex-wrap items-center gap-4 p-4">
+              {statusData.map((s) => (
+                <div key={s.name} className="flex items-center gap-2">
+                  <div className="h-3 w-3 rounded-full" style={{ backgroundColor: s.color }} />
+                  <span className="text-sm font-medium">{s.value}</span>
+                  <span className="text-xs text-muted-foreground">{s.name}</span>
+                </div>
+              ))}
+            </CardContent>
+          </Card>
+        )}
+      </div>
+
+      {total === 0 ? (
+        <Card>
+          <CardContent className="py-16 text-center">
+            <CalendarDays className="mx-auto mb-3 h-10 w-10 text-muted-foreground/50" />
+            <p className="text-muted-foreground">Nenhuma reserva neste período</p>
+            <p className="mt-1 text-xs text-muted-foreground">Selecione outro período ou aguarde novas reservas.</p>
+          </CardContent>
+        </Card>
+      ) : (
+        <>
+          {/* Charts grid */}
+          <div className="mb-6 grid gap-4 lg:grid-cols-2">
+            {/* Trend */}
+            <Card>
+              <CardHeader className="pb-2">
+                <CardTitle className="text-sm font-medium">
+                  {periodMode === "daily" ? "Reservas por horário" : "Tendência de reservas"}
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <ResponsiveContainer width="100%" height={220}>
+                  <LineChart data={dailyTrend}>
+                    <XAxis dataKey="name" tick={{ fontSize: 10 }} interval={periodMode === "monthly" ? 2 : 0} />
+                    <YAxis allowDecimals={false} tick={{ fontSize: 11 }} width={30} />
+                    <RechartsTooltip />
+                    <Line type="monotone" dataKey="reservas" stroke={barColor} strokeWidth={2} dot={dailyTrend.length <= 14} />
+                  </LineChart>
+                </ResponsiveContainer>
+              </CardContent>
+            </Card>
+
+            {/* Day of week */}
+            <Card>
+              <CardHeader className="pb-2">
+                <CardTitle className="text-sm font-medium">Reservas por dia da semana</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <ResponsiveContainer width="100%" height={220}>
+                  <BarChart data={dayData}>
+                    <XAxis dataKey="name" tick={{ fontSize: 11 }} />
+                    <YAxis allowDecimals={false} tick={{ fontSize: 11 }} width={30} />
+                    <RechartsTooltip />
+                    <Bar dataKey="reservas" radius={[4, 4, 0, 0]}>
+                      {dayData.map((_, i) => <Cell key={i} fill={barColor} />)}
+                    </Bar>
+                  </BarChart>
+                </ResponsiveContainer>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Occupancy by slot */}
+          {slotChartData.length > 0 && (
+            <Card className="mb-6">
+              <CardHeader className="pb-2">
+                <CardTitle className="text-sm font-medium">
+                  Ocupação por horário
+                  <span className="ml-2 font-normal text-muted-foreground">
+                    ({occupancy.mode === "tables" ? "mesas" : occupancy.mode === "environments" ? "pessoas" : "global"})
+                  </span>
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <ResponsiveContainer width="100%" height={220}>
+                  <ComposedChart data={slotChartData}>
+                    <XAxis dataKey="name" tick={{ fontSize: 10 }} />
+                    <YAxis allowDecimals={false} tick={{ fontSize: 11 }} width={30} />
+                    <RechartsTooltip
+                      formatter={(value: number, name: string) => {
+                        if (name === "ocupação") return [value, occupancy.mode === "tables" ? "Mesas ocupadas" : "Pessoas"];
+                        if (name === "capacidade") return [value, "Capacidade"];
+                        return [value, name];
+                      }}
+                    />
+                    <Bar dataKey="ocupação" radius={[4, 4, 0, 0]}>
+                      {slotChartData.map((_, i) => <Cell key={i} fill={barColor} />)}
+                    </Bar>
+                    {slotChartData.some((d) => d.capacidade != null) && (
+                      <Line type="monotone" dataKey="capacidade" stroke="hsl(var(--destructive))" strokeWidth={2} strokeDasharray="6 3" dot={false} />
+                    )}
+                  </ComposedChart>
+                </ResponsiveContainer>
+              </CardContent>
+            </Card>
+          )}
+
+          {/* Detail tables in compact grid */}
+          <div className="grid gap-4 lg:grid-cols-2">
+            {/* Table occupancy */}
+            {occupancy.mode === "tables" && occupancy.tableOccupancy.length > 0 && (
+              <Card>
+                <CardHeader className="pb-2">
+                  <CardTitle className="text-sm font-medium">Ocupação por mesa</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="max-h-[280px] overflow-auto">
+                    <table className="w-full text-xs">
+                      <thead>
+                        <tr className="border-b text-left text-muted-foreground">
+                          <th className="pb-2 pr-3">Mesa</th>
+                          {environments.length > 0 && <th className="pb-2 pr-3">Ambiente</th>}
+                          <th className="pb-2 pr-3">Cap.</th>
+                          <th className="pb-2 pr-3">Reservas</th>
+                          <th className="pb-2">Pessoas</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {occupancy.tableOccupancy.map((t) => (
+                          <tr key={t.tableId} className="border-b last:border-0">
+                            <td className="py-1.5 pr-3 font-medium">{t.tableNumber}</td>
+                            {environments.length > 0 && (
+                              <td className="py-1.5 pr-3">{environments.find((e) => e.id === t.environmentId)?.name ?? "—"}</td>
+                            )}
+                            <td className="py-1.5 pr-3">{t.capacity}</td>
+                            <td className="py-1.5 pr-3">{t.reservationCount}</td>
+                            <td className="py-1.5">{t.totalPeople}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+
+            {/* Environment occupancy */}
+            {occupancy.environmentOccupancy.length > 0 && (
+              <Card>
+                <CardHeader className="pb-2">
+                  <CardTitle className="text-sm font-medium">Ocupação por ambiente</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="max-h-[280px] overflow-auto">
+                    <table className="w-full text-xs">
+                      <thead>
+                        <tr className="border-b text-left text-muted-foreground">
+                          <th className="pb-2 pr-3">Ambiente</th>
+                          <th className="pb-2 pr-3">Cap.</th>
+                          <th className="pb-2 pr-3">Reservas</th>
+                          <th className="pb-2 pr-3">Pessoas</th>
+                          <th className="pb-2">Taxa</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {occupancy.environmentOccupancy.map((e) => (
+                          <tr key={e.envId} className="border-b last:border-0">
+                            <td className="py-1.5 pr-3 font-medium">{e.name}</td>
+                            <td className="py-1.5 pr-3">{e.maxCapacity ?? "—"}</td>
+                            <td className="py-1.5 pr-3">{e.reservationCount}</td>
+                            <td className="py-1.5 pr-3">{e.totalPeople}</td>
+                            <td className="py-1.5">{e.rate != null ? `${e.rate}%` : "—"}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+          </div>
+        </>
+      )}
     </div>
   );
 };
