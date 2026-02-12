@@ -11,3 +11,6 @@ verify_jwt = false
 
 [functions.notify-superadmin-new-user]
 verify_jwt = false
+
+[functions.notify-admin-new-reservation]
+verify_jwt = false

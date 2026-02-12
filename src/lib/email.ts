@@ -4,7 +4,6 @@ type EmailType = "confirmation" | "cancellation" | "reminder";
 
 export const sendReservationEmail = async (type: EmailType, reservationId: string) => {
   try {
-    // Use the new multi-channel notification function
     const { error } = await supabase.functions.invoke("send-reservation-notification", {
       body: { type, reservationId },
     });
@@ -12,7 +11,6 @@ export const sendReservationEmail = async (type: EmailType, reservationId: strin
       console.error(`Failed to send ${type} notification:`, error);
     }
   } catch (err) {
-    // Non-blocking: notification failures should not affect the reservation flow
     console.error(`Notification send error (${type}):`, err);
   }
 };
@@ -20,12 +18,25 @@ export const sendReservationEmail = async (type: EmailType, reservationId: strin
 export const notifyAdminNewReservation = async (reservationId: string) => {
   try {
     const { error } = await supabase.functions.invoke("notify-admin-new-reservation", {
-      body: { reservationId },
+      body: { reservationId, eventType: "new_reservation_admin" },
     });
     if (error) {
       console.error("Failed to send admin notification:", error);
     }
   } catch (err) {
     console.error("Admin notification error:", err);
+  }
+};
+
+export const notifyAdminCancellation = async (reservationId: string) => {
+  try {
+    const { error } = await supabase.functions.invoke("notify-admin-new-reservation", {
+      body: { reservationId, eventType: "cancellation_admin" },
+    });
+    if (error) {
+      console.error("Failed to send admin cancellation notification:", error);
+    }
+  } catch (err) {
+    console.error("Admin cancellation notification error:", err);
   }
 };
