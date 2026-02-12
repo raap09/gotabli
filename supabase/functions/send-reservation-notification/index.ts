@@ -8,7 +8,7 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
-type EventType = "confirmation" | "cancellation" | "reminder";
+type EventType = "confirmation" | "cancellation" | "reminder" | "modification";
 
 interface NotificationRequest {
   type: EventType;
@@ -123,10 +123,11 @@ serve(async (req: Request) => {
         console.log(`Twilio From: ${fromNumber}, To: whatsapp:${toNumber}`);
 
         // Use Twilio Content API with Meta-approved template SIDs
-        const contentSidMap: Record<EventType, string> = {
+        const contentSidMap: Record<string, string> = {
           confirmation: "HX2a47b651ed81de7bfed6f09d2b70d4ad",
           cancellation: "HX3cf5af329af4813775f9ac33c15fed43",
           reminder: "HX6d21966e3ddbe0500af2403299de4758",
+          modification: "HX2a47b651ed81de7bfed6f09d2b70d4ad", // reuse confirmation template with updated data
         };
 
         const contentVariables = JSON.stringify({
@@ -265,6 +266,22 @@ function buildEmailContent(
           ${restaurant?.location ? `<tr><td style="padding:8px;color:#666;">📍 Local</td><td style="padding:8px;">${restaurant.location}</td></tr>` : ""}
         </table>
         <p style="color:#666;font-size:14px;">Nos vemos amanhã! 😊</p>
+      </div>
+    `;
+  } else if (type === "modification") {
+    subject = `📝 Reserva alterada - ${restaurantName}`;
+    html = `
+      <div style="font-family:sans-serif;max-width:500px;margin:auto;">
+        <h2 style="color:#2563eb;">Reserva Alterada</h2>
+        <p>Olá, <strong>${reservation.guest_name}</strong>!</p>
+        <p>Sua reserva no <strong>${restaurantName}</strong> foi alterada. Confira os dados atualizados:</p>
+        <table style="width:100%;border-collapse:collapse;margin:16px 0;">
+          <tr><td style="padding:8px;color:#666;">📅 Data</td><td style="padding:8px;font-weight:600;">${dateFormatted}</td></tr>
+          <tr><td style="padding:8px;color:#666;">🕐 Horário</td><td style="padding:8px;font-weight:600;">${reservation.time_slot}</td></tr>
+          <tr><td style="padding:8px;color:#666;">👥 Pessoas</td><td style="padding:8px;font-weight:600;">${reservation.people_count}</td></tr>
+          ${restaurant?.location ? `<tr><td style="padding:8px;color:#666;">📍 Local</td><td style="padding:8px;">${restaurant.location}</td></tr>` : ""}
+        </table>
+        <p style="color:#666;font-size:14px;">Em caso de dúvidas, entre em contato com o restaurante.</p>
       </div>
     `;
   }
