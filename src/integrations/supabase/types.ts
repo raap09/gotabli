@@ -334,6 +334,51 @@ export type Database = {
         }
         Relationships: []
       }
+      reservation_audit_logs: {
+        Row: {
+          action: string
+          changed_by: string
+          changes: Json
+          created_at: string
+          id: string
+          reservation_id: string
+          restaurant_id: string
+        }
+        Insert: {
+          action: string
+          changed_by: string
+          changes?: Json
+          created_at?: string
+          id?: string
+          reservation_id: string
+          restaurant_id: string
+        }
+        Update: {
+          action?: string
+          changed_by?: string
+          changes?: Json
+          created_at?: string
+          id?: string
+          reservation_id?: string
+          restaurant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reservation_audit_logs_reservation_id_fkey"
+            columns: ["reservation_id"]
+            isOneToOne: false
+            referencedRelation: "reservations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reservation_audit_logs_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       reservations: {
         Row: {
           checked_in_at: string | null

@@ -6,10 +6,11 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { CalendarDays, Clock, Users, Check, X, UserCheck, Settings, UsersRound, BarChart3, Link2, Copy, MessageCircle } from "lucide-react";
+import { CalendarDays, Clock, Users, Check, X, UserCheck, Settings, UsersRound, BarChart3, Link2, Copy, MessageCircle, Pencil } from "lucide-react";
 import { toast } from "sonner";
 import { format } from "date-fns";
 import ManualReservationForm from "@/components/ManualReservationForm";
+import EditReservationDialog from "@/components/EditReservationDialog";
 import ArrivalList from "@/components/ArrivalList";
 import type { Tables } from "@/integrations/supabase/types";
 import { sendReservationEmail, notifyAdminCancellation } from "@/lib/email";
@@ -39,6 +40,7 @@ const AdminDashboard = () => {
   const [reservations, setReservations] = useState<ReservationRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState("pending");
+  const [editingReservation, setEditingReservation] = useState<ReservationRow | null>(null);
 
   useEffect(() => {
     if (!user) return;
@@ -90,7 +92,6 @@ const AdminDashboard = () => {
     if (error) {
       toast.error("Erro ao atualizar reserva");
     } else {
-      // Send email based on status change
       if (status === "confirmed") sendReservationEmail("confirmation", id);
       if (status === "cancelled") { sendReservationEmail("cancellation", id); notifyAdminCancellation(id); }
       toast.success("Reserva atualizada");
@@ -98,6 +99,46 @@ const AdminDashboard = () => {
         prev.map((r) => (r.id === id ? { ...r, ...updateData } as ReservationRow : r))
       );
     }
+  };
+
+  const handleAdminCancel = async (reservation: ReservationRow) => {
+    if (!user) return;
+    const { error } = await supabase
+      .from("reservations")
+      .update({ status: "cancelled" } as any)
+      .eq("id", reservation.id);
+
+    if (error) {
+      toast.error("Erro ao cancelar reserva");
+      return;
+    }
+
+    // Log audit
+    await supabase.from("reservation_audit_logs" as any).insert({
+      reservation_id: reservation.id,
+      restaurant_id: restaurant!.id,
+      changed_by: user.id,
+      action: "cancel",
+      changes: { status: { from: reservation.status, to: "cancelled" } },
+    });
+
+    sendReservationEmail("cancellation", reservation.id);
+    notifyAdminCancellation(reservation.id);
+    toast.success("Reserva cancelada");
+    setReservations((prev) =>
+      prev.map((r) => (r.id === reservation.id ? { ...r, status: "cancelled" as any } : r))
+    );
+  };
+
+  const refreshReservations = () => {
+    if (!restaurant) return;
+    supabase
+      .from("reservations")
+      .select("*")
+      .eq("restaurant_id", restaurant.id)
+      .order("date", { ascending: true })
+      .order("time_slot", { ascending: true })
+      .then(({ data }) => setReservations(data ?? []));
   };
 
   const today = new Date().toISOString().split("T")[0];
@@ -324,21 +365,31 @@ const AdminDashboard = () => {
                       </div>
                       {r.notes && <p className="text-xs text-muted-foreground">{r.notes}</p>}
                     </div>
-                    <div className="flex gap-2">
+                    <div className="flex flex-wrap gap-2">
+                      {r.status !== "cancelled" && r.status !== "no_show" && (
+                        <Button size="sm" variant="outline" onClick={() => setEditingReservation(r)} className="gap-1">
+                          <Pencil className="h-3 w-3" />Editar
+                        </Button>
+                      )}
                       {r.status === "pending" && (
                         <>
                           <Button size="sm" onClick={() => updateStatus(r.id, "confirmed")} className="gap-1">
                             <Check className="h-3 w-3" />Confirmar
                           </Button>
-                          <Button size="sm" variant="destructive" onClick={() => updateStatus(r.id, "cancelled")} className="gap-1">
+                          <Button size="sm" variant="destructive" onClick={() => handleAdminCancel(r)} className="gap-1">
                             <X className="h-3 w-3" />Recusar
                           </Button>
                         </>
                       )}
                       {r.status === "confirmed" && (
-                        <Button size="sm" variant="outline" onClick={() => updateStatus(r.id, "checked_in")} className="gap-1">
-                          <UserCheck className="h-3 w-3" />Check-in
-                        </Button>
+                        <>
+                          <Button size="sm" variant="outline" onClick={() => updateStatus(r.id, "checked_in")} className="gap-1">
+                            <UserCheck className="h-3 w-3" />Check-in
+                          </Button>
+                          <Button size="sm" variant="destructive" onClick={() => handleAdminCancel(r)} className="gap-1">
+                            <X className="h-3 w-3" />Cancelar
+                          </Button>
+                        </>
                       )}
                     </div>
                   </CardContent>
@@ -349,6 +400,17 @@ const AdminDashboard = () => {
         </TabsContent>
         )}
       </Tabs>
+
+      {/* Edit reservation dialog */}
+      {editingReservation && restaurant && (
+        <EditReservationDialog
+          reservation={editingReservation}
+          restaurant={restaurant}
+          open={!!editingReservation}
+          onOpenChange={(open) => { if (!open) setEditingReservation(null); }}
+          onUpdated={refreshReservations}
+        />
+      )}
     </div>
   );
 };
