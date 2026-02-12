@@ -4,12 +4,10 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { CalendarDays, Clock, Users, Settings, UsersRound, BarChart3, Link2, Copy, MessageCircle, Pencil } from "lucide-react";
+import { CalendarDays, Clock, Users, Settings, UsersRound, BarChart3, Link2, Copy, MessageCircle } from "lucide-react";
 import { toast } from "sonner";
 import ManualReservationForm from "@/components/ManualReservationForm";
 import EditReservationDialog from "@/components/EditReservationDialog";
-import ArrivalList from "@/components/ArrivalList";
 import ReservationAgenda from "@/components/ReservationAgenda";
 import type { Tables } from "@/integrations/supabase/types";
 import { sendReservationEmail, notifyAdminCancellation } from "@/lib/email";
@@ -21,7 +19,6 @@ const AdminDashboard = () => {
   const [restaurant, setRestaurant] = useState<Tables<"restaurants"> | null>(null);
   const [reservations, setReservations] = useState<ReservationRow[]>([]);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState("agenda");
   const [editingReservation, setEditingReservation] = useState<ReservationRow | null>(null);
 
   useEffect(() => {
@@ -67,6 +64,21 @@ const AdminDashboard = () => {
       toast.success("Reserva atualizada");
       setReservations((prev) =>
         prev.map((r) => (r.id === id ? { ...r, ...updateData } as ReservationRow : r))
+      );
+    }
+  };
+
+  const handleNoShow = async (id: string) => {
+    const { error } = await supabase
+      .from("reservations")
+      .update({ status: "no_show" } as any)
+      .eq("id", id);
+    if (error) {
+      toast.error("Erro ao registrar no-show");
+    } else {
+      toast.success("No-show registrado");
+      setReservations((prev) =>
+        prev.map((r) => (r.id === id ? { ...r, status: "no_show" as any } : r))
       );
     }
   };
@@ -244,34 +256,17 @@ const AdminDashboard = () => {
         </Card>
       </div>
 
-      {/* Agenda + Arrivals */}
-      <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <TabsList>
-          <TabsTrigger value="agenda" className="gap-1.5">
-            <CalendarDays className="h-3.5 w-3.5" />
-            Agenda
-          </TabsTrigger>
-          <TabsTrigger value="arrivals">Chegadas</TabsTrigger>
-        </TabsList>
-
-        <TabsContent value="agenda" className="mt-6">
-          <ReservationAgenda
-            reservations={reservations}
-            onConfirm={(id) => updateStatus(id, "confirmed")}
-            onCancel={handleAdminCancel}
-            onCheckIn={(id) => updateStatus(id, "checked_in")}
-            onEdit={(r) => setEditingReservation(r)}
-          />
-        </TabsContent>
-
-        <TabsContent value="arrivals" className="mt-6">
-          <ArrivalList
-            reservations={reservations}
-            restaurantId={restaurant.id}
-            onUpdate={refreshReservations}
-          />
-        </TabsContent>
-      </Tabs>
+      {/* Agenda (unified — no tabs) */}
+      <ReservationAgenda
+        reservations={reservations}
+        restaurantId={restaurant.id}
+        onConfirm={(id) => updateStatus(id, "confirmed")}
+        onCancel={handleAdminCancel}
+        onCheckIn={(id) => updateStatus(id, "checked_in")}
+        onNoShow={handleNoShow}
+        onEdit={(r) => setEditingReservation(r)}
+        onUpdate={refreshReservations}
+      />
 
       {/* Edit reservation dialog */}
       {editingReservation && restaurant && (
