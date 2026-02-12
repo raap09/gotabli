@@ -1,10 +1,15 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { CalendarDays, Clock, Users, Settings, UsersRound, BarChart3, Link2, Copy, MessageCircle } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import {
+  Users, Settings, UsersRound, BarChart3, Link2, Copy, MessageCircle,
+  Check, X, ChevronDown, Clock, Percent, CalendarCheck, ExternalLink,
+} from "lucide-react";
 import { toast } from "sonner";
 import ManualReservationForm from "@/components/ManualReservationForm";
 import EditReservationDialog from "@/components/EditReservationDialog";
@@ -20,6 +25,8 @@ const AdminDashboard = () => {
   const [reservations, setReservations] = useState<ReservationRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [editingReservation, setEditingReservation] = useState<ReservationRow | null>(null);
+  const [pendingModalOpen, setPendingModalOpen] = useState(false);
+  const [linkOpen, setLinkOpen] = useState(false);
 
   useEffect(() => {
     if (!user) return;
@@ -122,6 +129,52 @@ const AdminDashboard = () => {
       .then(({ data }) => setReservations(data ?? []));
   };
 
+  // ─── Derived metrics (memoized) ───
+  const today = useMemo(() => new Date().toISOString().split("T")[0], []);
+
+  const todayReservations = useMemo(
+    () => reservations.filter((r) => r.date === today && r.status !== "cancelled" && r.status !== "no_show"),
+    [reservations, today]
+  );
+
+  const peopleToday = useMemo(
+    () => todayReservations.reduce((sum, r) => sum + r.people_count, 0),
+    [todayReservations]
+  );
+
+  const confirmedToday = useMemo(
+    () => todayReservations.filter((r) => r.status === "confirmed" || r.status === "checked_in").length,
+    [todayReservations]
+  );
+
+  const pendingToday = useMemo(
+    () => todayReservations.filter((r) => r.status === "pending"),
+    [todayReservations]
+  );
+
+  const confirmedPeopleToday = useMemo(
+    () => todayReservations
+      .filter((r) => r.status === "confirmed" || r.status === "checked_in")
+      .reduce((sum, r) => sum + r.people_count, 0),
+    [todayReservations]
+  );
+
+  const maxCapacity = (restaurant as any)?.max_capacity_per_slot ?? null;
+  // For occupancy we use total operating slots * capacity, but simpler: just use max_capacity_per_slot as total capacity reference
+  // Since max_capacity_per_slot is per-slot, we estimate daily capacity as capacity * number of slots today
+  // For simplicity, show confirmed people / max_capacity_per_slot as a rough %
+  const occupancyPercent = maxCapacity ? Math.round((confirmedPeopleToday / maxCapacity) * 100) : null;
+
+  const restaurantSlug = (restaurant as any)?.slug;
+  const publicUrl = restaurantSlug ? `${window.location.origin}/r/${restaurantSlug}` : null;
+
+  const copyLink = () => {
+    if (publicUrl) {
+      navigator.clipboard.writeText(publicUrl);
+      toast.success("Link copiado!");
+    }
+  };
+
   if (loading) {
     return <div className="container py-12"><div className="h-64 animate-pulse rounded-xl bg-muted" /></div>;
   }
@@ -136,127 +189,140 @@ const AdminDashboard = () => {
     );
   }
 
-  const today = new Date().toISOString().split("T")[0];
-  const todayCount = reservations.filter((r) => r.date === today && r.status !== "cancelled").length;
-  const pendingCount = reservations.filter((r) => r.status === "pending").length;
-  const restaurantSlug = (restaurant as any).slug;
-  const publicUrl = restaurantSlug ? `${window.location.origin}/r/${restaurantSlug}` : null;
-
-  const copyLink = () => {
-    if (publicUrl) {
-      navigator.clipboard.writeText(publicUrl);
-      toast.success("Link copiado!");
-    }
-  };
-
   return (
-    <div className="container py-12">
+    <div className="container py-8 sm:py-12">
       {/* Header */}
-      <div className="mb-8 flex items-center justify-between">
+      <div className="mb-6 flex items-center justify-between">
         <div>
-          <h1 className="font-serif text-3xl font-bold">{restaurant.name}</h1>
-          <p className="text-muted-foreground">Gerencie suas reservas</p>
+          <h1 className="font-serif text-2xl font-bold sm:text-3xl">{restaurant.name}</h1>
+          <p className="text-sm text-muted-foreground">Painel operacional</p>
         </div>
         <div className="flex gap-2">
           <Link to="/admin/analytics">
-            <Button variant="outline" className="gap-2">
+            <Button variant="outline" size="sm" className="gap-1.5">
               <BarChart3 className="h-4 w-4" />
               <span className="hidden sm:inline">Relatórios</span>
             </Button>
           </Link>
           <Link to="/admin/customers">
-            <Button variant="outline" className="gap-2">
+            <Button variant="outline" size="sm" className="gap-1.5">
               <UsersRound className="h-4 w-4" />
               <span className="hidden sm:inline">Clientes</span>
             </Button>
           </Link>
           <Link to="/admin/communications">
-            <Button variant="outline" className="gap-2">
+            <Button variant="outline" size="sm" className="gap-1.5">
               <MessageCircle className="h-4 w-4" />
               <span className="hidden sm:inline">Comunicações</span>
             </Button>
           </Link>
           <Link to="/admin/settings">
-            <Button variant="outline" className="gap-2">
+            <Button variant="outline" size="sm" className="gap-1.5">
               <Settings className="h-4 w-4" />
               <span className="hidden sm:inline">Configurações</span>
             </Button>
           </Link>
-          <ManualReservationForm
-            restaurant={restaurant}
-            onCreated={refreshReservations}
-          />
+          <ManualReservationForm restaurant={restaurant} onCreated={refreshReservations} />
         </div>
       </div>
 
-      {/* Public link banner */}
-      {publicUrl && (
-        <Card className="mb-8 border-primary/20 bg-primary/5">
-          <CardContent className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-start gap-3">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10">
-                <Link2 className="h-5 w-5 text-primary" />
+      {/* KPI Cards */}
+      <div className={`mb-6 grid gap-3 ${occupancyPercent !== null ? "sm:grid-cols-4" : "sm:grid-cols-3"}`}>
+        {/* Pessoas hoje — primary card */}
+        <Card className="border-primary/30 bg-primary/5">
+          <CardContent className="flex items-center gap-4 p-4">
+            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary/15">
+              <Users className="h-5 w-5 text-primary" />
+            </div>
+            <div>
+              <p className="text-3xl font-bold text-primary">{peopleToday}</p>
+              <p className="text-xs text-muted-foreground">Pessoas hoje</p>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Confirmadas hoje */}
+        <Card>
+          <CardContent className="flex items-center gap-4 p-4">
+            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-500/10">
+              <CalendarCheck className="h-5 w-5 text-emerald-600" />
+            </div>
+            <div>
+              <p className="text-3xl font-bold">{confirmedToday}</p>
+              <p className="text-xs text-muted-foreground">Confirmadas hoje</p>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Pendentes hoje — actionable */}
+        <Card className={pendingToday.length > 0 ? "border-amber-500/40 bg-amber-50/50 dark:bg-amber-950/20" : ""}>
+          <CardContent className="flex items-center gap-4 p-4">
+            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-500/10">
+              <Clock className="h-5 w-5 text-amber-600" />
+            </div>
+            <div className="flex-1">
+              <p className="text-3xl font-bold">{pendingToday.length}</p>
+              <p className="text-xs text-muted-foreground">Pendentes hoje</p>
+            </div>
+            {pendingToday.length > 0 && (
+              <Button
+                size="sm"
+                variant="outline"
+                className="shrink-0 border-amber-500/40 text-amber-700 hover:bg-amber-100 hover:text-amber-800 text-xs"
+                onClick={() => setPendingModalOpen(true)}
+              >
+                Confirmar agora
+              </Button>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* Ocupação hoje */}
+        {occupancyPercent !== null && (
+          <Card>
+            <CardContent className="flex items-center gap-4 p-4">
+              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-violet-500/10">
+                <Percent className="h-5 w-5 text-violet-600" />
               </div>
               <div>
-                <p className="text-sm font-semibold">Seu link público de reservas</p>
-                <p className="text-xs text-muted-foreground">
-                  Compartilhe no Instagram, Linktree, Google e WhatsApp.
-                </p>
-                <code className="mt-1 block text-xs text-primary">{publicUrl}</code>
+                <p className="text-3xl font-bold">{occupancyPercent}%</p>
+                <p className="text-xs text-muted-foreground">Ocupação hoje</p>
               </div>
-            </div>
-            <div className="flex gap-2">
+            </CardContent>
+          </Card>
+        )}
+      </div>
+
+      {/* Public link — collapsible secondary section */}
+      {publicUrl && (
+        <Collapsible open={linkOpen} onOpenChange={setLinkOpen} className="mb-6">
+          <CollapsibleTrigger asChild>
+            <button className="flex w-full items-center gap-2 rounded-lg border bg-card px-4 py-2.5 text-sm text-muted-foreground hover:bg-accent/50 transition-colors">
+              <Link2 className="h-4 w-4 text-primary" />
+              <span className="font-medium text-foreground">Link público de reservas</span>
+              <code className="ml-2 hidden text-xs text-primary sm:inline">{publicUrl}</code>
+              <ChevronDown className={`ml-auto h-4 w-4 transition-transform ${linkOpen ? "rotate-180" : ""}`} />
+            </button>
+          </CollapsibleTrigger>
+          <CollapsibleContent>
+            <div className="flex items-center gap-2 px-4 py-3 border border-t-0 rounded-b-lg bg-muted/30">
+              <p className="flex-1 text-xs text-muted-foreground">
+                Compartilhe no Instagram, Linktree, Google e WhatsApp.
+              </p>
               <Button size="sm" variant="outline" className="gap-1.5" onClick={copyLink}>
                 <Copy className="h-3.5 w-3.5" /> Copiar
               </Button>
               <a href={publicUrl} target="_blank" rel="noopener noreferrer">
                 <Button size="sm" variant="outline" className="gap-1.5">
-                  <MessageCircle className="h-3.5 w-3.5" /> Visualizar
+                  <ExternalLink className="h-3.5 w-3.5" /> Abrir
                 </Button>
               </a>
             </div>
-          </CardContent>
-        </Card>
+          </CollapsibleContent>
+        </Collapsible>
       )}
 
-      {/* Stats */}
-      <div className="mb-8 grid gap-4 sm:grid-cols-3">
-        <Card>
-          <CardContent className="flex items-center gap-4 p-5">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10">
-              <CalendarDays className="h-5 w-5 text-primary" />
-            </div>
-            <div>
-              <p className="text-2xl font-bold">{todayCount}</p>
-              <p className="text-sm text-muted-foreground">Reservas hoje</p>
-            </div>
-          </CardContent>
-        </Card>
-        <Card className={pendingCount > 0 ? "border-yellow-400/50 bg-yellow-50/50 dark:bg-yellow-950/20" : ""}>
-          <CardContent className="flex items-center gap-4 p-5">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-yellow-500/10">
-              <Clock className="h-5 w-5 text-yellow-600" />
-            </div>
-            <div>
-              <p className="text-2xl font-bold">{pendingCount}</p>
-              <p className="text-sm text-muted-foreground">Aguardando confirmação</p>
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="flex items-center gap-4 p-5">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-green-500/10">
-              <Users className="h-5 w-5 text-green-600" />
-            </div>
-            <div>
-              <p className="text-2xl font-bold">{reservations.length}</p>
-              <p className="text-sm text-muted-foreground">Total de reservas</p>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Agenda (unified — no tabs) */}
+      {/* Agenda */}
       <ReservationAgenda
         reservations={reservations}
         restaurantId={restaurant.id}
@@ -266,7 +332,57 @@ const AdminDashboard = () => {
         onNoShow={handleNoShow}
         onEdit={(r) => setEditingReservation(r)}
         onUpdate={refreshReservations}
+        publicUrl={publicUrl}
+        onCopyLink={copyLink}
       />
+
+      {/* Pending confirmation modal */}
+      <Dialog open={pendingModalOpen} onOpenChange={setPendingModalOpen}>
+        <DialogContent className="sm:max-w-lg max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="font-serif">Pendentes de hoje</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3">
+            {pendingToday.length === 0 ? (
+              <p className="py-6 text-center text-muted-foreground">Nenhuma reserva pendente para hoje.</p>
+            ) : (
+              pendingToday.map((r) => (
+                <div key={r.id} className="flex items-center justify-between gap-3 rounded-lg border p-3">
+                  <div className="min-w-0">
+                    <p className="font-semibold truncate">{r.guest_name}</p>
+                    <p className="text-sm text-muted-foreground">
+                      {r.time_slot} · {r.people_count} pessoa{r.people_count > 1 ? "s" : ""}
+                    </p>
+                  </div>
+                  <div className="flex gap-2 shrink-0">
+                    <Button
+                      size="sm"
+                      onClick={() => {
+                        updateStatus(r.id, "confirmed");
+                        if (pendingToday.length <= 1) setPendingModalOpen(false);
+                      }}
+                      className="gap-1"
+                    >
+                      <Check className="h-3 w-3" /> Confirmar
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="destructive"
+                      onClick={() => {
+                        handleAdminCancel(r);
+                        if (pendingToday.length <= 1) setPendingModalOpen(false);
+                      }}
+                      className="gap-1"
+                    >
+                      <X className="h-3 w-3" /> Recusar
+                    </Button>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
 
       {/* Edit reservation dialog */}
       {editingReservation && restaurant && (
