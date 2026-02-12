@@ -13,81 +13,212 @@ serve(async (req: Request) => {
     return new Response(null, { headers: corsHeaders });
   }
 
-  const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY");
-  if (!RESEND_API_KEY) {
-    return new Response(JSON.stringify({ error: "RESEND_API_KEY not configured" }), {
-      status: 500,
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
-  }
-
   const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
   const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-
   const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
-  const resend = new Resend(RESEND_API_KEY);
 
   try {
-    // Get tomorrow's date
-    const tomorrow = new Date();
-    tomorrow.setDate(tomorrow.getDate() + 1);
-    const tomorrowStr = tomorrow.toISOString().split("T")[0];
+    const now = new Date();
 
-    // Find confirmed reservations for tomorrow with user_id
-    const { data: reservations, error } = await supabase
-      .from("reservations")
-      .select("*, restaurants(name, location, phone)")
-      .eq("date", tomorrowStr)
-      .in("status", ["confirmed", "pending"])
-      .not("user_id", "is", null);
+    // Find pending reminders whose scheduled_at has passed
+    const { data: pendingReminders, error: fetchErr } = await supabase
+      .from("scheduled_reminders")
+      .select("*, reservations(*, restaurants(name, location, phone))")
+      .eq("status", "pending")
+      .lte("scheduled_at", now.toISOString())
+      .order("scheduled_at");
 
-    if (error) throw error;
+    if (fetchErr) throw fetchErr;
 
-    console.log(`Found ${reservations?.length ?? 0} reservations for ${tomorrowStr}`);
+    console.log(`Found ${pendingReminders?.length ?? 0} pending reminders to process`);
 
     let sent = 0;
-    for (const reservation of reservations ?? []) {
-      // Get email
-      const { data: profile } = await supabase
-        .from("profiles")
-        .select("email")
-        .eq("id", reservation.user_id!)
+    let skipped = 0;
+
+    for (const reminder of pendingReminders ?? []) {
+      const reservation = reminder.reservations;
+      if (!reservation) {
+        await supabase.from("scheduled_reminders").update({ status: "skipped" }).eq("id", reminder.id);
+        skipped++;
+        continue;
+      }
+
+      // Skip if reservation is no longer active
+      if (!["confirmed", "pending"].includes(reservation.status)) {
+        await supabase.from("scheduled_reminders").update({ status: "cancelled" }).eq("id", reminder.id);
+        skipped++;
+        continue;
+      }
+
+      // Get channel config for this reminder type
+      const { data: channelConfig } = await supabase
+        .from("notification_channels")
+        .select("*")
+        .eq("restaurant_id", reminder.restaurant_id)
+        .eq("event_type", reminder.reminder_type)
         .maybeSingle();
 
-      if (!profile?.email) continue;
+      const emailEnabled = channelConfig?.email_enabled ?? false;
+      const whatsappEnabled = channelConfig?.whatsapp_enabled ?? false;
 
+      if (!emailEnabled && !whatsappEnabled) {
+        await supabase.from("scheduled_reminders").update({ status: "skipped" }).eq("id", reminder.id);
+        skipped++;
+        continue;
+      }
+
+      // Resolve recipient email
+      let recipientEmail: string | null = reservation.guest_email || null;
+      if (!recipientEmail && reservation.user_id) {
+        const { data: profile } = await supabase
+          .from("profiles")
+          .select("email")
+          .eq("id", reservation.user_id)
+          .maybeSingle();
+        recipientEmail = profile?.email ?? null;
+      }
+
+      const recipientPhone: string | null = reservation.guest_phone || null;
       const restaurant = reservation.restaurants;
       const restaurantName = restaurant?.name ?? "Restaurante";
+      const dateFormatted = new Date(reservation.date + "T00:00:00").toLocaleDateString("pt-BR", {
+        day: "2-digit", month: "long", year: "numeric",
+      });
 
-      try {
-        await resend.emails.send({
-          from: "GoTabli <onboarding@resend.dev>",
-          to: [profile.email],
-          subject: `🔔 Lembrete: reserva amanhã - ${restaurantName}`,
-          html: `
-            <div style="font-family:sans-serif;max-width:500px;margin:auto;">
-              <h2 style="color:#2563eb;">Lembrete de Reserva</h2>
-              <p>Olá, <strong>${reservation.guest_name}</strong>!</p>
-              <p>Lembramos que você tem uma reserva <strong>amanhã</strong>:</p>
-              <table style="width:100%;border-collapse:collapse;margin:16px 0;">
-                <tr><td style="padding:8px;color:#666;">🏠 Restaurante</td><td style="padding:8px;font-weight:600;">${restaurantName}</td></tr>
-                <tr><td style="padding:8px;color:#666;">🕐 Horário</td><td style="padding:8px;font-weight:600;">${reservation.time_slot}</td></tr>
-                <tr><td style="padding:8px;color:#666;">👥 Pessoas</td><td style="padding:8px;font-weight:600;">${reservation.people_count}</td></tr>
-                ${restaurant?.location ? `<tr><td style="padding:8px;color:#666;">📍 Local</td><td style="padding:8px;">${restaurant.location}</td></tr>` : ""}
-              </table>
-              <p style="color:#666;font-size:14px;">Nos vemos amanhã! 😊</p>
-            </div>
-          `,
-        });
-        sent++;
-      } catch (emailErr) {
-        console.error(`Failed to send reminder to ${profile.email}:`, emailErr);
+      let anySent = false;
+
+      // Send email
+      if (emailEnabled && recipientEmail) {
+        try {
+          const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY");
+          if (!RESEND_API_KEY) throw new Error("RESEND_API_KEY not configured");
+          const resend = new Resend(RESEND_API_KEY);
+
+          await resend.emails.send({
+            from: "GoTabli <noreply@contato.gotabli.com>",
+            to: [recipientEmail],
+            subject: `🔔 Lembrete: reserva - ${restaurantName}`,
+            html: `
+              <div style="font-family:sans-serif;max-width:500px;margin:auto;">
+                <h2 style="color:#2563eb;">Lembrete de Reserva</h2>
+                <p>Olá, <strong>${reservation.guest_name}</strong>!</p>
+                <p>Lembramos que você tem uma reserva próxima:</p>
+                <table style="width:100%;border-collapse:collapse;margin:16px 0;">
+                  <tr><td style="padding:8px;color:#666;">🏠 Restaurante</td><td style="padding:8px;font-weight:600;">${restaurantName}</td></tr>
+                  <tr><td style="padding:8px;color:#666;">📅 Data</td><td style="padding:8px;font-weight:600;">${dateFormatted}</td></tr>
+                  <tr><td style="padding:8px;color:#666;">🕐 Horário</td><td style="padding:8px;font-weight:600;">${reservation.time_slot}</td></tr>
+                  <tr><td style="padding:8px;color:#666;">👥 Pessoas</td><td style="padding:8px;font-weight:600;">${reservation.people_count}</td></tr>
+                  ${restaurant?.location ? `<tr><td style="padding:8px;color:#666;">📍 Local</td><td style="padding:8px;">${restaurant.location}</td></tr>` : ""}
+                </table>
+                <p style="color:#666;font-size:14px;">Nos vemos em breve! 😊</p>
+              </div>
+            `,
+          });
+
+          await supabase.from("communication_logs").insert({
+            reservation_id: reservation.id,
+            restaurant_id: reminder.restaurant_id,
+            event_type: reminder.reminder_type,
+            channel: "email",
+            recipient: recipientEmail,
+            status: "sent",
+          });
+          anySent = true;
+        } catch (emailErr) {
+          console.error(`Email reminder failed for ${reservation.id}:`, emailErr);
+          await supabase.from("communication_logs").insert({
+            reservation_id: reservation.id,
+            restaurant_id: reminder.restaurant_id,
+            event_type: reminder.reminder_type,
+            channel: "email",
+            recipient: recipientEmail,
+            status: "failed",
+            error_message: emailErr instanceof Error ? emailErr.message : "Unknown error",
+          });
+        }
       }
+
+      // Send WhatsApp
+      if (whatsappEnabled && recipientPhone) {
+        try {
+          const TWILIO_ACCOUNT_SID = Deno.env.get("TWILIO_ACCOUNT_SID");
+          const TWILIO_AUTH_TOKEN = Deno.env.get("TWILIO_AUTH_TOKEN");
+          const TWILIO_WHATSAPP_NUMBER = Deno.env.get("TWILIO_WHATSAPP_NUMBER");
+          if (!TWILIO_ACCOUNT_SID || !TWILIO_AUTH_TOKEN || !TWILIO_WHATSAPP_NUMBER) {
+            throw new Error("Twilio credentials not configured");
+          }
+
+          const toNumber = recipientPhone.startsWith("+") ? recipientPhone : `+55${recipientPhone.replace(/\D/g, "")}`;
+          const fromNumber = TWILIO_WHATSAPP_NUMBER.startsWith("whatsapp:") ? TWILIO_WHATSAPP_NUMBER : `whatsapp:${TWILIO_WHATSAPP_NUMBER}`;
+
+          const contentVariables = JSON.stringify({
+            "1": reservation.guest_name,
+            "2": restaurantName,
+            "3": dateFormatted,
+            "4": reservation.time_slot,
+            "5": String(reservation.people_count),
+          });
+
+          const body = new URLSearchParams({
+            From: fromNumber,
+            To: `whatsapp:${toNumber}`,
+            ContentSid: "HX6d21966e3ddbe0500af2403299de4758",
+            ContentVariables: contentVariables,
+          });
+
+          const twilioUrl = `https://api.twilio.com/2010-04-01/Accounts/${TWILIO_ACCOUNT_SID}/Messages.json`;
+          const auth = btoa(`${TWILIO_ACCOUNT_SID}:${TWILIO_AUTH_TOKEN}`);
+
+          const twilioRes = await fetch(twilioUrl, {
+            method: "POST",
+            headers: {
+              Authorization: `Basic ${auth}`,
+              "Content-Type": "application/x-www-form-urlencoded",
+            },
+            body: body.toString(),
+          });
+
+          if (!twilioRes.ok) {
+            const errBody = await twilioRes.text();
+            throw new Error(`Twilio error [${twilioRes.status}]: ${errBody}`);
+          }
+
+          await supabase.from("communication_logs").insert({
+            reservation_id: reservation.id,
+            restaurant_id: reminder.restaurant_id,
+            event_type: reminder.reminder_type,
+            channel: "whatsapp",
+            recipient: toNumber,
+            status: "sent",
+          });
+          anySent = true;
+        } catch (waErr) {
+          console.error(`WhatsApp reminder failed for ${reservation.id}:`, waErr);
+          await supabase.from("communication_logs").insert({
+            reservation_id: reservation.id,
+            restaurant_id: reminder.restaurant_id,
+            event_type: reminder.reminder_type,
+            channel: "whatsapp",
+            recipient: recipientPhone,
+            status: "failed",
+            error_message: waErr instanceof Error ? waErr.message : "Unknown error",
+          });
+        }
+      }
+
+      // Mark reminder as sent
+      await supabase.from("scheduled_reminders").update({
+        status: anySent ? "sent" : "skipped",
+        sent_at: anySent ? new Date().toISOString() : null,
+      }).eq("id", reminder.id);
+
+      if (anySent) sent++;
+      else skipped++;
     }
 
-    console.log(`Sent ${sent} reminder emails for ${tomorrowStr}`);
+    console.log(`Processed: ${sent} sent, ${skipped} skipped`);
 
-    return new Response(JSON.stringify({ success: true, sent, total: reservations?.length ?? 0 }), {
+    return new Response(JSON.stringify({ success: true, sent, skipped, total: pendingReminders?.length ?? 0 }), {
       status: 200,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });

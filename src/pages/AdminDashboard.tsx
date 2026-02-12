@@ -12,7 +12,7 @@ import { format } from "date-fns";
 import ManualReservationForm from "@/components/ManualReservationForm";
 import ArrivalList from "@/components/ArrivalList";
 import type { Tables } from "@/integrations/supabase/types";
-import { sendReservationEmail } from "@/lib/email";
+import { sendReservationEmail, notifyAdminCancellation } from "@/lib/email";
 import CommunicationLogs from "@/components/CommunicationLogs";
 
 type ReservationRow = Tables<"reservations">;
@@ -92,7 +92,7 @@ const AdminDashboard = () => {
     } else {
       // Send email based on status change
       if (status === "confirmed") sendReservationEmail("confirmation", id);
-      if (status === "cancelled") sendReservationEmail("cancellation", id);
+      if (status === "cancelled") { sendReservationEmail("cancellation", id); notifyAdminCancellation(id); }
       toast.success("Reserva atualizada");
       setReservations((prev) =>
         prev.map((r) => (r.id === id ? { ...r, ...updateData } as ReservationRow : r))

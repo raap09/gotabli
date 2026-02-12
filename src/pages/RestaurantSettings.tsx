@@ -609,56 +609,86 @@ const RestaurantSettings = () => {
             </CardHeader>
             <CardContent className="space-y-6">
               {/* Admin notification section */}
-              <div className="rounded-lg border border-primary/20 bg-primary/5 p-4 space-y-3">
-                <div className="flex items-center gap-2 font-medium">
-                  <span className="text-primary">📬</span> Notificação para o admin (nova reserva)
-                </div>
-                <p className="text-xs text-muted-foreground">Receba um e-mail sempre que uma nova reserva for criada no seu restaurante.</p>
-                <div className="flex items-center justify-between rounded-md border bg-background p-3">
-                  <div className="flex items-center gap-2">
-                    <Mail className="h-4 w-4 text-muted-foreground" />
-                    <span className="text-sm">Email para o admin</span>
+              <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Notificações para o admin</p>
+
+              {(["new_reservation_admin", "cancellation_admin"] as const).map((eventType) => {
+                const config = channels.find((c) => c.event_type === eventType);
+                const adminLabels: Record<string, { title: string; icon: React.ReactNode; desc: string }> = {
+                  new_reservation_admin: { title: "Nova reserva", icon: <span className="text-primary">📅</span>, desc: "Receba uma notificação quando uma nova reserva for criada." },
+                  cancellation_admin: { title: "Reserva cancelada", icon: <span className="text-red-600">❌</span>, desc: "Receba uma notificação quando uma reserva for cancelada." },
+                };
+                const { title, icon, desc } = adminLabels[eventType];
+
+                const toggleChannel = (channel: "email_enabled" | "whatsapp_enabled", v: boolean) => {
+                  const existing = channels.find((c) => c.event_type === eventType);
+                  if (existing) {
+                    setChannels((prev) => prev.map((c) => c.event_type === eventType ? { ...c, [channel]: v } : c));
+                  } else {
+                    setChannels((prev) => [...prev, {
+                      id: `__${eventType}__`,
+                      restaurant_id: restaurant!.id,
+                      event_type: eventType,
+                      email_enabled: channel === "email_enabled" ? v : false,
+                      whatsapp_enabled: channel === "whatsapp_enabled" ? v : false,
+                      reminder_hours: 24,
+                    }]);
+                  }
+                };
+
+                return (
+                  <div key={eventType} className="rounded-lg border border-primary/20 bg-primary/5 p-4 space-y-3">
+                    <div className="flex items-center gap-2 font-medium">{icon} {title}</div>
+                    <p className="text-xs text-muted-foreground">{desc}</p>
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <div className="flex items-center justify-between rounded-md border bg-background p-3">
+                        <div className="flex items-center gap-2"><Mail className="h-4 w-4 text-muted-foreground" /><span className="text-sm">Email</span></div>
+                        <Switch checked={config?.email_enabled ?? false} onCheckedChange={(v) => toggleChannel("email_enabled", v)} />
+                      </div>
+                      <div className="flex items-center justify-between rounded-md border bg-background p-3">
+                        <div className="flex items-center gap-2"><MessageSquare className="h-4 w-4 text-muted-foreground" /><span className="text-sm">WhatsApp</span></div>
+                        <Switch checked={config?.whatsapp_enabled ?? false} onCheckedChange={(v) => toggleChannel("whatsapp_enabled", v)} />
+                      </div>
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      {!config?.email_enabled && !config?.whatsapp_enabled
+                        ? "⚠️ Nenhum canal ativo."
+                        : config?.email_enabled && config?.whatsapp_enabled
+                          ? "Notificação por Email e WhatsApp."
+                          : config?.email_enabled ? "Notificação apenas por Email." : "Notificação apenas por WhatsApp."}
+                    </p>
                   </div>
-                  <Switch
-                    checked={channels.find((c) => c.event_type === "new_reservation_admin")?.email_enabled ?? false}
-                    onCheckedChange={(v) => {
-                      const existing = channels.find((c) => c.event_type === "new_reservation_admin");
-                      if (existing) {
-                        setChannels((prev) =>
-                          prev.map((c) =>
-                            c.event_type === "new_reservation_admin" ? { ...c, email_enabled: v } : c
-                          )
-                        );
-                      } else {
-                        // Create a local placeholder - will be upserted on save
-                        setChannels((prev) => [
-                          ...prev,
-                          {
-                            id: "__new_reservation_admin__",
-                            restaurant_id: restaurant!.id,
-                            event_type: "new_reservation_admin",
-                            email_enabled: v,
-                            whatsapp_enabled: false,
-                            reminder_hours: 24,
-                          },
-                        ]);
-                      }
-                    }}
-                  />
-                </div>
-              </div>
+                );
+              })}
 
               <hr className="border-border" />
               <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Notificações para o cliente</p>
 
-              {(["confirmation", "cancellation", "reminder"] as const).map((eventType) => {
+              {(["confirmation", "cancellation", "reminder_1", "reminder_2"] as const).map((eventType) => {
                 const config = channels.find((c) => c.event_type === eventType);
                 const labels: Record<string, { title: string; icon: React.ReactNode }> = {
                   confirmation: { title: "Confirmação de reserva", icon: <span className="text-green-600">✅</span> },
                   cancellation: { title: "Cancelamento de reserva", icon: <span className="text-red-600">❌</span> },
-                  reminder: { title: "Lembrete pré-reserva", icon: <span className="text-blue-600">🔔</span> },
+                  reminder_1: { title: "Lembrete 1", icon: <span className="text-blue-600">🔔</span> },
+                  reminder_2: { title: "Lembrete 2", icon: <span className="text-amber-600">🔔</span> },
                 };
                 const { title, icon } = labels[eventType];
+                const isReminder = eventType === "reminder_1" || eventType === "reminder_2";
+
+                const toggleChannel = (channel: "email_enabled" | "whatsapp_enabled", v: boolean) => {
+                  const existing = channels.find((c) => c.event_type === eventType);
+                  if (existing) {
+                    setChannels((prev) => prev.map((c) => c.event_type === eventType ? { ...c, [channel]: v } : c));
+                  } else {
+                    setChannels((prev) => [...prev, {
+                      id: `__${eventType}__`,
+                      restaurant_id: restaurant!.id,
+                      event_type: eventType,
+                      email_enabled: channel === "email_enabled" ? v : (eventType === "confirmation" || eventType === "cancellation"),
+                      whatsapp_enabled: channel === "whatsapp_enabled" ? v : false,
+                      reminder_hours: eventType === "reminder_1" ? 24 : 3,
+                    }]);
+                  }
+                };
 
                 return (
                   <div key={eventType} className="rounded-lg border p-4 space-y-3">
@@ -667,66 +697,54 @@ const RestaurantSettings = () => {
                     </div>
                     <div className="grid gap-4 sm:grid-cols-2">
                       <div className="flex items-center justify-between rounded-md border p-3">
-                        <div className="flex items-center gap-2">
-                          <Mail className="h-4 w-4 text-muted-foreground" />
-                          <span className="text-sm">Email</span>
-                        </div>
+                        <div className="flex items-center gap-2"><Mail className="h-4 w-4 text-muted-foreground" /><span className="text-sm">Email</span></div>
                         <Switch
-                          checked={config?.email_enabled ?? true}
-                          onCheckedChange={(v) => {
-                            setChannels((prev) =>
-                              prev.map((c) =>
-                                c.event_type === eventType ? { ...c, email_enabled: v } : c
-                              )
-                            );
-                          }}
+                          checked={config?.email_enabled ?? (eventType === "confirmation" || eventType === "cancellation")}
+                          onCheckedChange={(v) => toggleChannel("email_enabled", v)}
                         />
                       </div>
                       <div className="flex items-center justify-between rounded-md border p-3">
-                        <div className="flex items-center gap-2">
-                          <MessageSquare className="h-4 w-4 text-muted-foreground" />
-                          <span className="text-sm">WhatsApp</span>
-                        </div>
+                        <div className="flex items-center gap-2"><MessageSquare className="h-4 w-4 text-muted-foreground" /><span className="text-sm">WhatsApp</span></div>
                         <Switch
                           checked={config?.whatsapp_enabled ?? false}
-                          onCheckedChange={(v) => {
-                            setChannels((prev) =>
-                              prev.map((c) =>
-                                c.event_type === eventType ? { ...c, whatsapp_enabled: v } : c
-                              )
-                            );
-                          }}
+                          onCheckedChange={(v) => toggleChannel("whatsapp_enabled", v)}
                         />
                       </div>
                     </div>
-                    {eventType === "reminder" && config && (
+                    {isReminder && (
                       <div className="flex items-center gap-3">
-                        <Label className="text-sm whitespace-nowrap">Antecedência do lembrete</Label>
+                        <Label className="text-sm whitespace-nowrap">Antecedência</Label>
                         <Input
                           type="number"
                           className="w-20"
-                          value={config.reminder_hours}
+                          value={config?.reminder_hours ?? (eventType === "reminder_1" ? 24 : 3)}
                           onChange={(e) => {
-                            const val = Math.max(1, parseInt(e.target.value) || 24);
-                            setChannels((prev) =>
-                              prev.map((c) =>
-                                c.event_type === eventType ? { ...c, reminder_hours: val } : c
-                              )
-                            );
+                            const val = Math.max(1, parseInt(e.target.value) || (eventType === "reminder_1" ? 24 : 3));
+                            const existing = channels.find((c) => c.event_type === eventType);
+                            if (existing) {
+                              setChannels((prev) => prev.map((c) => c.event_type === eventType ? { ...c, reminder_hours: val } : c));
+                            } else {
+                              setChannels((prev) => [...prev, {
+                                id: `__${eventType}__`,
+                                restaurant_id: restaurant!.id,
+                                event_type: eventType,
+                                email_enabled: false,
+                                whatsapp_enabled: false,
+                                reminder_hours: val,
+                              }]);
+                            }
                           }}
                           min={1}
                         />
-                        <span className="text-sm text-muted-foreground">horas</span>
+                        <span className="text-sm text-muted-foreground">horas antes</span>
                       </div>
                     )}
                     <p className="text-xs text-muted-foreground">
                       {!config?.email_enabled && !config?.whatsapp_enabled
-                        ? "⚠️ Nenhum canal ativo. Nenhuma notificação será enviada para este evento."
+                        ? isReminder ? "Lembrete desativado." : "⚠️ Nenhum canal ativo."
                         : config?.email_enabled && config?.whatsapp_enabled
-                          ? "Notificação será enviada por Email e WhatsApp."
-                          : config?.email_enabled
-                            ? "Notificação será enviada apenas por Email."
-                            : "Notificação será enviada apenas por WhatsApp."}
+                          ? "Notificação por Email e WhatsApp."
+                          : config?.email_enabled ? "Notificação apenas por Email." : "Notificação apenas por WhatsApp."}
                     </p>
                   </div>
                 );
