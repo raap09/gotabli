@@ -9,7 +9,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import {
   ChevronLeft, ChevronRight, CalendarDays, Clock, Users, Pencil, Check, X,
-  UserCheck, XCircle, Search, AlertTriangle, Tag, MapPin,
+  UserCheck, XCircle, Search, AlertTriangle, Tag, MapPin, Copy, Link2,
 } from "lucide-react";
 import { toast } from "sonner";
 import type { Tables } from "@/integrations/supabase/types";
@@ -20,9 +20,9 @@ type EnvironmentRow = Tables<"environments">;
 type ViewMode = "weekly" | "monthly";
 
 const statusConfig: Record<string, { label: string; color: string; dot: string }> = {
-  pending: { label: "A confirmar", color: "bg-yellow-500/10 text-yellow-700 border-yellow-500/30", dot: "bg-yellow-500" },
-  confirmed: { label: "Confirmada", color: "bg-green-500/10 text-green-700 border-green-500/30", dot: "bg-green-500" },
-  checked_in: { label: "Check-in", color: "bg-blue-500/10 text-blue-700 border-blue-500/30", dot: "bg-blue-500" },
+  pending: { label: "A confirmar", color: "bg-amber-100 text-amber-800 border-amber-400/50 dark:bg-amber-900/30 dark:text-amber-300", dot: "bg-amber-500" },
+  confirmed: { label: "Confirmada", color: "bg-emerald-100 text-emerald-800 border-emerald-400/50 dark:bg-emerald-900/30 dark:text-emerald-300", dot: "bg-emerald-500" },
+  checked_in: { label: "Check-in", color: "bg-blue-100 text-blue-900 border-blue-400/50 dark:bg-blue-900/30 dark:text-blue-300", dot: "bg-blue-600" },
 };
 
 interface ReservationAgendaProps {
@@ -34,10 +34,13 @@ interface ReservationAgendaProps {
   onNoShow: (id: string) => void;
   onEdit: (reservation: ReservationRow) => void;
   onUpdate: () => void;
+  publicUrl?: string | null;
+  onCopyLink?: () => void;
 }
 
 const ReservationAgenda = ({
   reservations, restaurantId, onConfirm, onCancel, onCheckIn, onNoShow, onEdit, onUpdate,
+  publicUrl, onCopyLink,
 }: ReservationAgendaProps) => {
   const [viewMode, setViewMode] = useState<ViewMode>("weekly");
   const [anchor, setAnchor] = useState(new Date());
@@ -46,7 +49,6 @@ const ReservationAgenda = ({
   const [customers, setCustomers] = useState<CustomerRow[]>([]);
   const [environments, setEnvironments] = useState<EnvironmentRow[]>([]);
 
-  // Fetch customer & environment data for enrichment
   useEffect(() => {
     if (!restaurantId) return;
     Promise.all([
@@ -67,7 +69,6 @@ const ReservationAgenda = ({
     return customers.find((c) => c.phone?.replace(/\D/g, "") === normalized);
   };
 
-  // Filter out cancelled and no_show
   const visibleReservations = useMemo(
     () => reservations.filter((r) => r.status !== "cancelled" && r.status !== "no_show"),
     [reservations]
@@ -113,13 +114,8 @@ const ReservationAgenda = ({
 
   const cfg = (status: string) => statusConfig[status] || statusConfig.pending;
 
-  // Today's date key
   const todayKey = format(new Date(), "yyyy-MM-dd");
-
-  // Check if a given day is "today" AND we're in weekly view — show enriched arrival cards
   const isTodayInView = days.some((d) => isToday(d));
-
-  // Today's reservations for the arrival-style view
   const todayReservations = reservationsByDate.get(todayKey) || [];
   const todayWaiting = todayReservations.filter((r) => r.status === "confirmed");
   const todayCheckedIn = todayReservations.filter((r) => r.status === "checked_in");
@@ -129,7 +125,15 @@ const ReservationAgenda = ({
     r.guest_name.toLowerCase().includes(search.toLowerCase()) ||
     r.guest_phone?.includes(search);
 
-  // ─── Arrival-style enriched card for today ───
+  // ─── Day stats helper ───
+  const getDayStats = (dateKey: string) => {
+    const dayRes = reservationsByDate.get(dateKey) || [];
+    const people = dayRes.reduce((sum, r) => sum + r.people_count, 0);
+    const pending = dayRes.filter((r) => r.status === "pending").length;
+    return { people, pending, count: dayRes.length };
+  };
+
+  // ─── Arrival card ───
   const renderArrivalCard = (r: ReservationRow) => {
     const customer = getCustomerByPhone(r.guest_phone);
     const visitCount = customer?.total_reservations ?? 0;
@@ -142,11 +146,10 @@ const ReservationAgenda = ({
     return (
       <Card
         key={r.id}
-        className={`transition-all ${isCheckedIn ? "border-green-500/30 bg-green-50/30 dark:bg-green-950/10" : ""}`}
+        className={`transition-all ${isCheckedIn ? "border-emerald-500/30 bg-emerald-50/30 dark:bg-emerald-950/10" : ""}`}
       >
         <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0 flex-1 space-y-1.5">
-            {/* Name + badges */}
             <div className="flex items-center gap-2 flex-wrap">
               <span className="font-semibold truncate">{r.guest_name}</span>
               <Badge className={`text-[10px] px-1.5 py-0 ${c.color}`}>{c.label}</Badge>
@@ -162,8 +165,6 @@ const ReservationAgenda = ({
                 </span>
               )}
             </div>
-
-            {/* Time, people, phone, environment */}
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
               <span className="flex items-center gap-1"><Clock className="h-3.5 w-3.5" />{r.time_slot}</span>
               <span className="flex items-center gap-1"><Users className="h-3.5 w-3.5" />{r.people_count}p</span>
@@ -174,8 +175,6 @@ const ReservationAgenda = ({
                 </span>
               )}
             </div>
-
-            {/* Tags */}
             {tags.length > 0 && (
               <div className="flex flex-wrap gap-1">
                 {tags.slice(0, 3).map((tag) => (
@@ -186,8 +185,6 @@ const ReservationAgenda = ({
                 {tags.length > 3 && <span className="text-[10px] text-muted-foreground">+{tags.length - 3}</span>}
               </div>
             )}
-
-            {/* Notes */}
             {(r.notes || customer?.notes) && (
               <div className="text-xs text-muted-foreground/80 space-y-0.5">
                 {r.notes && <p>💬 {r.notes}</p>}
@@ -195,8 +192,6 @@ const ReservationAgenda = ({
               </div>
             )}
           </div>
-
-          {/* Actions */}
           <div className="flex shrink-0 items-center gap-2">
             {r.status === "pending" && (
               <>
@@ -219,7 +214,7 @@ const ReservationAgenda = ({
               </>
             )}
             {isCheckedIn && r.checked_in_at && (
-              <span className="flex items-center gap-1 text-xs text-green-600">
+              <span className="flex items-center gap-1 text-xs text-emerald-600">
                 <UserCheck className="h-3.5 w-3.5" />
                 {format(new Date(r.checked_in_at), "HH:mm")}
               </span>
@@ -233,7 +228,7 @@ const ReservationAgenda = ({
     );
   };
 
-  // ─── Chip for calendar cells (non-today or monthly) ───
+  // ─── Calendar chip ───
   const renderReservationChip = (r: ReservationRow, compact = false) => {
     const c = cfg(r.status);
     return (
@@ -261,55 +256,76 @@ const ReservationAgenda = ({
   // ─── Weekly view ───
   const renderWeekly = () => (
     <div className="space-y-0">
-      {/* Calendar row for non-today days */}
-      <div className="grid gap-3 md:grid-cols-7">
+      <div className="grid gap-2 sm:gap-3 grid-cols-2 sm:grid-cols-4 md:grid-cols-7">
         {days.map((day) => {
           const key = format(day, "yyyy-MM-dd");
           const dayReservations = reservationsByDate.get(key) || [];
           const today = isToday(day);
+          const stats = getDayStats(key);
 
-          // Today gets special treatment below
-          if (today) {
-            return (
-              <div
-                key={key}
-                className="min-h-[120px] rounded-lg border border-primary/40 bg-primary/5 p-2"
-              >
-                <div className="mb-2 text-center text-xs font-medium text-primary">
-                  <div className="uppercase">{format(day, "EEE", { locale: ptBR })}</div>
-                  <div className="mx-auto mt-0.5 flex h-7 w-7 items-center justify-center rounded-full bg-primary text-primary-foreground font-bold text-sm">
-                    {format(day, "d")}
-                  </div>
+          return (
+            <div
+              key={key}
+              className={`min-h-[130px] rounded-lg border p-2 transition-colors ${
+                today
+                  ? "border-primary/50 bg-primary/5 ring-1 ring-primary/20"
+                  : "bg-card"
+              }`}
+            >
+              {/* Day header */}
+              <div className="mb-2 text-center">
+                <div className={`text-[10px] uppercase font-medium ${today ? "text-primary" : "text-muted-foreground"}`}>
+                  {format(day, "EEE", { locale: ptBR })}
                 </div>
-                <div className="space-y-1">
+                <div className="flex items-center justify-center gap-1 mt-0.5">
+                  <span className={`flex h-7 w-7 items-center justify-center rounded-full text-sm font-bold ${
+                    today ? "bg-primary text-primary-foreground" : ""
+                  }`}>
+                    {format(day, "d")}
+                  </span>
+                  {today && (
+                    <Badge variant="default" className="text-[9px] px-1.5 py-0 h-4 leading-none">
+                      Hoje
+                    </Badge>
+                  )}
+                </div>
+
+                {/* Day stats */}
+                {stats.count > 0 && (
+                  <div className="flex items-center justify-center gap-2 mt-1.5 text-[10px]">
+                    <span className="flex items-center gap-0.5 text-emerald-600 font-medium">
+                      <Users className="h-2.5 w-2.5" />{stats.people}
+                    </span>
+                    {stats.pending > 0 && (
+                      <span className="flex items-center gap-0.5 text-amber-600 font-medium">
+                        <Clock className="h-2.5 w-2.5" />{stats.pending}
+                      </span>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              {/* Reservations */}
+              <div className="space-y-1">
+                {today ? (
                   <p className="text-center text-[10px] text-primary font-medium">
                     {dayReservations.length} reserva{dayReservations.length !== 1 ? "s" : ""} ↓
                   </p>
-                </div>
+                ) : (
+                  <>
+                    {dayReservations.map((r) => renderReservationChip(r))}
+                    {dayReservations.length === 0 && (
+                      <p className="mt-2 text-center text-[10px] text-muted-foreground/40">—</p>
+                    )}
+                  </>
+                )}
               </div>
-            );
-          }
-
-          return (
-            <div key={key} className="min-h-[120px] rounded-lg border p-2 bg-card">
-              <div className="mb-2 text-center text-xs font-medium text-muted-foreground">
-                <div className="uppercase">{format(day, "EEE", { locale: ptBR })}</div>
-                <div className="mx-auto mt-0.5 flex h-7 w-7 items-center justify-center rounded-full text-sm">
-                  {format(day, "d")}
-                </div>
-              </div>
-              <div className="space-y-1">
-                {dayReservations.map((r) => renderReservationChip(r))}
-              </div>
-              {dayReservations.length === 0 && (
-                <p className="mt-2 text-center text-[10px] text-muted-foreground/50">—</p>
-              )}
             </div>
           );
         })}
       </div>
 
-      {/* Today's arrival list (expanded below calendar) */}
+      {/* Today's arrival list */}
       {isTodayInView && (
         <div className="mt-6 space-y-4">
           <div className="flex items-center justify-between">
@@ -318,7 +334,7 @@ const ReservationAgenda = ({
             </h3>
             <div className="flex items-center gap-2">
               {todayPending.length > 0 && (
-                <Badge variant="outline" className="border-yellow-500/30 text-yellow-700 gap-1">
+                <Badge variant="outline" className="border-amber-400/50 text-amber-700 gap-1">
                   <Clock className="h-3 w-3" />{todayPending.length} pendente{todayPending.length > 1 ? "s" : ""}
                 </Badge>
               )}
@@ -329,7 +345,6 @@ const ReservationAgenda = ({
             </div>
           </div>
 
-          {/* Search */}
           {todayReservations.length > 3 && (
             <div className="relative max-w-sm">
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -343,8 +358,13 @@ const ReservationAgenda = ({
           )}
 
           {todayReservations.length === 0 ? (
-            <div className="py-8 text-center text-muted-foreground">
-              Nenhuma reserva para hoje.
+            <div className="py-10 text-center space-y-3">
+              <p className="text-muted-foreground">Nenhuma reserva para hoje.</p>
+              {publicUrl && onCopyLink && (
+                <Button variant="outline" onClick={onCopyLink} className="gap-1.5">
+                  <Copy className="h-3.5 w-3.5" /> Divulgar link de reservas
+                </Button>
+              )}
             </div>
           ) : (
             <div className="space-y-2">
@@ -381,17 +401,27 @@ const ReservationAgenda = ({
               const dayReservations = reservationsByDate.get(key) || [];
               const today = isToday(day);
               const inMonth = isSameMonth(day, anchor);
+              const stats = getDayStats(key);
               return (
                 <div
                   key={key}
                   className={`min-h-[90px] border-r p-1.5 last:border-r-0 ${
-                    today ? "bg-primary/5" : !inMonth ? "bg-muted/20" : "bg-card"
+                    today ? "bg-primary/5 ring-1 ring-inset ring-primary/20" : !inMonth ? "bg-muted/20" : "bg-card"
                   }`}
                 >
-                  <div className={`mb-1 text-right text-xs ${
-                    today ? "font-bold text-primary" : !inMonth ? "text-muted-foreground/40" : "text-muted-foreground"
-                  }`}>
-                    {format(day, "d")}
+                  <div className="flex items-center justify-between mb-1">
+                    <div className={`text-xs ${
+                      today ? "font-bold text-primary" : !inMonth ? "text-muted-foreground/40" : "text-muted-foreground"
+                    }`}>
+                      {format(day, "d")}
+                      {today && <span className="ml-1 text-[9px] font-medium">Hoje</span>}
+                    </div>
+                    {stats.count > 0 && (
+                      <div className="flex items-center gap-1 text-[9px]">
+                        <span className="text-emerald-600">{stats.people}p</span>
+                        {stats.pending > 0 && <span className="text-amber-600">{stats.pending}⏳</span>}
+                      </div>
+                    )}
                   </div>
                   <div className="space-y-0.5">
                     {dayReservations.slice(0, 3).map((r) => renderReservationChip(r, true))}
@@ -413,14 +443,14 @@ const ReservationAgenda = ({
     <div className="flex flex-wrap gap-3 text-xs text-muted-foreground">
       {Object.entries(statusConfig).map(([key, val]) => (
         <div key={key} className="flex items-center gap-1.5">
-          <span className={`h-2 w-2 rounded-full ${val.dot}`} />
+          <span className={`h-2.5 w-2.5 rounded-full ${val.dot}`} />
           <span>{val.label}</span>
         </div>
       ))}
     </div>
   );
 
-  // ─── Detail dialog (for non-today clicks) ───
+  // ─── Detail dialog ───
   const renderDetailDialog = () => {
     if (!selectedReservation) return null;
     const r = selectedReservation;
@@ -476,7 +506,6 @@ const ReservationAgenda = ({
                 ))}
               </div>
             )}
-
             <div className="flex flex-wrap gap-2 border-t pt-4">
               {r.status !== "cancelled" && r.status !== "no_show" && (
                 <Button size="sm" variant="outline" onClick={() => { setSelectedReservation(null); onEdit(r); }} className="gap-1">
@@ -561,8 +590,13 @@ const ReservationAgenda = ({
 
       {/* Empty state */}
       {visibleReservations.length === 0 && (
-        <div className="py-12 text-center text-muted-foreground">
-          Nenhuma reserva ativa neste período.
+        <div className="py-12 text-center space-y-3">
+          <p className="text-muted-foreground">Nenhuma reserva ativa neste período.</p>
+          {publicUrl && onCopyLink && (
+            <Button variant="outline" onClick={onCopyLink} className="gap-1.5">
+              <Copy className="h-3.5 w-3.5" /> Divulgar link de reservas
+            </Button>
+          )}
         </div>
       )}
 
