@@ -173,7 +173,13 @@ const RestaurantDetail = () => {
       ...(autoConfirm ? { status: "confirmed" as const } : {}),
     };
 
-    if (user) {
+    // Re-check session before inserting (session may have expired while filling form)
+    const { data: { session: currentSession } } = await supabase.auth.getSession();
+    const isAuthenticated = !!currentSession?.user;
+
+    if (isAuthenticated) {
+      // Ensure user_id is set correctly with fresh session
+      reservationData.user_id = currentSession.user.id;
       const { data: inserted, error: insertError } = await supabase.from("reservations")
         .insert(reservationData).select("id").single();
       setSubmitting(false);
@@ -183,13 +189,12 @@ const RestaurantDetail = () => {
         notifyAdminNewReservation(inserted.id);
       }
     } else {
-      const { data: inserted, error: insertError } = await supabase.from("reservations")
-        .insert(reservationData).select("id").single();
+      // Guest path: don't use .select() since anon has no SELECT policy
+      reservationData.user_id = null;
+      const { error: insertError } = await supabase.from("reservations")
+        .insert(reservationData);
       setSubmitting(false);
       if (insertError) { toast.error("Erro ao criar reserva: " + insertError.message); return; }
-      if (inserted) {
-        notifyAdminNewReservation(inserted.id);
-      }
     }
 
     setConfirmed(true);
