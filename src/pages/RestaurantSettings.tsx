@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { trackEvent } from "@/lib/analytics";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -80,6 +81,7 @@ const RestaurantSettings = () => {
 
   useEffect(() => {
     if (!user) return;
+    trackEvent({ eventType: "settings_accessed", category: "navigation" });
     const fetchData = async () => {
       let r: Tables<"restaurants"> | null = null;
       if (userRole === "superadmin") {

@@ -5,11 +5,12 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
-import { Store, Users, Check, X, Ban, ShieldCheck, CalendarDays, TrendingUp, Star } from "lucide-react";
+import { Store, Users, Check, X, Ban, ShieldCheck, CalendarDays, TrendingUp, Star, Activity } from "lucide-react";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from "recharts";
 import type { Tables } from "@/integrations/supabase/types";
 import { useAuth } from "@/contexts/AuthContext";
 import SuperAdminUsersTab from "@/components/SuperAdminUsersTab";
+import ProductAnalyticsTab from "@/components/ProductAnalyticsTab";
 
 type Restaurant = Tables<"restaurants">;
 type ReservationRow = Tables<"reservations">;
@@ -175,6 +176,9 @@ const SuperAdminDashboard = () => {
           <TabsTrigger value="approved">Aprovados ({approvedCount})</TabsTrigger>
           <TabsTrigger value="all">Todos</TabsTrigger>
           <TabsTrigger value="users">Usuários</TabsTrigger>
+          <TabsTrigger value="product-analytics" className="gap-1">
+            <Activity className="h-3.5 w-3.5" /> Uso da Plataforma
+          </TabsTrigger>
         </TabsList>
 
         <TabsContent value="analytics" className="mt-6">
@@ -238,6 +242,10 @@ const SuperAdminDashboard = () => {
 
         <TabsContent value="users" className="mt-6">
           <SuperAdminUsersTab profiles={profiles} currentUserId={user?.id ?? null} />
+        </TabsContent>
+
+        <TabsContent value="product-analytics" className="mt-6">
+          <ProductAnalyticsTab profiles={profiles} restaurants={restaurants} />
         </TabsContent>
 
         {["pending", "approved", "all"].map((tabKey) => (

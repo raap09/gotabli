@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState, ReactNode } from "react";
 import { User, Session } from "@supabase/supabase-js";
+import { setAnalyticsUser, trackEvent } from "@/lib/analytics";
 import { supabase } from "@/integrations/supabase/client";
 
 interface AuthContextType {
@@ -51,6 +52,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         setUser(session?.user ?? null);
 
         if (session?.user) {
+          setAnalyticsUser(session.user.id);
+          if (_event === "SIGNED_IN") {
+            trackEvent({ eventType: "login", category: "auth" });
+          }
           // Use setTimeout to avoid potential deadlock with Supabase client
           setTimeout(async () => {
             if (!isMounted) return;
@@ -58,6 +63,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
             if (isMounted) setUserRole(role);
           }, 0);
         } else {
+          setAnalyticsUser(null);
           setUserRole(null);
         }
       }
@@ -85,6 +91,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         setUser(session?.user ?? null);
 
         if (session?.user) {
+          setAnalyticsUser(session.user.id);
           const role = await fetchUserRole(session.user.id);
           if (isMounted) setUserRole(role);
         }
