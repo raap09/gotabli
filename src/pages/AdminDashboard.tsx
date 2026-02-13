@@ -16,6 +16,7 @@ import EditReservationDialog from "@/components/EditReservationDialog";
 import ReservationAgenda from "@/components/ReservationAgenda";
 import type { Tables } from "@/integrations/supabase/types";
 import { sendReservationEmail, notifyAdminCancellation } from "@/lib/email";
+import { trackEvent } from "@/lib/analytics";
 
 type ReservationRow = Tables<"reservations">;
 
@@ -66,8 +67,18 @@ const AdminDashboard = () => {
     if (error) {
       toast.error("Erro ao atualizar reserva");
     } else {
-      if (status === "confirmed") sendReservationEmail("confirmation", id);
-      if (status === "cancelled") { sendReservationEmail("cancellation", id); notifyAdminCancellation(id); }
+      if (status === "confirmed") {
+        sendReservationEmail("confirmation", id);
+        trackEvent({ eventType: "reservation_confirmed", category: "reservation", restaurantId: restaurant?.id });
+      }
+      if (status === "cancelled") {
+        sendReservationEmail("cancellation", id);
+        notifyAdminCancellation(id);
+        trackEvent({ eventType: "reservation_cancelled", category: "reservation", restaurantId: restaurant?.id });
+      }
+      if (status === "checked_in") {
+        trackEvent({ eventType: "reservation_checkin", category: "reservation", restaurantId: restaurant?.id });
+      }
       toast.success("Reserva atualizada");
       setReservations((prev) =>
         prev.map((r) => (r.id === id ? { ...r, ...updateData } as ReservationRow : r))
@@ -83,6 +94,7 @@ const AdminDashboard = () => {
     if (error) {
       toast.error("Erro ao registrar no-show");
     } else {
+      trackEvent({ eventType: "reservation_noshow", category: "reservation", restaurantId: restaurant?.id });
       toast.success("No-show registrado");
       setReservations((prev) =>
         prev.map((r) => (r.id === id ? { ...r, status: "no_show" as any } : r))
@@ -171,6 +183,7 @@ const AdminDashboard = () => {
   const copyLink = () => {
     if (publicUrl) {
       navigator.clipboard.writeText(publicUrl);
+      trackEvent({ eventType: "link_copied", category: "interaction", restaurantId: restaurant?.id });
       toast.success("Link copiado!");
     }
   };

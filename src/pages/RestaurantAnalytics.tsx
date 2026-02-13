@@ -2,6 +2,7 @@ import { useEffect, useState, useMemo, useCallback } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
+import { trackEvent } from "@/lib/analytics";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -88,6 +89,7 @@ const RestaurantAnalytics = () => {
 
   useEffect(() => {
     if (!user) return;
+    trackEvent({ eventType: "analytics_accessed", category: "navigation" });
     const fetch = async () => {
       let r: Tables<"restaurants"> | null = null;
       if (userRole === "superadmin") {

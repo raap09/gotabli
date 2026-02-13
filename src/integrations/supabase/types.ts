@@ -14,6 +14,39 @@ export type Database = {
   }
   public: {
     Tables: {
+      analytics_events: {
+        Row: {
+          created_at: string
+          event_category: string
+          event_type: string
+          id: string
+          metadata: Json | null
+          page_path: string | null
+          restaurant_id: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          event_category?: string
+          event_type: string
+          id?: string
+          metadata?: Json | null
+          page_path?: string | null
+          restaurant_id?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          event_category?: string
+          event_type?: string
+          id?: string
+          metadata?: Json | null
+          page_path?: string | null
+          restaurant_id?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       blocked_slots: {
         Row: {
           created_at: string
