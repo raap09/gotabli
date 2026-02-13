@@ -11,8 +11,14 @@ const corsHeaders = {
 type AdminEventType = "new_reservation_admin" | "cancellation_admin";
 
 interface RequestBody {
-  reservationId: string;
+  reservationId?: string;
   eventType?: AdminEventType;
+  lookup?: {
+    restaurantId: string;
+    date: string;
+    timeSlot: string;
+    guestEmail: string;
+  };
 }
 
 serve(async (req: Request) => {
@@ -26,17 +32,38 @@ serve(async (req: Request) => {
 
   try {
     const body = (await req.json()) as RequestBody;
-    const reservationId = body.reservationId;
     const eventType: AdminEventType = body.eventType || "new_reservation_admin";
-    if (!reservationId) throw new Error("Missing reservationId");
+    const reservationId = body.reservationId;
+    const lookup = body.lookup;
+    if (!reservationId && !lookup) throw new Error("Missing reservationId or lookup");
 
-    // Fetch reservation with restaurant info
-    const { data: reservation, error: rError } = await supabase
-      .from("reservations")
-      .select("*, restaurants(name, location, phone, owner_user_id)")
-      .eq("id", reservationId)
-      .single();
-    if (rError || !reservation) throw new Error("Reservation not found");
+    let reservation: any;
+    let resolvedId: string;
+
+    if (reservationId) {
+      const { data, error: rError } = await supabase
+        .from("reservations")
+        .select("*, restaurants(name, location, phone, owner_user_id)")
+        .eq("id", reservationId)
+        .single();
+      if (rError || !data) throw new Error("Reservation not found");
+      reservation = data;
+      resolvedId = reservationId;
+    } else {
+      const { data, error: rError } = await supabase
+        .from("reservations")
+        .select("*, restaurants(name, location, phone, owner_user_id)")
+        .eq("restaurant_id", lookup!.restaurantId)
+        .eq("date", lookup!.date)
+        .eq("time_slot", lookup!.timeSlot)
+        .eq("guest_email", lookup!.guestEmail)
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .single();
+      if (rError || !data) throw new Error("Reservation not found via lookup");
+      reservation = data;
+      resolvedId = data.id;
+    }
 
     const restaurant = reservation.restaurants;
     const ownerId = restaurant?.owner_user_id;
@@ -106,7 +133,7 @@ serve(async (req: Request) => {
         results.push({ channel: "email", status: "sent" });
 
         await supabase.from("communication_logs").insert({
-          reservation_id: reservationId,
+          reservation_id: resolvedId,
           restaurant_id: reservation.restaurant_id,
           event_type: eventType,
           channel: "email",
@@ -118,7 +145,7 @@ serve(async (req: Request) => {
         console.error(`Admin email failed:`, msg);
         results.push({ channel: "email", status: "failed", error: msg });
         await supabase.from("communication_logs").insert({
-          reservation_id: reservationId,
+          reservation_id: resolvedId,
           restaurant_id: reservation.restaurant_id,
           event_type: eventType,
           channel: "email",
@@ -183,7 +210,7 @@ serve(async (req: Request) => {
 
         results.push({ channel: "whatsapp", status: "sent" });
         await supabase.from("communication_logs").insert({
-          reservation_id: reservationId,
+          reservation_id: resolvedId,
           restaurant_id: reservation.restaurant_id,
           event_type: eventType,
           channel: "whatsapp",
@@ -195,7 +222,7 @@ serve(async (req: Request) => {
         console.error(`Admin WhatsApp failed:`, msg);
         results.push({ channel: "whatsapp", status: "failed", error: msg });
         await supabase.from("communication_logs").insert({
-          reservation_id: reservationId,
+          reservation_id: resolvedId,
           restaurant_id: reservation.restaurant_id,
           event_type: eventType,
           channel: "whatsapp",

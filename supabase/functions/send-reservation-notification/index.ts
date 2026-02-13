@@ -12,7 +12,13 @@ type EventType = "confirmation" | "cancellation" | "reminder" | "modification";
 
 interface NotificationRequest {
   type: EventType;
-  reservationId: string;
+  reservationId?: string;
+  lookup?: {
+    restaurantId: string;
+    date: string;
+    timeSlot: string;
+    guestEmail: string;
+  };
 }
 
 serve(async (req: Request) => {
@@ -25,16 +31,37 @@ serve(async (req: Request) => {
   const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
 
   try {
-    const { type, reservationId } = (await req.json()) as NotificationRequest;
-    if (!type || !reservationId) throw new Error("Missing type or reservationId");
+    const { type, reservationId, lookup } = (await req.json()) as NotificationRequest;
+    if (!type) throw new Error("Missing type");
+    if (!reservationId && !lookup) throw new Error("Missing reservationId or lookup");
 
-    // Fetch reservation with restaurant info
-    const { data: reservation, error: rError } = await supabase
-      .from("reservations")
-      .select("*, restaurants(name, location, phone, confirmation_message, cancellation_message)")
-      .eq("id", reservationId)
-      .single();
-    if (rError || !reservation) throw new Error("Reservation not found");
+    let reservation: any;
+    let resolvedId: string;
+
+    if (reservationId) {
+      const { data, error: rError } = await supabase
+        .from("reservations")
+        .select("*, restaurants(name, location, phone, confirmation_message, cancellation_message)")
+        .eq("id", reservationId)
+        .single();
+      if (rError || !data) throw new Error("Reservation not found");
+      reservation = data;
+      resolvedId = reservationId;
+    } else {
+      const { data, error: rError } = await supabase
+        .from("reservations")
+        .select("*, restaurants(name, location, phone, confirmation_message, cancellation_message)")
+        .eq("restaurant_id", lookup!.restaurantId)
+        .eq("date", lookup!.date)
+        .eq("time_slot", lookup!.timeSlot)
+        .eq("guest_email", lookup!.guestEmail)
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .single();
+      if (rError || !data) throw new Error("Reservation not found via lookup");
+      reservation = data;
+      resolvedId = data.id;
+    }
 
     // Get channel config for this restaurant + event type
     const { data: channelConfig } = await supabase
@@ -93,15 +120,15 @@ serve(async (req: Request) => {
         });
 
         results.push({ channel: "email", status: "sent" });
-        await logCommunication(supabase, reservationId, reservation.restaurant_id, type, "email", recipientEmail, "sent");
+        await logCommunication(supabase, resolvedId, reservation.restaurant_id, type, "email", recipientEmail, "sent");
       } catch (emailErr: unknown) {
         const msg = emailErr instanceof Error ? emailErr.message : "Unknown error";
         console.error(`Email send failed:`, msg);
         results.push({ channel: "email", status: "failed", error: msg });
-        await logCommunication(supabase, reservationId, reservation.restaurant_id, type, "email", recipientEmail, "failed", msg);
+        await logCommunication(supabase, resolvedId, reservation.restaurant_id, type, "email", recipientEmail, "failed", msg);
       }
     } else if (emailEnabled && !recipientEmail) {
-      console.log("Email enabled but no email available for reservation", reservationId);
+      console.log("Email enabled but no email available for reservation", resolvedId);
     }
 
     // ---- WHATSAPP ----
@@ -160,15 +187,15 @@ serve(async (req: Request) => {
         }
 
         results.push({ channel: "whatsapp", status: "sent" });
-        await logCommunication(supabase, reservationId, reservation.restaurant_id, type, "whatsapp", toNumber, "sent");
+        await logCommunication(supabase, resolvedId, reservation.restaurant_id, type, "whatsapp", toNumber, "sent");
       } catch (waErr: unknown) {
         const msg = waErr instanceof Error ? waErr.message : "Unknown error";
         console.error(`WhatsApp send failed:`, msg);
         results.push({ channel: "whatsapp", status: "failed", error: msg });
-        await logCommunication(supabase, reservationId, reservation.restaurant_id, type, "whatsapp", recipientPhone, "failed", msg);
+        await logCommunication(supabase, resolvedId, reservation.restaurant_id, type, "whatsapp", recipientPhone, "failed", msg);
       }
     } else if (whatsappEnabled && !recipientPhone) {
-      console.log("WhatsApp enabled but no phone available for reservation", reservationId);
+      console.log("WhatsApp enabled but no phone available for reservation", resolvedId);
     }
 
     return new Response(JSON.stringify({ success: true, results }), {

@@ -2,6 +2,13 @@ import { supabase } from "@/integrations/supabase/client";
 
 type EmailType = "confirmation" | "cancellation" | "reminder";
 
+interface LookupData {
+  restaurantId: string;
+  date: string;
+  timeSlot: string;
+  guestEmail: string;
+}
+
 export const sendReservationEmail = async (type: EmailType, reservationId: string) => {
   try {
     const { error } = await supabase.functions.invoke("send-reservation-notification", {
@@ -12,6 +19,19 @@ export const sendReservationEmail = async (type: EmailType, reservationId: strin
     }
   } catch (err) {
     console.error(`Notification send error (${type}):`, err);
+  }
+};
+
+export const sendReservationEmailByLookup = async (type: EmailType, lookup: LookupData) => {
+  try {
+    const { error } = await supabase.functions.invoke("send-reservation-notification", {
+      body: { type, lookup },
+    });
+    if (error) {
+      console.error(`Failed to send ${type} notification (lookup):`, error);
+    }
+  } catch (err) {
+    console.error(`Notification send error (${type}, lookup):`, err);
   }
 };
 
