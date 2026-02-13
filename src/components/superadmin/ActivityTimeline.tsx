@@ -1,5 +1,5 @@
 import { useState, useMemo } from "react";
-import { format, subDays, isWithinInterval, parseISO } from "date-fns";
+import { format, subDays, parseISO, differenceInDays } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import {
   Sheet, SheetContent, SheetHeader, SheetTitle,
@@ -14,12 +14,14 @@ import { Separator } from "@/components/ui/separator";
 import {
   Activity, AlertTriangle, CalendarCheck, Clock, Eye, Filter,
   LogIn, MousePointerClick, Settings, TrendingDown, TrendingUp,
-  Utensils, XCircle, Zap, BarChart3, Search,
+  Utensils, XCircle, Zap, BarChart3, Search, UserX, UserCheck,
 } from "lucide-react";
 import type { AnalyticsEvent, RestaurantIntel } from "@/hooks/useSuperAdminIntelligence";
 import type { Tables } from "@/integrations/supabase/types";
 
 type Reservation = Tables<"reservations">;
+type Restaurant = Tables<"restaurants">;
+type Profile = Tables<"profiles">;
 
 // --- Event category config ---
 const categoryConfig: Record<string, { icon: React.ElementType; label: string; color: string }> = {
@@ -54,12 +56,62 @@ interface Diagnosis {
 function generateDiagnoses(
   events: AnalyticsEvent[],
   reservations: Reservation[],
-  intel: RestaurantIntel | null
+  intel: RestaurantIntel | null,
+  userMode: boolean,
+  userRestaurants: Restaurant[],
 ): Diagnosis[] {
   const diags: Diagnosis[] = [];
+
+  // USER-ONLY diagnoses (no restaurant)
+  if (userMode && userRestaurants.length === 0) {
+    if (events.length === 0) {
+      diags.push({ text: "Criou conta mas nunca realizou nenhuma ação registrada", severity: "critical" });
+      return diags;
+    }
+
+    const loginEvents = events.filter(e => e.event_type.includes("login") || e.event_type.includes("signup") || e.event_type.includes("page_view"));
+    const uniqueLoginDays = new Set(loginEvents.map(e => e.created_at.slice(0, 10)));
+
+    if (uniqueLoginDays.size <= 1) {
+      diags.push({ text: "Não retornou após primeiro login", severity: "critical" });
+    }
+
+    const registerVisits = events.filter(e =>
+      e.page_path?.includes("register") || e.page_path?.includes("cadastr") || e.event_type.includes("register")
+    );
+    const onboardingVisits = events.filter(e =>
+      e.page_path?.includes("onboarding") || e.page_path?.includes("wizard") || e.page_path?.includes("register-restaurant")
+    );
+
+    if (registerVisits.length > 0) {
+      diags.push({ text: `Visitou página de cadastro de restaurante ${registerVisits.length}x mas não finalizou`, severity: "warning" });
+    } else if (onboardingVisits.length > 0) {
+      diags.push({ text: `Iniciou onboarding ${onboardingVisits.length}x mas não finalizou`, severity: "warning" });
+    } else {
+      diags.push({ text: "Criou conta mas não iniciou onboarding de restaurante", severity: "warning" });
+    }
+
+    const settingsVisits = events.filter(e => e.page_path?.includes("settings")).length;
+    if (settingsVisits > 0) {
+      diags.push({ text: `Explorou configurações ${settingsVisits}x antes de ativar`, severity: "info" });
+    }
+
+    const restaurantPageVisits = events.filter(e => e.page_path?.includes("/r/") || e.page_path?.includes("restaurante")).length;
+    if (restaurantPageVisits > 0) {
+      diags.push({ text: `Explorou ${restaurantPageVisits} páginas de restaurantes antes de criar o próprio`, severity: "info" });
+    }
+
+    const errors = events.filter(e => e.event_type.includes("error") || e.event_type.includes("fail"));
+    if (errors.length >= 2) {
+      diags.push({ text: `${errors.length} erros detectados — possível fricção técnica`, severity: "critical" });
+    }
+
+    return diags;
+  }
+
+  // RESTAURANT-LEVEL diagnoses (existing logic)
   if (!intel) return diags;
 
-  // Agenda views without reservation
   const agendaViews = events.filter(
     (e) => e.page_path?.includes("admin") || e.event_type.includes("agenda")
   ).length;
@@ -68,7 +120,6 @@ function generateDiagnoses(
     diags.push({ text: `Visitou agenda ${agendaViews}x mas não criou reserva`, severity: "warning" });
   }
 
-  // No settings access
   const settingsVisits = events.filter(
     (e) => e.page_path?.includes("settings") || e.event_type.includes("setting")
   ).length;
@@ -76,7 +127,6 @@ function generateDiagnoses(
     diags.push({ text: "Nunca acessou configurações", severity: "info" });
   }
 
-  // Low login frequency
   const last14d = subDays(new Date(), 14);
   const loginsLast14d = events.filter(
     (e) => (e.event_type.includes("login") || e.event_type.includes("page_view")) &&
@@ -87,7 +137,6 @@ function generateDiagnoses(
     diags.push({ text: `Apenas ${uniqueDays.size} dia(s) de acesso nos últimos 14 dias`, severity: "warning" });
   }
 
-  // Errors detected
   const errors = events.filter(
     (e) => e.event_type.includes("error") || e.event_type.includes("fail")
   );
@@ -95,27 +144,22 @@ function generateDiagnoses(
     diags.push({ text: `${errors.length} tentativas com erro detectadas`, severity: "critical" });
   }
 
-  // Reservation created but never auto-confirmed
   if (resCreated > 0 && !intel.hasAutoConfirm) {
     diags.push({ text: "Criou reservas mas nunca ativou confirmação automática", severity: "info" });
   }
 
-  // No tables configured
   if (!intel.hasTables) {
     diags.push({ text: "Não configurou mesas no sistema", severity: "warning" });
   }
 
-  // No agenda
   if (!intel.hasAgenda) {
     diags.push({ text: "Não configurou agenda/horários de funcionamento", severity: "critical" });
   }
 
-  // High cancel rate
   if (intel.cancelRate > 0.2 && intel.totalReservations >= 5) {
     diags.push({ text: `Taxa de cancelamento alta: ${Math.round(intel.cancelRate * 100)}%`, severity: "critical" });
   }
 
-  // High no-show
   if (intel.noShowRate > 0.15 && intel.totalReservations >= 5) {
     diags.push({ text: `Taxa de no-show: ${Math.round(intel.noShowRate * 100)}%`, severity: "warning" });
   }
@@ -136,7 +180,9 @@ interface DerivedKPIs {
 function derivedKPIs(
   events: AnalyticsEvent[],
   reservations: Reservation[],
-  intel: RestaurantIntel | null
+  intel: RestaurantIntel | null,
+  userMode: boolean,
+  userRestaurants: Restaurant[],
 ): DerivedKPIs {
   const last30d = subDays(new Date(), 30);
   const recentEvents = events.filter((e) => new Date(e.created_at) >= last30d);
@@ -156,6 +202,34 @@ function derivedKPIs(
           : uniqueLoginDays.size >= 1
             ? "Esporádico"
             : "Ausente";
+
+  // User without restaurant
+  if (userMode && userRestaurants.length === 0) {
+    const hasVisitedRegister = events.some(e => e.page_path?.includes("register"));
+    const hasExploredSystem = events.length > 3;
+
+    let activationStatus = "Sem ativação";
+    let activationColor = "text-destructive";
+    if (hasVisitedRegister) { activationStatus = "Em onboarding"; activationColor = "text-amber-500"; }
+    else if (hasExploredSystem) { activationStatus = "Explorando"; activationColor = "text-blue-500"; }
+    else if (events.length > 0) { activationStatus = "Login único"; activationColor = "text-muted-foreground"; }
+
+    const criticalDone = [
+      events.length > 0, // logged in
+      hasVisitedRegister, // started onboarding
+      false, // created restaurant
+      false, // first reservation
+    ].filter(Boolean).length;
+
+    return {
+      loginFrequency: freq,
+      activationStatus,
+      activationColor,
+      totalEvents: events.length,
+      criticalActions: { done: criticalDone, total: 4 },
+      reservationFunnel: { views: 0, created: 0, confirmed: 0 },
+    };
+  }
 
   const criticalDone = [
     intel?.hasAgenda,
@@ -195,9 +269,38 @@ interface RiskAlert {
 function detectRisks(
   events: AnalyticsEvent[],
   reservations: Reservation[],
-  intel: RestaurantIntel | null
+  intel: RestaurantIntel | null,
+  userMode: boolean,
+  userRestaurants: Restaurant[],
+  profile: Profile | null,
 ): RiskAlert[] {
   const risks: RiskAlert[] = [];
+
+  // User without restaurant risks
+  if (userMode && userRestaurants.length === 0 && profile) {
+    const daysSinceSignup = differenceInDays(new Date(), new Date(profile.created_at));
+
+    if (events.length === 0) {
+      risks.push({ text: "Nenhuma ação registrada após cadastro", icon: UserX });
+    }
+
+    if (daysSinceSignup >= 3 && userRestaurants.length === 0) {
+      risks.push({ text: `${daysSinceSignup} dias sem criar restaurante`, icon: Clock });
+    }
+
+    const uniqueLoginDays = new Set(events.filter(e => e.event_type.includes("page_view") || e.event_type.includes("login")).map(e => e.created_at.slice(0, 10)));
+    if (uniqueLoginDays.size <= 1 && events.length > 0) {
+      risks.push({ text: "Apenas 1 sessão registrada", icon: TrendingDown });
+    }
+
+    const errors = events.filter(e => e.event_type.includes("error") || e.event_type.includes("fail"));
+    if (errors.length >= 2) {
+      risks.push({ text: `${errors.length} erros detectados`, icon: XCircle });
+    }
+
+    return risks;
+  }
+
   if (!intel) return risks;
 
   const errors = events.filter((e) => e.event_type.includes("error") || e.event_type.includes("fail"));
@@ -234,34 +337,50 @@ function detectRisks(
 interface ActivityTimelineProps {
   open: boolean;
   onOpenChange: (v: boolean) => void;
-  restaurant: Tables<"restaurants"> | null;
+  // Restaurant mode (existing)
+  restaurant?: Restaurant | null;
+  intel?: RestaurantIntel | null;
+  // User mode (new)
+  profile?: Profile | null;
+  userRestaurants?: Restaurant[];
+  // Shared
   events: AnalyticsEvent[];
   reservations: Reservation[];
-  intel: RestaurantIntel | null;
 }
 
 const ITEMS_PER_PAGE = 50;
 
 const ActivityTimeline = ({
-  open, onOpenChange, restaurant, events, reservations, intel,
+  open, onOpenChange, restaurant, intel, profile, userRestaurants = [], events, reservations,
 }: ActivityTimelineProps) => {
   const [period, setPeriod] = useState("30");
   const [typeFilter, setTypeFilter] = useState("all");
   const [criticalOnly, setCriticalOnly] = useState(false);
   const [visibleCount, setVisibleCount] = useState(ITEMS_PER_PAGE);
 
-  // Filter events for this restaurant's owner
+  // Determine mode
+  const userMode = !!profile && !restaurant;
+  const targetUserId = userMode ? profile?.id : restaurant?.owner_user_id;
+  const title = userMode ? profile?.name ?? "Usuário" : restaurant?.name ?? "";
+  const subtitle = userMode
+    ? userRestaurants.length === 0
+      ? "Usuário sem restaurante vinculado"
+      : `${userRestaurants.length} restaurante(s) vinculado(s)`
+    : "Timeline de atividade completa";
+
+  // Filter events for user
   const ownerEvents = useMemo(() => {
-    if (!restaurant) return [];
+    if (!targetUserId) return [];
     return events
-      .filter((e) => e.user_id === restaurant.owner_user_id)
+      .filter((e) => e.user_id === targetUserId)
       .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
-  }, [events, restaurant]);
+  }, [events, targetUserId]);
 
   const ownerReservations = useMemo(() => {
+    if (userMode) return [];
     if (!restaurant) return [];
     return reservations.filter((r) => r.restaurant_id === restaurant.id);
-  }, [reservations, restaurant]);
+  }, [reservations, restaurant, userMode]);
 
   // Apply filters
   const filteredEvents = useMemo(() => {
@@ -287,18 +406,18 @@ const ActivityTimeline = ({
   }, [ownerEvents, period, typeFilter, criticalOnly]);
 
   const diagnoses = useMemo(
-    () => generateDiagnoses(ownerEvents, ownerReservations, intel),
-    [ownerEvents, ownerReservations, intel]
+    () => generateDiagnoses(ownerEvents, ownerReservations, intel ?? null, userMode, userRestaurants),
+    [ownerEvents, ownerReservations, intel, userMode, userRestaurants]
   );
 
   const kpis = useMemo(
-    () => derivedKPIs(ownerEvents, ownerReservations, intel),
-    [ownerEvents, ownerReservations, intel]
+    () => derivedKPIs(ownerEvents, ownerReservations, intel ?? null, userMode, userRestaurants),
+    [ownerEvents, ownerReservations, intel, userMode, userRestaurants]
   );
 
   const risks = useMemo(
-    () => detectRisks(ownerEvents, ownerReservations, intel),
-    [ownerEvents, ownerReservations, intel]
+    () => detectRisks(ownerEvents, ownerReservations, intel ?? null, userMode, userRestaurants, profile ?? null),
+    [ownerEvents, ownerReservations, intel, userMode, userRestaurants, profile]
   );
 
   const severityColor: Record<string, string> = {
@@ -307,7 +426,24 @@ const ActivityTimeline = ({
     critical: "bg-red-50 border-red-200 text-red-800",
   };
 
-  if (!restaurant) return null;
+  if (!restaurant && !profile) return null;
+
+  // User activation stage badge
+  const userStageBadge = userMode ? (
+    userRestaurants.length === 0 ? (
+      <Badge variant="destructive" className="gap-1 text-xs">
+        <UserX className="h-3 w-3" /> Sem restaurante
+      </Badge>
+    ) : userRestaurants.some(r => r.status === "approved") ? (
+      <Badge variant="default" className="gap-1 text-xs">
+        <UserCheck className="h-3 w-3" /> Restaurante ativo
+      </Badge>
+    ) : (
+      <Badge className="gap-1 text-xs bg-amber-500 text-white">
+        <Utensils className="h-3 w-3" /> Em onboarding
+      </Badge>
+    )
+  ) : null;
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -317,10 +453,11 @@ const ActivityTimeline = ({
           <SheetHeader className="border-b px-6 py-4">
             <SheetTitle className="flex items-center gap-2 font-serif">
               <Activity className="h-5 w-5 text-primary" />
-              {restaurant.name}
+              {title}
+              {userStageBadge}
             </SheetTitle>
             <p className="text-sm text-muted-foreground">
-              Timeline de atividade completa
+              {subtitle}
             </p>
           </SheetHeader>
 
@@ -373,18 +510,26 @@ const ActivityTimeline = ({
                   <p className={`text-sm font-bold ${kpis.activationColor}`}>{kpis.activationStatus}</p>
                 </Card>
                 <Card className="p-3">
-                  <p className="text-[10px] uppercase tracking-wider text-muted-foreground">Ações críticas</p>
+                  <p className="text-[10px] uppercase tracking-wider text-muted-foreground">
+                    {userMode && userRestaurants.length === 0 ? "Funil ativação" : "Ações críticas"}
+                  </p>
                   <div className="flex items-center gap-2">
                     <Progress value={(kpis.criticalActions.done / kpis.criticalActions.total) * 100} className="h-1.5 flex-1" />
                     <span className="text-xs font-semibold">{kpis.criticalActions.done}/{kpis.criticalActions.total}</span>
                   </div>
                 </Card>
                 <Card className="p-3">
-                  <p className="text-[10px] uppercase tracking-wider text-muted-foreground">Funil reservas</p>
-                  <p className="text-xs">
-                    <span className="font-bold">{kpis.reservationFunnel.created}</span> criadas ·{" "}
-                    <span className="font-bold text-accent">{kpis.reservationFunnel.confirmed}</span> confirmadas
+                  <p className="text-[10px] uppercase tracking-wider text-muted-foreground">
+                    {userMode && userRestaurants.length === 0 ? "Eventos" : "Funil reservas"}
                   </p>
+                  {userMode && userRestaurants.length === 0 ? (
+                    <p className="text-sm font-bold">{kpis.totalEvents}</p>
+                  ) : (
+                    <p className="text-xs">
+                      <span className="font-bold">{kpis.reservationFunnel.created}</span> criadas ·{" "}
+                      <span className="font-bold text-accent">{kpis.reservationFunnel.confirmed}</span> confirmadas
+                    </p>
+                  )}
                 </Card>
               </div>
 
@@ -436,7 +581,6 @@ const ActivityTimeline = ({
                 </p>
               ) : (
                 <div className="relative">
-                  {/* Timeline line */}
                   <div className="absolute left-[15px] top-0 bottom-0 w-px bg-border" />
 
                   <div className="space-y-1">
