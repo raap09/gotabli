@@ -50,6 +50,7 @@ const SuperAdminDashboard = () => {
 
   const [tab, setTab] = useState("intelligence");
   const [timelineRestaurant, setTimelineRestaurant] = useState<Restaurant | null>(null);
+  const [timelineProfile, setTimelineProfile] = useState<Tables<"profiles"> | null>(null);
 
   const updateRestaurantStatus = async (id: string, status: string) => {
     const restaurant = restaurants.find((r) => r.id === id);
@@ -139,7 +140,15 @@ const SuperAdminDashboard = () => {
 
         {/* Users Tab */}
         <TabsContent value="users" className="mt-6">
-          <SuperAdminUsersTab profiles={profiles} currentUserId={user?.id ?? null} />
+          <SuperAdminUsersTab
+            profiles={profiles}
+            currentUserId={user?.id ?? null}
+            restaurants={restaurants}
+            onViewUserTimeline={(p) => {
+              setTimelineRestaurant(null);
+              setTimelineProfile(p);
+            }}
+          />
         </TabsContent>
 
         {/* Restaurant Management Tabs */}
@@ -181,7 +190,7 @@ const SuperAdminDashboard = () => {
                         <Button
                           size="sm"
                           variant="ghost"
-                          onClick={() => setTimelineRestaurant(r)}
+                          onClick={() => { setTimelineProfile(null); setTimelineRestaurant(r); }}
                           className="gap-1"
                         >
                           <Activity className="h-3 w-3" /> Atividade
@@ -235,9 +244,11 @@ const SuperAdminDashboard = () => {
       </Tabs>
 
       <ActivityTimeline
-        open={!!timelineRestaurant}
-        onOpenChange={(v) => !v && setTimelineRestaurant(null)}
+        open={!!timelineRestaurant || !!timelineProfile}
+        onOpenChange={(v) => { if (!v) { setTimelineRestaurant(null); setTimelineProfile(null); } }}
         restaurant={timelineRestaurant}
+        profile={timelineProfile}
+        userRestaurants={timelineProfile ? restaurants.filter(r => r.owner_user_id === timelineProfile.id) : []}
         events={events}
         reservations={reservations}
         intel={restaurantIntel.find((ri) => ri.restaurant.id === timelineRestaurant?.id) ?? null}
