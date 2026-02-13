@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import type { AnalyticsEvent, RestaurantIntel } from "@/hooks/useSuperAdminIntelligence";
 import type { Tables } from "@/integrations/supabase/types";
+import ReservationAnalytics from "./ReservationAnalytics";
 
 type Reservation = Tables<"reservations">;
 type Restaurant = Tables<"restaurants">;
@@ -532,6 +533,14 @@ const ActivityTimeline = ({
                   )}
                 </Card>
               </div>
+
+              {/* Reservation Analytics (restaurant mode only) */}
+              {!userMode && restaurant && (
+                <ReservationAnalytics
+                  reservations={ownerReservations}
+                  restaurantCreatedAt={restaurant.created_at}
+                />
+              )}
 
               {/* Filters */}
               <div className="flex flex-wrap items-center gap-2">
