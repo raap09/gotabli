@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Heart } from "lucide-react";
+import { Heart, Activity } from "lucide-react";
 import type { RestaurantIntel } from "@/hooks/useSuperAdminIntelligence";
 
 const statusConfig = {
@@ -12,7 +13,7 @@ const statusConfig = {
   inactive: { label: "Inativo", color: "bg-destructive text-destructive-foreground" },
 };
 
-const HealthScoreSection = ({ restaurantIntel }: { restaurantIntel: RestaurantIntel[] }) => {
+const HealthScoreSection = ({ restaurantIntel, onViewTimeline }: { restaurantIntel: RestaurantIntel[]; onViewTimeline?: (restaurant: RestaurantIntel["restaurant"]) => void }) => {
   const [filter, setFilter] = useState("all");
 
   const filtered = restaurantIntel
@@ -64,6 +65,11 @@ const HealthScoreSection = ({ restaurantIntel }: { restaurantIntel: RestaurantIn
                       {r.hasAutoConfirm && <span>✓ Auto-confirm</span>}
                     </div>
                   </div>
+                  {onViewTimeline && (
+                    <Button size="sm" variant="ghost" className="shrink-0 gap-1 text-xs" onClick={() => onViewTimeline(r.restaurant)}>
+                      <Activity className="h-3 w-3" /> Atividade
+                    </Button>
+                  )}
                 </div>
               );
             })}

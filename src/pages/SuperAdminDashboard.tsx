@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
-import { Store, Check, X, Ban, ShieldCheck, Brain } from "lucide-react";
+import { Store, Check, X, Ban, ShieldCheck, Brain, Activity } from "lucide-react";
 import type { Tables } from "@/integrations/supabase/types";
 import { useAuth } from "@/contexts/AuthContext";
 import SuperAdminUsersTab from "@/components/SuperAdminUsersTab";
@@ -15,6 +15,7 @@ import RetentionMetrics from "@/components/superadmin/RetentionMetrics";
 import HealthScoreSection from "@/components/superadmin/HealthScoreSection";
 import OnboardingIntelligence from "@/components/superadmin/OnboardingIntelligence";
 import ProductInsights from "@/components/superadmin/ProductInsights";
+import ActivityTimeline from "@/components/superadmin/ActivityTimeline";
 import { useSuperAdminIntelligence } from "@/hooks/useSuperAdminIntelligence";
 
 type Restaurant = Tables<"restaurants">;
@@ -40,6 +41,7 @@ const SuperAdminDashboard = () => {
     restaurants,
     profiles,
     events,
+    reservations,
     restaurantIntel,
     kpis,
     alerts,
@@ -47,6 +49,7 @@ const SuperAdminDashboard = () => {
   } = useSuperAdminIntelligence();
 
   const [tab, setTab] = useState("intelligence");
+  const [timelineRestaurant, setTimelineRestaurant] = useState<Restaurant | null>(null);
 
   const updateRestaurantStatus = async (id: string, status: string) => {
     const restaurant = restaurants.find((r) => r.id === id);
@@ -128,7 +131,7 @@ const SuperAdminDashboard = () => {
           <CriticalAlerts alerts={alerts} />
           <RetentionMetrics retention={retention} />
           <div className="grid gap-6 lg:grid-cols-2">
-            <HealthScoreSection restaurantIntel={restaurantIntel} />
+            <HealthScoreSection restaurantIntel={restaurantIntel} onViewTimeline={(r) => setTimelineRestaurant(r)} />
             <OnboardingIntelligence restaurantIntel={restaurantIntel} />
           </div>
           <ProductInsights events={events} />
@@ -175,6 +178,14 @@ const SuperAdminDashboard = () => {
                         </div>
                       </div>
                       <div className="flex gap-2">
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => setTimelineRestaurant(r)}
+                          className="gap-1"
+                        >
+                          <Activity className="h-3 w-3" /> Atividade
+                        </Button>
                         {r.status === "pending" && (
                           <>
                             <Button
@@ -222,6 +233,15 @@ const SuperAdminDashboard = () => {
           </TabsContent>
         ))}
       </Tabs>
+
+      <ActivityTimeline
+        open={!!timelineRestaurant}
+        onOpenChange={(v) => !v && setTimelineRestaurant(null)}
+        restaurant={timelineRestaurant}
+        events={events}
+        reservations={reservations}
+        intel={restaurantIntel.find((ri) => ri.restaurant.id === timelineRestaurant?.id) ?? null}
+      />
     </div>
   );
 };
