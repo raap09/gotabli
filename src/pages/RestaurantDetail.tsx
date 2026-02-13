@@ -12,7 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import { MapPin, Phone, Users, UserCheck, Heart, CheckCircle2, Info } from "lucide-react";
 import { toast } from "sonner";
 import { isOperatingDay } from "@/lib/operating-hours";
-import { sendReservationEmail, notifyAdminNewReservation } from "@/lib/email";
+import { sendReservationEmail, sendReservationEmailByLookup, notifyAdminNewReservation } from "@/lib/email";
 import { useFavorites } from "@/hooks/useFavorites";
 import { useAvailability } from "@/hooks/useAvailability";
 import type { Tables } from "@/integrations/supabase/types";
@@ -189,12 +189,24 @@ const RestaurantDetail = () => {
         notifyAdminNewReservation(inserted.id);
       }
     } else {
-      // Guest path: don't use .select() since anon has no SELECT policy
+      // Guest path: insert without .select() since anon has no SELECT policy
       reservationData.user_id = null;
       const { error: insertError } = await supabase.from("reservations")
         .insert(reservationData);
       setSubmitting(false);
       if (insertError) { toast.error("Erro ao criar reserva: " + insertError.message); return; }
+      // Send notifications via lookup (edge function uses service role to find the reservation)
+      const lookup = {
+        restaurantId: restaurant.id,
+        date,
+        timeSlot,
+        guestEmail: guestEmail.trim(),
+      };
+      sendReservationEmailByLookup("confirmation", lookup);
+      // Admin notification also via lookup
+      supabase.functions.invoke("notify-admin-new-reservation", {
+        body: { lookup, eventType: "new_reservation_admin" },
+      }).catch((e) => console.error("Admin notification error:", e));
     }
 
     setConfirmed(true);
