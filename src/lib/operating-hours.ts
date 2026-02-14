@@ -35,10 +35,15 @@ export const generateTimeSlotsForDay = (
   const [openH, openM] = hours.open.split(":").map(Number);
   const [closeH, closeM] = hours.close.split(":").map(Number);
   const startMin = openH * 60 + openM;
-  const endMin = closeH * 60 + closeM;
+  let endMin = closeH * 60 + closeM;
+
+  // Handle overnight hours (e.g. 18:00 - 01:00)
+  if (endMin <= startMin) {
+    endMin += 24 * 60;
+  }
 
   for (let m = startMin; m < endMin; m += intervalMinutes) {
-    const h = Math.floor(m / 60);
+    const h = Math.floor(m / 60) % 24;
     const min = m % 60;
     slots.push(`${h.toString().padStart(2, "0")}:${min.toString().padStart(2, "0")}`);
   }
