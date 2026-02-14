@@ -22,6 +22,7 @@ import SuperAdminDashboard from "./pages/SuperAdminDashboard";
 import CustomerManagement from "./pages/CustomerManagement";
 import RestaurantAnalytics from "./pages/RestaurantAnalytics";
 import SuperAdminCommunications from "./pages/SuperAdminCommunications";
+import SubscriptionPage from "./pages/SubscriptionPage";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -48,7 +49,7 @@ const App = () => (
               <Route path="/admin/settings" element={<ProtectedRoute><RestaurantSettings /></ProtectedRoute>} />
               <Route path="/admin/customers" element={<ProtectedRoute><CustomerManagement /></ProtectedRoute>} />
               <Route path="/admin/analytics" element={<ProtectedRoute><RestaurantAnalytics /></ProtectedRoute>} />
-              
+              <Route path="/admin/subscription" element={<ProtectedRoute><SubscriptionPage /></ProtectedRoute>} />
               <Route path="/register-restaurant" element={<ProtectedRoute><RegisterRestaurant /></ProtectedRoute>} />
               <Route path="/superadmin" element={<ProtectedRoute requiredRole="superadmin"><SuperAdminDashboard /></ProtectedRoute>} />
               <Route path="/superadmin/communications" element={<ProtectedRoute requiredRole="superadmin"><SuperAdminCommunications /></ProtectedRoute>} />

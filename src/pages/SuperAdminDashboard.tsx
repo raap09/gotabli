@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
-import { Store, Check, X, Ban, ShieldCheck, Brain, Activity, MessageCircle } from "lucide-react";
+import { Store, Check, X, Ban, ShieldCheck, Brain, Activity, MessageCircle, DollarSign } from "lucide-react";
 import type { Tables } from "@/integrations/supabase/types";
 import { useAuth } from "@/contexts/AuthContext";
 import SuperAdminUsersTab from "@/components/SuperAdminUsersTab";
@@ -18,6 +18,7 @@ import OnboardingIntelligence from "@/components/superadmin/OnboardingIntelligen
 import ProductInsights from "@/components/superadmin/ProductInsights";
 import ActivityTimeline from "@/components/superadmin/ActivityTimeline";
 import { useSuperAdminIntelligence } from "@/hooks/useSuperAdminIntelligence";
+import SubscriptionManagement from "@/components/superadmin/SubscriptionManagement";
 
 type Restaurant = Tables<"restaurants">;
 
@@ -129,6 +130,9 @@ const SuperAdminDashboard = () => {
           </TabsTrigger>
           <TabsTrigger value="approved">Aprovados</TabsTrigger>
           <TabsTrigger value="all">Todos</TabsTrigger>
+          <TabsTrigger value="monetization" className="gap-1">
+            <DollarSign className="h-3.5 w-3.5" /> Monetização
+          </TabsTrigger>
           <TabsTrigger value="users">Usuários</TabsTrigger>
         </TabsList>
 
@@ -142,6 +146,11 @@ const SuperAdminDashboard = () => {
             <OnboardingIntelligence restaurantIntel={restaurantIntel} />
           </div>
           <ProductInsights events={events} />
+        </TabsContent>
+
+        {/* Monetization Tab */}
+        <TabsContent value="monetization" className="mt-6">
+          <SubscriptionManagement restaurants={restaurants} />
         </TabsContent>
 
         {/* Users Tab */}

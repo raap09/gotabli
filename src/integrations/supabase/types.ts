@@ -14,6 +14,51 @@ export type Database = {
   }
   public: {
     Tables: {
+      addon_definitions: {
+        Row: {
+          created_at: string
+          description: string
+          icon: string
+          id: string
+          is_available: boolean
+          is_coming_soon: boolean
+          name: string
+          price_cents: number
+          slug: string
+          sort_order: number
+          trial_days: number
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string
+          icon?: string
+          id?: string
+          is_available?: boolean
+          is_coming_soon?: boolean
+          name: string
+          price_cents?: number
+          slug: string
+          sort_order?: number
+          trial_days?: number
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string
+          icon?: string
+          id?: string
+          is_available?: boolean
+          is_coming_soon?: boolean
+          name?: string
+          price_cents?: number
+          slug?: string
+          sort_order?: number
+          trial_days?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       analytics_events: {
         Row: {
           created_at: string
@@ -46,6 +91,53 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      billing_history: {
+        Row: {
+          amount_cents: number
+          billing_date: string
+          breakdown: Json
+          created_at: string
+          description: string
+          id: string
+          period_end: string | null
+          period_start: string | null
+          restaurant_id: string
+          status: string
+        }
+        Insert: {
+          amount_cents: number
+          billing_date?: string
+          breakdown?: Json
+          created_at?: string
+          description: string
+          id?: string
+          period_end?: string | null
+          period_start?: string | null
+          restaurant_id: string
+          status?: string
+        }
+        Update: {
+          amount_cents?: number
+          billing_date?: string
+          breakdown?: Json
+          created_at?: string
+          description?: string
+          id?: string
+          period_end?: string | null
+          period_start?: string | null
+          restaurant_id?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "billing_history_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       blocked_slots: {
         Row: {
@@ -494,6 +586,66 @@ export type Database = {
           },
         ]
       }
+      restaurant_addons: {
+        Row: {
+          activated_at: string
+          addon_id: string
+          cancel_at_period_end: boolean
+          cancelled_at: string | null
+          created_at: string
+          current_period_end: string | null
+          id: string
+          restaurant_id: string
+          status: Database["public"]["Enums"]["addon_status"]
+          trial_end: string | null
+          trial_start: string | null
+          updated_at: string
+        }
+        Insert: {
+          activated_at?: string
+          addon_id: string
+          cancel_at_period_end?: boolean
+          cancelled_at?: string | null
+          created_at?: string
+          current_period_end?: string | null
+          id?: string
+          restaurant_id: string
+          status?: Database["public"]["Enums"]["addon_status"]
+          trial_end?: string | null
+          trial_start?: string | null
+          updated_at?: string
+        }
+        Update: {
+          activated_at?: string
+          addon_id?: string
+          cancel_at_period_end?: boolean
+          cancelled_at?: string | null
+          created_at?: string
+          current_period_end?: string | null
+          id?: string
+          restaurant_id?: string
+          status?: Database["public"]["Enums"]["addon_status"]
+          trial_end?: string | null
+          trial_start?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "restaurant_addons_addon_id_fkey"
+            columns: ["addon_id"]
+            isOneToOne: false
+            referencedRelation: "addon_definitions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "restaurant_addons_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       restaurants: {
         Row: {
           auto_confirm_reservations: boolean
@@ -503,8 +655,11 @@ export type Database = {
           created_at: string
           description: string
           environment_required: boolean
+          founder_marked_at: string | null
+          founder_marked_by: string | null
           id: string
           images: string[] | null
+          is_founder: boolean
           location: string
           max_capacity_per_slot: number | null
           name: string
@@ -525,8 +680,11 @@ export type Database = {
           created_at?: string
           description?: string
           environment_required?: boolean
+          founder_marked_at?: string | null
+          founder_marked_by?: string | null
           id?: string
           images?: string[] | null
+          is_founder?: boolean
           location?: string
           max_capacity_per_slot?: number | null
           name: string
@@ -547,8 +705,11 @@ export type Database = {
           created_at?: string
           description?: string
           environment_required?: boolean
+          founder_marked_at?: string | null
+          founder_marked_by?: string | null
           id?: string
           images?: string[] | null
+          is_founder?: boolean
           location?: string
           max_capacity_per_slot?: number | null
           name?: string
@@ -656,6 +817,56 @@ export type Database = {
           },
         ]
       }
+      subscriptions: {
+        Row: {
+          base_price_cents: number
+          cancelled_at: string | null
+          created_at: string
+          current_period_end: string | null
+          current_period_start: string | null
+          id: string
+          restaurant_id: string
+          status: Database["public"]["Enums"]["subscription_status"]
+          trial_end: string
+          trial_start: string
+          updated_at: string
+        }
+        Insert: {
+          base_price_cents?: number
+          cancelled_at?: string | null
+          created_at?: string
+          current_period_end?: string | null
+          current_period_start?: string | null
+          id?: string
+          restaurant_id: string
+          status?: Database["public"]["Enums"]["subscription_status"]
+          trial_end?: string
+          trial_start?: string
+          updated_at?: string
+        }
+        Update: {
+          base_price_cents?: number
+          cancelled_at?: string | null
+          created_at?: string
+          current_period_end?: string | null
+          current_period_start?: string | null
+          id?: string
+          restaurant_id?: string
+          status?: Database["public"]["Enums"]["subscription_status"]
+          trial_end?: string
+          trial_start?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "subscriptions_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: true
+            referencedRelation: "restaurants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       tables: {
         Row: {
           capacity: number
@@ -753,6 +964,7 @@ export type Database = {
       is_superadmin: { Args: never; Returns: boolean }
     }
     Enums: {
+      addon_status: "trial" | "active" | "cancelled"
       app_role: "client" | "admin" | "superadmin"
       reservation_source: "online" | "manual"
       reservation_status:
@@ -762,6 +974,7 @@ export type Database = {
         | "no_show"
         | "checked_in"
       restaurant_status: "pending" | "approved" | "rejected" | "suspended"
+      subscription_status: "trial" | "active" | "expired" | "cancelled"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -889,6 +1102,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
+      addon_status: ["trial", "active", "cancelled"],
       app_role: ["client", "admin", "superadmin"],
       reservation_source: ["online", "manual"],
       reservation_status: [
@@ -899,6 +1113,7 @@ export const Constants = {
         "checked_in",
       ],
       restaurant_status: ["pending", "approved", "rejected", "suspended"],
+      subscription_status: ["trial", "active", "expired", "cancelled"],
     },
   },
 } as const
