@@ -1,11 +1,12 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
-import { Store, Check, X, Ban, ShieldCheck, Brain, Activity } from "lucide-react";
+import { Store, Check, X, Ban, ShieldCheck, Brain, Activity, MessageCircle } from "lucide-react";
 import type { Tables } from "@/integrations/supabase/types";
 import { useAuth } from "@/contexts/AuthContext";
 import SuperAdminUsersTab from "@/components/SuperAdminUsersTab";
@@ -111,6 +112,11 @@ const SuperAdminDashboard = () => {
         <p className="text-muted-foreground">
           Centro de inteligência da plataforma GoTabli
         </p>
+        <Link to="/superadmin/communications">
+          <Button variant="outline" size="sm" className="gap-1.5 mt-2">
+            <MessageCircle className="h-4 w-4" /> Comunicações (Debug)
+          </Button>
+        </Link>
       </div>
 
       <Tabs value={tab} onValueChange={setTab}>

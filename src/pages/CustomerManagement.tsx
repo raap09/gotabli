@@ -40,6 +40,7 @@ import { useNavigate } from "react-router-dom";
 import { format, differenceInDays } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import type { Tables } from "@/integrations/supabase/types";
+import CustomerCommunicationLogs from "@/components/CustomerCommunicationLogs";
 
 type CustomerRow = Tables<"customers">;
 type ReservationRow = Tables<"reservations">;
@@ -426,6 +427,18 @@ const CustomerManagement = () => {
                   </div>
                 )}
               </div>
+
+              {/* Communication history */}
+              {restaurant && (
+                <div className="space-y-2">
+                  <Label className="text-sm font-medium">Comunicações enviadas</Label>
+                  <CustomerCommunicationLogs
+                    restaurantId={restaurant.id}
+                    customerPhone={editingCustomer.phone}
+                    customerEmail={editingCustomer.email}
+                  />
+                </div>
+              )}
 
               {/* Notes */}
               <div className="space-y-2">
