@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import {
-  Users, Settings, UsersRound, BarChart3, Link2, Copy, MessageCircle,
+  Users, Settings, UsersRound, BarChart3, Link2, Copy,
   Check, X, ChevronDown, Clock, Percent, CalendarCheck, ExternalLink,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -221,12 +221,6 @@ const AdminDashboard = () => {
             <Button variant="outline" size="sm" className="gap-1.5">
               <UsersRound className="h-4 w-4" />
               <span className="hidden sm:inline">Clientes</span>
-            </Button>
-          </Link>
-          <Link to="/admin/communications">
-            <Button variant="outline" size="sm" className="gap-1.5">
-              <MessageCircle className="h-4 w-4" />
-              <span className="hidden sm:inline">Comunicações</span>
             </Button>
           </Link>
           <Link to="/admin/settings">

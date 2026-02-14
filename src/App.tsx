@@ -21,7 +21,6 @@ import RegisterRestaurant from "./pages/RegisterRestaurant";
 import SuperAdminDashboard from "./pages/SuperAdminDashboard";
 import CustomerManagement from "./pages/CustomerManagement";
 import RestaurantAnalytics from "./pages/RestaurantAnalytics";
-import AdminCommunications from "./pages/AdminCommunications";
 import SuperAdminCommunications from "./pages/SuperAdminCommunications";
 import NotFound from "./pages/NotFound";
 
@@ -49,7 +48,7 @@ const App = () => (
               <Route path="/admin/settings" element={<ProtectedRoute><RestaurantSettings /></ProtectedRoute>} />
               <Route path="/admin/customers" element={<ProtectedRoute><CustomerManagement /></ProtectedRoute>} />
               <Route path="/admin/analytics" element={<ProtectedRoute><RestaurantAnalytics /></ProtectedRoute>} />
-              <Route path="/admin/communications" element={<ProtectedRoute><AdminCommunications /></ProtectedRoute>} />
+              
               <Route path="/register-restaurant" element={<ProtectedRoute><RegisterRestaurant /></ProtectedRoute>} />
               <Route path="/superadmin" element={<ProtectedRoute requiredRole="superadmin"><SuperAdminDashboard /></ProtectedRoute>} />
               <Route path="/superadmin/communications" element={<ProtectedRoute requiredRole="superadmin"><SuperAdminCommunications /></ProtectedRoute>} />
