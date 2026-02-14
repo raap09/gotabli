@@ -1,143 +1,566 @@
-import { useEffect, useState } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { useEffect, useState, useMemo } from "react";
+import { useParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/contexts/AuthContext";
+import { useAvailability } from "@/hooks/useAvailability";
+import { isOperatingDay } from "@/lib/operating-hours";
+import { sendReservationEmail, sendReservationEmailByLookup, notifyAdminNewReservation } from "@/lib/email";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { MapPin, Phone, Clock, MessageCircle, CalendarCheck } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Calendar } from "@/components/ui/calendar";
+import { Users, ChevronLeft, CheckCircle2, CalendarDays, Clock, Loader2 } from "lucide-react";
+import { toast } from "sonner";
+import { format } from "date-fns";
+import { ptBR } from "date-fns/locale";
 import type { Tables } from "@/integrations/supabase/types";
+
+type Step = "selection" | "identification" | "confirmed";
 
 const RestaurantPublic = () => {
   const { slug } = useParams<{ slug: string }>();
-  const navigate = useNavigate();
-  const [restaurant, setRestaurant] = useState<(Tables<"restaurants"> & { slug?: string }) | null>(null);
+  const { user } = useAuth();
+
+  const [restaurant, setRestaurant] = useState<Tables<"restaurants"> | null>(null);
   const [loading, setLoading] = useState(true);
 
+  // Step
+  const [step, setStep] = useState<Step>("selection");
+
+  // Step 1 — Selection
+  const [date, setDate] = useState("");
+  const [timeSlot, setTimeSlot] = useState("");
+  const [peopleCount, setPeopleCount] = useState("2");
+  const [environmentId, setEnvironmentId] = useState("");
+
+  // Step 2 — Identification
+  const [guestName, setGuestName] = useState("");
+  const [guestPhone, setGuestPhone] = useState("");
+  const [guestEmail, setGuestEmail] = useState("");
+  const [notes, setNotes] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+
+  // Profile
+  const [profileName, setProfileName] = useState("");
+  const [profilePhone, setProfilePhone] = useState("");
+  const [profileLoaded, setProfileLoaded] = useState(false);
+
+  const operatingDays = (restaurant?.operating_days ?? {}) as Record<string, { open: string; close: string }>;
+
+  const {
+    mode,
+    loading: availLoading,
+    availableSlots,
+    environments,
+    hasEnvironments,
+    getAvailableEnvironmentsForSlot,
+    getRemainingCapacity,
+    findBestTable,
+  } = useAvailability({
+    restaurantId: restaurant?.id ?? "",
+    date,
+    peopleCount: parseInt(peopleCount),
+    operatingDays,
+    tableDurationMinutes: restaurant?.table_duration_minutes ?? 120,
+    maxCapacityPerSlot: restaurant?.max_capacity_per_slot ?? null,
+  });
+
+  // Fetch restaurant by slug
   useEffect(() => {
     if (!slug) return;
-    const fetchBySlug = async () => {
-      // slug column exists but isn't in generated types yet — use raw filter
-      const { data } = await (supabase
-        .from("restaurants")
-        .select("*") as any)
+    const fetch = async () => {
+      const { data } = await (supabase.from("restaurants").select("*") as any)
         .eq("slug", slug)
         .eq("status", "approved")
         .maybeSingle();
       setRestaurant(data);
       setLoading(false);
     };
-    fetchBySlug();
+    fetch();
   }, [slug]);
 
+  // Fetch profile for authenticated users
+  useEffect(() => {
+    if (!user) { setProfileLoaded(true); return; }
+    const fetchProfile = async () => {
+      const { data } = await supabase.from("profiles").select("name, phone, email").eq("id", user.id).maybeSingle();
+      const name = data?.name || user.user_metadata?.name || "";
+      const phone = data?.phone || "";
+      const email = data?.email || user.email || "";
+      setProfileName(name);
+      setProfilePhone(phone);
+      setGuestName(name);
+      setGuestPhone(phone);
+      setGuestEmail(email);
+      setProfileLoaded(true);
+    };
+    fetchProfile();
+  }, [user]);
+
+  const dateIsOperating = date ? isOperatingDay(operatingDays, date) : true;
+  const showEnvironmentPicker = (mode === "tables" && hasEnvironments) || mode === "environments";
+  const slotEnvironments = timeSlot ? getAvailableEnvironmentsForSlot(timeSlot) : environments;
+
+  // Disable days that are not operating
+  const calendarDisabledDays = useMemo(() => {
+    return (day: Date) => {
+      if (day < new Date(new Date().toDateString())) return true;
+      const dateStr = format(day, "yyyy-MM-dd");
+      return !isOperatingDay(operatingDays, dateStr);
+    };
+  }, [operatingDays]);
+
+  const canContinue = !!date && dateIsOperating && !!timeSlot && parseInt(peopleCount) > 0 &&
+    (mode !== "environments" || !restaurant?.environment_required || !!environmentId);
+
+  // Handlers
+  const handleDateSelect = (day: Date | undefined) => {
+    if (!day) return;
+    setDate(format(day, "yyyy-MM-dd"));
+    setTimeSlot("");
+    setEnvironmentId("");
+  };
+
+  const handlePeopleChange = (v: string) => {
+    setPeopleCount(v);
+    setTimeSlot("");
+    setEnvironmentId("");
+  };
+
+  const goToStep2 = () => {
+    if (canContinue) setStep("identification");
+  };
+
+  const goBackToStep1 = () => {
+    setStep("selection");
+  };
+
+  // Re-validate availability when returning to step 2 or submitting
+  const revalidateSlot = (): boolean => {
+    if (!availableSlots.includes(timeSlot)) {
+      toast.error("Este horário não está mais disponível. Selecione outro.");
+      setStep("selection");
+      setTimeSlot("");
+      return false;
+    }
+    return true;
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!restaurant || submitting) return;
+
+    if (!guestName.trim()) { toast.error("Informe seu nome."); return; }
+    if (!guestPhone.trim()) { toast.error("Informe seu telefone/WhatsApp."); return; }
+    if (!guestEmail.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(guestEmail.trim())) {
+      toast.error("Informe um e-mail válido."); return;
+    }
+
+    if (!revalidateSlot()) return;
+
+    let tableId: string | null = null;
+    if (mode === "tables") {
+      const table = findBestTable(timeSlot, environmentId || null);
+      if (!table) {
+        toast.error("Não há mesa disponível para este horário e número de pessoas.");
+        setStep("selection");
+        setTimeSlot("");
+        return;
+      }
+      tableId = table.id;
+    }
+
+    if (mode === "environments" && environmentId) {
+      const remaining = getRemainingCapacity(timeSlot, environmentId);
+      if (remaining !== null && remaining < parseInt(peopleCount)) {
+        toast.error("Capacidade insuficiente neste ambiente.");
+        setStep("selection");
+        return;
+      }
+    }
+
+    setSubmitting(true);
+
+    if (user) {
+      const profileUpdates: Record<string, string> = {};
+      if (guestName && guestName !== profileName) profileUpdates.name = guestName;
+      if (guestPhone && guestPhone !== profilePhone) profileUpdates.phone = guestPhone;
+      if (Object.keys(profileUpdates).length > 0) {
+        await supabase.from("profiles").update(profileUpdates).eq("id", user.id);
+      }
+    }
+
+    const autoConfirm = restaurant.auto_confirm_reservations === true;
+
+    const reservationData = {
+      restaurant_id: restaurant.id,
+      user_id: user?.id ?? null,
+      date,
+      time_slot: timeSlot,
+      people_count: parseInt(peopleCount),
+      guest_name: guestName.trim(),
+      guest_phone: guestPhone.trim(),
+      guest_email: guestEmail.trim(),
+      preferred_environment_id: environmentId || null,
+      table_id: tableId,
+      notes: notes || null,
+      source: "online" as const,
+      ...(autoConfirm ? { status: "confirmed" as const } : {}),
+    };
+
+    const { data: { session: currentSession } } = await supabase.auth.getSession();
+    const isAuthenticated = !!currentSession?.user;
+
+    if (isAuthenticated) {
+      reservationData.user_id = currentSession.user.id;
+      const { data: inserted, error: insertError } = await supabase.from("reservations")
+        .insert(reservationData).select("id").single();
+      setSubmitting(false);
+      if (insertError) { toast.error("Erro ao criar reserva: " + insertError.message); return; }
+      if (inserted) {
+        sendReservationEmail("confirmation", inserted.id);
+        notifyAdminNewReservation(inserted.id);
+      }
+    } else {
+      reservationData.user_id = null;
+      const { error: insertError } = await supabase.from("reservations").insert(reservationData);
+      setSubmitting(false);
+      if (insertError) { toast.error("Erro ao criar reserva: " + insertError.message); return; }
+      const lookup = { restaurantId: restaurant.id, date, timeSlot, guestEmail: guestEmail.trim() };
+      sendReservationEmailByLookup("confirmation", lookup);
+      supabase.functions.invoke("notify-admin-new-reservation", {
+        body: { lookup, eventType: "new_reservation_admin" },
+      }).catch((e) => console.error("Admin notification error:", e));
+    }
+
+    setStep("confirmed");
+    toast.success("Reserva criada com sucesso!");
+  };
+
+  // Loading state
   if (loading) {
     return (
-      <div className="container py-12">
-        <div className="mx-auto max-w-lg">
-          <div className="h-48 animate-pulse rounded-xl bg-muted" />
-          <div className="mt-6 h-8 w-2/3 animate-pulse rounded bg-muted" />
-          <div className="mt-8 space-y-4">
-            <div className="h-16 animate-pulse rounded-xl bg-muted" />
-            <div className="h-16 animate-pulse rounded-xl bg-muted" />
-          </div>
-        </div>
+      <div className="flex min-h-[70vh] items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
       </div>
     );
   }
 
   if (!restaurant) {
     return (
-      <div className="container py-20 text-center text-muted-foreground">
+      <div className="flex min-h-[70vh] items-center justify-center px-4 text-center text-muted-foreground">
         Restaurante não encontrado.
       </div>
     );
   }
 
-  const whatsappNumber = restaurant.phone.replace(/\D/g, "");
-  const whatsappMessage = encodeURIComponent(
-    `Olá! Gostaria de fazer uma reserva no ${restaurant.name}. Pode me ajudar?`
-  );
-  const whatsappUrl = `https://wa.me/55${whatsappNumber}?text=${whatsappMessage}`;
+  const selectedDate = date ? new Date(date + "T00:00:00") : undefined;
+  const formattedDate = selectedDate
+    ? format(selectedDate, "dd 'de' MMMM", { locale: ptBR })
+    : "";
 
-  return (
-    <div className="container py-12">
-      <div className="mx-auto max-w-lg">
-        {/* Restaurant header */}
-        {restaurant.images && restaurant.images.length > 0 ? (
-          <div className="aspect-[16/9] overflow-hidden rounded-xl">
-            <img
-              src={restaurant.images[0]}
-              alt={restaurant.name}
-              className="h-full w-full object-cover"
-            />
-          </div>
-        ) : (
-          <div className="aspect-[16/9] rounded-xl bg-gradient-to-br from-primary/20 to-accent/20" />
+  // ─── CONFIRMED ────────────────────────────────────
+  if (step === "confirmed") {
+    return (
+      <div className="mx-auto flex min-h-[70vh] max-w-md flex-col items-center justify-center px-5 py-10 text-center">
+        <div className="mb-6 flex h-20 w-20 items-center justify-center rounded-full bg-accent/10">
+          <CheckCircle2 className="h-10 w-10 text-accent" />
+        </div>
+        <h1 className="font-serif text-2xl font-bold">Reserva confirmada!</h1>
+        <p className="mt-2 text-lg font-medium">{restaurant.name}</p>
+        <div className="mt-4 flex flex-wrap justify-center gap-3 text-sm text-muted-foreground">
+          <span className="flex items-center gap-1.5 rounded-full bg-muted px-3 py-1.5">
+            <CalendarDays className="h-3.5 w-3.5" /> {formattedDate}
+          </span>
+          <span className="flex items-center gap-1.5 rounded-full bg-muted px-3 py-1.5">
+            <Clock className="h-3.5 w-3.5" /> {timeSlot}
+          </span>
+          <span className="flex items-center gap-1.5 rounded-full bg-muted px-3 py-1.5">
+            <Users className="h-3.5 w-3.5" /> {peopleCount} {parseInt(peopleCount) === 1 ? "pessoa" : "pessoas"}
+          </span>
+        </div>
+        {guestEmail && (
+          <p className="mt-6 text-sm text-muted-foreground">
+            Enviamos os detalhes para <span className="font-medium text-foreground">{guestEmail}</span>
+          </p>
         )}
-
-        <div className="mt-6 text-center">
-          <h1 className="font-serif text-2xl font-bold">{restaurant.name}</h1>
-          <div className="mt-2 flex flex-wrap justify-center gap-3 text-sm text-muted-foreground">
-            {restaurant.location && (
-              <span className="flex items-center gap-1">
-                <MapPin className="h-3.5 w-3.5" />
-                {restaurant.location}
-              </span>
-            )}
-            {restaurant.phone && (
-              <span className="flex items-center gap-1">
-                <Phone className="h-3.5 w-3.5" />
-                {restaurant.phone}
-              </span>
-            )}
-          </div>
-          {restaurant.description && (
-            <p className="mt-3 text-sm text-muted-foreground">{restaurant.description}</p>
+        <div className="mt-8 w-full space-y-3">
+          {user ? (
+            <Button variant="outline" className="w-full" asChild>
+              <a href="/my-reservations">Ver minhas reservas</a>
+            </Button>
+          ) : (
+            <>
+              <Button
+                variant="outline"
+                className="w-full"
+                onClick={() => {
+                  setStep("selection");
+                  setDate("");
+                  setTimeSlot("");
+                  setNotes("");
+                  setEnvironmentId("");
+                }}
+              >
+                Fazer outra reserva
+              </Button>
+              <p className="text-xs text-muted-foreground">
+                Quer acompanhar suas reservas?{" "}
+                <a href="/signup" className="font-medium text-primary underline underline-offset-2">
+                  Crie sua conta
+                </a>
+              </p>
+            </>
           )}
         </div>
+      </div>
+    );
+  }
 
-        {/* Channel choice */}
-        <div className="mt-8 space-y-3">
-          <p className="text-center text-sm font-medium text-muted-foreground">
-            Como você prefere reservar?
-          </p>
+  // ─── MAIN LAYOUT ──────────────────────────────────
+  return (
+    <div className="mx-auto max-w-md px-4 pb-10 pt-6">
+      {/* Restaurant mini header */}
+      <div className="mb-6 text-center">
+        {restaurant.images && restaurant.images.length > 0 ? (
+          <div className="mx-auto mb-4 h-16 w-16 overflow-hidden rounded-full border-2 border-border shadow-sm">
+            <img src={restaurant.images[0]} alt={restaurant.name} className="h-full w-full object-cover" />
+          </div>
+        ) : (
+          <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-primary/10 text-lg font-bold text-primary">
+            {restaurant.name.charAt(0)}
+          </div>
+        )}
+        <h1 className="font-serif text-xl font-bold">{restaurant.name}</h1>
+        {restaurant.location && (
+          <p className="mt-1 text-xs text-muted-foreground">{restaurant.location}</p>
+        )}
+      </div>
 
-          <Card
-            className="cursor-pointer transition-shadow hover:shadow-md"
-            onClick={() => navigate(`/restaurants/${restaurant.id}`)}
-          >
-            <CardContent className="flex items-center gap-4 p-5">
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary/10">
-                <CalendarCheck className="h-6 w-6 text-primary" />
-              </div>
-              <div className="flex-1">
-                <p className="font-semibold">Reservar pelo app</p>
-                <p className="text-sm text-muted-foreground">
-                  Escolha data, horário e confirme na hora
-                </p>
-              </div>
-            </CardContent>
-          </Card>
-
-          <a href={whatsappUrl} target="_blank" rel="noopener noreferrer">
-            <Card className="cursor-pointer transition-shadow hover:shadow-md">
-              <CardContent className="flex items-center gap-4 p-5">
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-accent/10">
-                  <MessageCircle className="h-6 w-6 text-accent-foreground" />
-                </div>
-                <div className="flex-1">
-                  <p className="font-semibold">Reservar pelo WhatsApp</p>
-                  <p className="text-sm text-muted-foreground">
-                    Converse diretamente com o restaurante
-                  </p>
-                </div>
-              </CardContent>
-            </Card>
-          </a>
-
-          <p className="text-center text-xs text-muted-foreground">
-            Pelo WhatsApp, a reserva só é confirmada após resposta do restaurante.
-          </p>
+      {/* Step indicator */}
+      <div className="mb-6 flex items-center justify-center gap-2">
+        <div className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold ${
+          step === "selection" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"
+        }`}>
+          1
+        </div>
+        <div className="h-px w-8 bg-border" />
+        <div className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold ${
+          step === "identification" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"
+        }`}>
+          2
         </div>
       </div>
+
+      {/* ─── STEP 1: SELECTION ─────────────────────── */}
+      {step === "selection" && (
+        <div className="space-y-5">
+          {/* People count */}
+          <div className="space-y-2">
+            <Label className="text-sm font-semibold">Quantas pessoas?</Label>
+            <div className="flex flex-wrap gap-2">
+              {[1, 2, 3, 4, 5, 6, 7, 8, 10, 12].map((n) => (
+                <button
+                  key={n}
+                  type="button"
+                  onClick={() => handlePeopleChange(n.toString())}
+                  className={`flex h-10 w-10 items-center justify-center rounded-full text-sm font-medium transition-all ${
+                    parseInt(peopleCount) === n
+                      ? "bg-primary text-primary-foreground shadow-md"
+                      : "bg-muted text-foreground hover:bg-muted/80"
+                  }`}
+                >
+                  {n}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Date picker */}
+          <div className="space-y-2">
+            <Label className="text-sm font-semibold">Quando?</Label>
+            <div className="flex justify-center rounded-xl border border-border bg-card p-2">
+              <Calendar
+                mode="single"
+                selected={selectedDate}
+                onSelect={handleDateSelect}
+                disabled={calendarDisabledDays}
+                locale={ptBR}
+                className="!p-0"
+              />
+            </div>
+          </div>
+
+          {/* Environment picker */}
+          {showEnvironmentPicker && date && dateIsOperating && (
+            <div className="space-y-2">
+              <Label className="text-sm font-semibold">
+                Ambiente {mode === "environments" && restaurant?.environment_required ? <span className="text-destructive">*</span> : ""}
+              </Label>
+              <Select value={environmentId} onValueChange={(v) => { setEnvironmentId(v); setTimeSlot(""); }}>
+                <SelectTrigger><SelectValue placeholder={mode === "environments" ? "Selecione o ambiente" : "Sem preferência"} /></SelectTrigger>
+                <SelectContent>
+                  {mode === "tables" && <SelectItem value="__any">Sem preferência</SelectItem>}
+                  {slotEnvironments.map((env) => (
+                    <SelectItem key={env.id} value={env.id}>{env.name}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
+
+          {/* Time slots */}
+          {date && dateIsOperating && (
+            <div className="space-y-2">
+              <Label className="text-sm font-semibold">Horário</Label>
+              {availLoading ? (
+                <div className="flex items-center justify-center py-6">
+                  <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+                </div>
+              ) : availableSlots.length > 0 ? (
+                <div className="grid grid-cols-4 gap-2">
+                  {availableSlots.map((s) => {
+                    const remaining = getRemainingCapacity(s, environmentId || null);
+                    return (
+                      <button
+                        key={s}
+                        type="button"
+                        onClick={() => setTimeSlot(s)}
+                        className={`relative rounded-lg border px-2 py-2.5 text-sm font-medium transition-all ${
+                          timeSlot === s
+                            ? "border-primary bg-primary text-primary-foreground shadow-md"
+                            : "border-border bg-card text-foreground hover:border-primary/50"
+                        }`}
+                      >
+                        {s}
+                        {remaining !== null && (
+                          <span className={`block text-[10px] font-normal ${
+                            timeSlot === s ? "text-primary-foreground/70" : "text-muted-foreground"
+                          }`}>
+                            {remaining} {remaining === 1 ? "vaga" : "vagas"}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : (
+                <p className="py-4 text-center text-sm text-muted-foreground">
+                  Sem horários disponíveis para {peopleCount} {parseInt(peopleCount) === 1 ? "pessoa" : "pessoas"}
+                </p>
+              )}
+            </div>
+          )}
+
+          {date && !dateIsOperating && (
+            <p className="text-center text-sm text-destructive">Restaurante fechado neste dia</p>
+          )}
+
+          {/* Continue button */}
+          <Button
+            className="w-full"
+            size="lg"
+            disabled={!canContinue}
+            onClick={goToStep2}
+          >
+            Continuar
+          </Button>
+        </div>
+      )}
+
+      {/* ─── STEP 2: IDENTIFICATION ───────────────── */}
+      {step === "identification" && (
+        <div className="space-y-5">
+          {/* Back button */}
+          <button
+            type="button"
+            onClick={goBackToStep1}
+            className="flex items-center gap-1 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+          >
+            <ChevronLeft className="h-4 w-4" /> Alterar seleção
+          </button>
+
+          {/* Reservation summary */}
+          <div className="flex items-center justify-between rounded-xl border border-border bg-muted/50 px-4 py-3">
+            <div className="flex items-center gap-3 text-sm">
+              <span className="flex items-center gap-1 font-medium">
+                <CalendarDays className="h-3.5 w-3.5 text-primary" /> {formattedDate}
+              </span>
+              <span className="text-muted-foreground">·</span>
+              <span className="flex items-center gap-1 font-medium">
+                <Clock className="h-3.5 w-3.5 text-primary" /> {timeSlot}
+              </span>
+              <span className="text-muted-foreground">·</span>
+              <span className="flex items-center gap-1 font-medium">
+                <Users className="h-3.5 w-3.5 text-primary" /> {peopleCount}
+              </span>
+            </div>
+          </div>
+
+          {/* Form */}
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div className="space-y-2">
+              <Label>Nome <span className="text-destructive">*</span></Label>
+              <Input
+                value={guestName}
+                onChange={(e) => setGuestName(e.target.value)}
+                placeholder="Seu nome completo"
+                required
+                autoFocus
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label>WhatsApp / Telefone <span className="text-destructive">*</span></Label>
+              <Input
+                value={guestPhone}
+                onChange={(e) => setGuestPhone(e.target.value)}
+                placeholder="(11) 99999-9999"
+                required
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label>E-mail <span className="text-destructive">*</span></Label>
+              <Input
+                type="email"
+                value={guestEmail}
+                onChange={(e) => setGuestEmail(e.target.value)}
+                placeholder="seu@email.com"
+                required
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label>Observações</Label>
+              <Textarea
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                placeholder="Alergias, cadeira infantil, aniversário..."
+                rows={2}
+              />
+            </div>
+
+            <Button type="submit" className="w-full" size="lg" disabled={submitting}>
+              {submitting ? (
+                <span className="flex items-center gap-2">
+                  <Loader2 className="h-4 w-4 animate-spin" /> Confirmando...
+                </span>
+              ) : (
+                "Confirmar Reserva"
+              )}
+            </Button>
+
+            {!user && (
+              <p className="text-center text-xs text-muted-foreground">
+                Sem necessidade de criar conta
+              </p>
+            )}
+          </form>
+        </div>
+      )}
     </div>
   );
 };
