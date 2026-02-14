@@ -1,0 +1,13 @@
+<svg width="512" height="512" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- Background -->
+  <rect width="512" height="512" fill="white"/>
+  
+  <!-- Top left square -->
+  <rect x="128" y="128" width="120" height="120" fill="#0A1628"/>
+  
+  <!-- Bottom left square -->
+  <rect x="128" y="264" width="120" height="120" fill="#0A1628"/>
+  
+  <!-- Bottom right square -->
+  <rect x="264" y="264" width="120" height="120" fill="#0A1628"/>
+</svg>
