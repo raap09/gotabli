@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import {
-  Users, Settings, UsersRound, BarChart3, Link2, Copy,
+  Users, Settings, UsersRound, BarChart3, Link2, Copy, CreditCard,
   Check, X, ChevronDown, Clock, Percent, CalendarCheck, ExternalLink,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -17,6 +17,7 @@ import ReservationAgenda from "@/components/ReservationAgenda";
 import type { Tables } from "@/integrations/supabase/types";
 import { sendReservationEmail, notifyAdminCancellation } from "@/lib/email";
 import { trackEvent } from "@/lib/analytics";
+import { useSubscription } from "@/hooks/useSubscription";
 
 type ReservationRow = Tables<"reservations">;
 
@@ -28,6 +29,8 @@ const AdminDashboard = () => {
   const [editingReservation, setEditingReservation] = useState<ReservationRow | null>(null);
   const [pendingModalOpen, setPendingModalOpen] = useState(false);
   const [linkOpen, setLinkOpen] = useState(false);
+
+  const { subscription, isFounder, loading: subLoading } = useSubscription(restaurant?.id ?? null);
 
   useEffect(() => {
     if (!user) return;
@@ -188,7 +191,7 @@ const AdminDashboard = () => {
     }
   };
 
-  if (loading) {
+  if (loading || subLoading) {
     return <div className="container py-12"><div className="h-64 animate-pulse rounded-xl bg-muted" /></div>;
   }
 
@@ -198,6 +201,26 @@ const AdminDashboard = () => {
         <h1 className="mb-4 font-serif text-2xl font-bold">Painel do Restaurante</h1>
         <p className="mb-6 text-muted-foreground">Você não tem um restaurante cadastrado ainda.</p>
         <Link to="/register-restaurant"><Button>Cadastrar Restaurante</Button></Link>
+      </div>
+    );
+  }
+
+  // Access control: block if subscription expired and not founder (superadmins bypass)
+  const isExpired = subscription && subscription.status === "expired" && !isFounder && userRole !== "superadmin";
+  const isTrialExpired = subscription && subscription.status === "trial" && !isFounder && userRole !== "superadmin" &&
+    new Date(subscription.trial_end) < new Date();
+
+  if (isExpired || isTrialExpired) {
+    return (
+      <div className="container max-w-lg py-20 text-center">
+        <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-2xl bg-destructive/10">
+          <CreditCard className="h-8 w-8 text-destructive" />
+        </div>
+        <h1 className="mb-2 font-serif text-2xl font-bold">Assinatura Inativa</h1>
+        <p className="mb-6 text-muted-foreground">
+          Seu período de trial expirou. Ative sua assinatura para continuar usando o painel.
+        </p>
+        <Link to="/admin/subscription"><Button size="lg">Ver Meu Plano</Button></Link>
       </div>
     );
   }
@@ -221,6 +244,12 @@ const AdminDashboard = () => {
             <Button variant="outline" size="sm" className="gap-1.5">
               <UsersRound className="h-4 w-4" />
               <span className="hidden sm:inline">Clientes</span>
+            </Button>
+          </Link>
+          <Link to="/admin/subscription">
+            <Button variant="outline" size="sm" className="gap-1.5">
+              <CreditCard className="h-4 w-4" />
+              <span className="hidden sm:inline">Plano</span>
             </Button>
           </Link>
           <Link to="/admin/settings">
