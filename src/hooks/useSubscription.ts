@@ -59,6 +59,7 @@ export const useSubscription = (restaurantId: string | null) => {
   const [billingHistory, setBillingHistory] = useState<any[]>([]);
   const [isFounder, setIsFounder] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [stripeLoading, setStripeLoading] = useState(true);
   const [stripeSubscriptions, setStripeSubscriptions] = useState<StripeSubscription[]>([]);
   const [stripeCustomerId, setStripeCustomerId] = useState<string | null>(null);
 
@@ -84,6 +85,7 @@ export const useSubscription = (restaurantId: string | null) => {
 
   // Check Stripe subscription status
   const checkStripeStatus = useCallback(async () => {
+    setStripeLoading(true);
     try {
       const { data, error } = await supabase.functions.invoke("check-subscription");
       if (error) {
@@ -94,6 +96,8 @@ export const useSubscription = (restaurantId: string | null) => {
       setStripeCustomerId(data?.customer_id ?? null);
     } catch (err) {
       console.error("Failed to check Stripe status:", err);
+    } finally {
+      setStripeLoading(false);
     }
   }, []);
 
@@ -142,7 +146,7 @@ export const useSubscription = (restaurantId: string | null) => {
     const { data, error } = await supabase.functions.invoke("customer-portal");
     if (error) throw error;
     if (data?.url) {
-      window.location.href = data.url;
+      window.open(data.url, "_blank");
     }
   };
 
@@ -178,7 +182,7 @@ export const useSubscription = (restaurantId: string | null) => {
     restaurantAddons,
     billingHistory,
     isFounder,
-    loading,
+    loading: loading || stripeLoading,
     stripeSubscriptions,
     stripeCustomerId,
     activateAddon,
