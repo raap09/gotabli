@@ -26,6 +26,7 @@ export type Database = {
           price_cents: number
           slug: string
           sort_order: number
+          stripe_price_id: string | null
           trial_days: number
           updated_at: string
         }
@@ -40,6 +41,7 @@ export type Database = {
           price_cents?: number
           slug: string
           sort_order?: number
+          stripe_price_id?: string | null
           trial_days?: number
           updated_at?: string
         }
@@ -54,6 +56,7 @@ export type Database = {
           price_cents?: number
           slug?: string
           sort_order?: number
+          stripe_price_id?: string | null
           trial_days?: number
           updated_at?: string
         }
@@ -597,6 +600,7 @@ export type Database = {
           id: string
           restaurant_id: string
           status: Database["public"]["Enums"]["addon_status"]
+          stripe_subscription_id: string | null
           trial_end: string | null
           trial_start: string | null
           updated_at: string
@@ -611,6 +615,7 @@ export type Database = {
           id?: string
           restaurant_id: string
           status?: Database["public"]["Enums"]["addon_status"]
+          stripe_subscription_id?: string | null
           trial_end?: string | null
           trial_start?: string | null
           updated_at?: string
@@ -625,6 +630,7 @@ export type Database = {
           id?: string
           restaurant_id?: string
           status?: Database["public"]["Enums"]["addon_status"]
+          stripe_subscription_id?: string | null
           trial_end?: string | null
           trial_start?: string | null
           updated_at?: string
@@ -827,6 +833,8 @@ export type Database = {
           id: string
           restaurant_id: string
           status: Database["public"]["Enums"]["subscription_status"]
+          stripe_customer_id: string | null
+          stripe_subscription_id: string | null
           trial_end: string
           trial_start: string
           updated_at: string
@@ -840,6 +848,8 @@ export type Database = {
           id?: string
           restaurant_id: string
           status?: Database["public"]["Enums"]["subscription_status"]
+          stripe_customer_id?: string | null
+          stripe_subscription_id?: string | null
           trial_end?: string
           trial_start?: string
           updated_at?: string
@@ -853,6 +863,8 @@ export type Database = {
           id?: string
           restaurant_id?: string
           status?: Database["public"]["Enums"]["subscription_status"]
+          stripe_customer_id?: string | null
+          stripe_subscription_id?: string | null
           trial_end?: string
           trial_start?: string
           updated_at?: string
