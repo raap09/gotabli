@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 
 export interface Subscription {
@@ -11,6 +11,8 @@ export interface Subscription {
   current_period_end: string | null;
   base_price_cents: number;
   cancelled_at: string | null;
+  stripe_customer_id: string | null;
+  stripe_subscription_id: string | null;
 }
 
 export interface AddonDefinition {
@@ -24,6 +26,7 @@ export interface AddonDefinition {
   is_coming_soon: boolean;
   icon: string;
   sort_order: number;
+  stripe_price_id: string | null;
 }
 
 export interface RestaurantAddon {
@@ -37,6 +40,16 @@ export interface RestaurantAddon {
   cancelled_at: string | null;
   cancel_at_period_end: boolean;
   current_period_end: string | null;
+  stripe_subscription_id: string | null;
+}
+
+export interface StripeSubscription {
+  id: string;
+  status: string;
+  product_id: string;
+  price_id: string;
+  current_period_end: string;
+  trial_end: string | null;
 }
 
 export const useSubscription = (restaurantId: string | null) => {
@@ -46,8 +59,10 @@ export const useSubscription = (restaurantId: string | null) => {
   const [billingHistory, setBillingHistory] = useState<any[]>([]);
   const [isFounder, setIsFounder] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [stripeSubscriptions, setStripeSubscriptions] = useState<StripeSubscription[]>([]);
+  const [stripeCustomerId, setStripeCustomerId] = useState<string | null>(null);
 
-  const fetchAll = async () => {
+  const fetchAll = useCallback(async () => {
     if (!restaurantId) { setLoading(false); return; }
     setLoading(true);
 
@@ -65,9 +80,27 @@ export const useSubscription = (restaurantId: string | null) => {
     setBillingHistory(billRes.data ?? []);
     setIsFounder(restRes.data?.is_founder ?? false);
     setLoading(false);
-  };
+  }, [restaurantId]);
 
-  useEffect(() => { fetchAll(); }, [restaurantId]);
+  // Check Stripe subscription status
+  const checkStripeStatus = useCallback(async () => {
+    try {
+      const { data, error } = await supabase.functions.invoke("check-subscription");
+      if (error) {
+        console.error("Error checking Stripe subscription:", error);
+        return;
+      }
+      setStripeSubscriptions(data?.subscriptions ?? []);
+      setStripeCustomerId(data?.customer_id ?? null);
+    } catch (err) {
+      console.error("Failed to check Stripe status:", err);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchAll();
+    checkStripeStatus();
+  }, [fetchAll, checkStripeStatus]);
 
   const activateAddon = async (addonId: string, trialDays: number) => {
     if (!restaurantId) return;
@@ -95,20 +128,27 @@ export const useSubscription = (restaurantId: string | null) => {
     await fetchAll();
   };
 
-  const activateSubscription = async () => {
-    if (!restaurantId || !subscription) return;
-    const now = new Date();
-    const periodEnd = new Date(now.getTime() + 30 * 86400000);
-    const { error } = await supabase
-      .from("subscriptions")
-      .update({
-        status: "active",
-        current_period_start: now.toISOString().split("T")[0],
-        current_period_end: periodEnd.toISOString().split("T")[0],
-      } as any)
-      .eq("id", subscription.id) as any;
+  const createCheckout = async (priceId?: string, mode: string = "subscription") => {
+    const { data, error } = await supabase.functions.invoke("create-checkout", {
+      body: { price_id: priceId, mode, restaurant_id: restaurantId },
+    });
     if (error) throw error;
-    await fetchAll();
+    if (data?.url) {
+      window.open(data.url, "_blank");
+    }
+  };
+
+  const openCustomerPortal = async () => {
+    const { data, error } = await supabase.functions.invoke("customer-portal");
+    if (error) throw error;
+    if (data?.url) {
+      window.open(data.url, "_blank");
+    }
+  };
+
+  const activateSubscription = async () => {
+    // Redirect to Stripe Checkout for the core plan
+    await createCheckout();
   };
 
   const getTrialDaysRemaining = () => {
@@ -139,9 +179,14 @@ export const useSubscription = (restaurantId: string | null) => {
     billingHistory,
     isFounder,
     loading,
+    stripeSubscriptions,
+    stripeCustomerId,
     activateAddon,
     cancelAddon,
     activateSubscription,
+    createCheckout,
+    openCustomerPortal,
+    checkStripeStatus,
     getTrialDaysRemaining,
     getMonthlyTotal,
     refetch: fetchAll,

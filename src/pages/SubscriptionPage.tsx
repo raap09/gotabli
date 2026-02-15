@@ -2,14 +2,13 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { useSubscription } from "@/hooks/useSubscription";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
-import { ArrowLeft, Crown, Sparkles, Check, X, Clock, CreditCard, Zap, TrendingUp, Bot, Megaphone, DollarSign, Plug, Building2 } from "lucide-react";
-import { useNavigate } from "react-router-dom";
-import type { Tables } from "@/integrations/supabase/types";
+import { ArrowLeft, Crown, Sparkles, Check, X, CreditCard, Zap, TrendingUp, Bot, Megaphone, DollarSign, Plug, Building2, ExternalLink } from "lucide-react";
+import { useNavigate, useSearchParams } from "react-router-dom";
 
 const iconMap: Record<string, React.ElementType> = {
   Bot, TrendingUp, Megaphone, DollarSign, Plug, Building2, Sparkles, Zap,
@@ -27,6 +26,7 @@ const formatCents = (cents: number) => `R$ ${(cents / 100).toFixed(2).replace(".
 const SubscriptionPage = () => {
   const { user, userRole } = useAuth();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const [restaurantId, setRestaurantId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -41,10 +41,21 @@ const SubscriptionPage = () => {
     fetch();
   }, [user, userRole]);
 
+  // Handle checkout callback
+  useEffect(() => {
+    const checkoutStatus = searchParams.get("checkout");
+    if (checkoutStatus === "success") {
+      toast.success("Pagamento realizado com sucesso! Sua assinatura está sendo ativada.");
+    } else if (checkoutStatus === "cancel") {
+      toast.info("Checkout cancelado.");
+    }
+  }, [searchParams]);
+
   const {
     subscription, addons, restaurantAddons, billingHistory, isFounder,
-    loading, activateAddon, cancelAddon, activateSubscription,
-    getTrialDaysRemaining, getMonthlyTotal,
+    loading, stripeSubscriptions, stripeCustomerId,
+    activateAddon, cancelAddon, createCheckout, openCustomerPortal,
+    getTrialDaysRemaining, getMonthlyTotal, checkStripeStatus,
   } = useSubscription(restaurantId);
 
   if (loading) {
@@ -63,16 +74,27 @@ const SubscriptionPage = () => {
   const trialDays = getTrialDaysRemaining();
   const monthlyTotal = getMonthlyTotal();
   const status = statusConfig[subscription.status] ?? statusConfig.expired;
+  const hasStripeSubscription = stripeSubscriptions.length > 0;
 
   const activeAddonIds = restaurantAddons.filter(ra => ra.status !== "cancelled").map(ra => ra.addon_id);
   const availableAddons = addons.filter(a => !a.is_coming_soon || activeAddonIds.includes(a.id));
 
-  const handleActivate = async (addonId: string, trialDays: number) => {
-    try {
-      await activateAddon(addonId, trialDays);
-      toast.success("Add-on ativado!");
-    } catch {
-      toast.error("Erro ao ativar add-on");
+  const handleActivateAddon = async (addon: any) => {
+    if ((addon as any).stripe_price_id && addon.trial_days === 0) {
+      // Redirect to Stripe checkout for this add-on
+      try {
+        await createCheckout((addon as any).stripe_price_id, "subscription");
+      } catch {
+        toast.error("Erro ao iniciar checkout");
+      }
+    } else {
+      // Activate with trial locally
+      try {
+        await activateAddon(addon.id, addon.trial_days);
+        toast.success("Add-on ativado!");
+      } catch {
+        toast.error("Erro ao ativar add-on");
+      }
     }
   };
 
@@ -87,10 +109,18 @@ const SubscriptionPage = () => {
 
   const handleActivateSubscription = async () => {
     try {
-      await activateSubscription();
-      toast.success("Assinatura ativada! (simulação)");
+      await createCheckout();
+      toast.info("Redirecionando para o checkout...");
     } catch {
-      toast.error("Erro ao ativar assinatura");
+      toast.error("Erro ao iniciar checkout");
+    }
+  };
+
+  const handleManageSubscription = async () => {
+    try {
+      await openCustomerPortal();
+    } catch {
+      toast.error("Erro ao abrir portal de gerenciamento");
     }
   };
 
@@ -125,6 +155,7 @@ const SubscriptionPage = () => {
                   <h2 className="text-xl font-bold">GoTabli Core</h2>
                   {isFounder && <Badge className="bg-amber-500/15 text-amber-700 border-amber-500/30">Founder</Badge>}
                   <Badge variant={status.variant}>{status.label}</Badge>
+                  {hasStripeSubscription && <Badge variant="outline" className="text-xs text-emerald-600 border-emerald-500/30">Stripe ✓</Badge>}
                 </div>
                 <p className="text-sm text-muted-foreground">
                   {isFounder
@@ -139,16 +170,19 @@ const SubscriptionPage = () => {
             </div>
             <div className="text-right">
               <p className="text-2xl font-bold">{isFounder ? "R$ 0" : "R$ 197"}<span className="text-sm font-normal text-muted-foreground">/mês</span></p>
-              {!isFounder && subscription.status === "trial" && (
-                <Button size="sm" className="mt-2" onClick={handleActivateSubscription}>
-                  <CreditCard className="mr-1.5 h-3.5 w-3.5" /> Ativar agora
-                </Button>
-              )}
-              {!isFounder && subscription.status === "expired" && (
-                <Button size="sm" className="mt-2" onClick={handleActivateSubscription}>
-                  <CreditCard className="mr-1.5 h-3.5 w-3.5" /> Reativar
-                </Button>
-              )}
+              <div className="mt-2 flex flex-col gap-1.5">
+                {!isFounder && (subscription.status === "trial" || subscription.status === "expired") && (
+                  <Button size="sm" onClick={handleActivateSubscription}>
+                    <CreditCard className="mr-1.5 h-3.5 w-3.5" />
+                    {subscription.status === "trial" ? "Ativar agora" : "Reativar"}
+                  </Button>
+                )}
+                {hasStripeSubscription && (
+                  <Button size="sm" variant="outline" onClick={handleManageSubscription}>
+                    <ExternalLink className="mr-1.5 h-3.5 w-3.5" /> Gerenciar assinatura
+                  </Button>
+                )}
+              </div>
             </div>
           </div>
         </CardContent>
@@ -183,17 +217,18 @@ const SubscriptionPage = () => {
               const addonTrialDays = ra?.status === "trial" && ra.trial_end
                 ? Math.max(0, Math.ceil((new Date(ra.trial_end).getTime() - Date.now()) / 86400000))
                 : 0;
+              const hasStripePriceId = !!(addon as any).stripe_price_id;
 
               return (
                 <Card key={addon.id} className={`transition-all ${isActive ? "border-primary/30 bg-primary/5" : addon.is_coming_soon ? "opacity-60" : ""}`}>
-                  <CardHeader className="pb-3">
-                    <div className="flex items-start justify-between">
+                  <CardContent className="p-4">
+                    <div className="mb-3 flex items-start justify-between">
                       <div className="flex items-center gap-3">
                         <div className={`flex h-10 w-10 items-center justify-center rounded-xl ${isActive ? "bg-primary/15" : "bg-muted"}`}>
                           <IconComp className={`h-5 w-5 ${isActive ? "text-primary" : "text-muted-foreground"}`} />
                         </div>
                         <div>
-                          <CardTitle className="text-base">{addon.name}</CardTitle>
+                          <p className="font-semibold">{addon.name}</p>
                           <p className="text-sm font-semibold text-primary">{formatCents(addon.price_cents)}/mês</p>
                         </div>
                       </div>
@@ -206,8 +241,6 @@ const SubscriptionPage = () => {
                         <Badge variant="outline" className="text-xs">Em breve</Badge>
                       )}
                     </div>
-                  </CardHeader>
-                  <CardContent>
                     <p className="mb-4 text-sm text-muted-foreground">{addon.description}</p>
                     {isActive ? (
                       <Button variant="outline" size="sm" className="w-full gap-1.5" onClick={() => handleCancel(addon.id)}>
@@ -218,9 +251,12 @@ const SubscriptionPage = () => {
                         Disponível em breve
                       </Button>
                     ) : (
-                      <Button size="sm" className="w-full gap-1.5" onClick={() => handleActivate(addon.id, addon.trial_days)}>
-                        <Check className="h-3.5 w-3.5" />
-                        {addon.trial_days > 0 ? `Testar ${addon.trial_days} dias grátis` : "Ativar agora"}
+                      <Button size="sm" className="w-full gap-1.5" onClick={() => handleActivateAddon(addon)}>
+                        {hasStripePriceId && addon.trial_days === 0 ? (
+                          <><CreditCard className="h-3.5 w-3.5" /> Assinar agora</>
+                        ) : (
+                          <><Check className="h-3.5 w-3.5" /> {addon.trial_days > 0 ? `Testar ${addon.trial_days} dias grátis` : "Ativar agora"}</>
+                        )}
                       </Button>
                     )}
                   </CardContent>
@@ -236,6 +272,11 @@ const SubscriptionPage = () => {
               <CardContent className="py-12 text-center text-muted-foreground">
                 <CreditCard className="mx-auto mb-3 h-8 w-8 opacity-50" />
                 <p>Nenhuma cobrança registrada ainda.</p>
+                {hasStripeSubscription && (
+                  <Button variant="link" className="mt-2" onClick={handleManageSubscription}>
+                    Ver cobranças no portal Stripe
+                  </Button>
+                )}
               </CardContent>
             </Card>
           ) : (
