@@ -76,6 +76,12 @@ const SubscriptionPage = () => {
   const status = statusConfig[subscription.status] ?? statusConfig.expired;
   const hasStripeSubscription = stripeSubscriptions.length > 0;
 
+  // If Stripe says subscribed but local DB is still trial/expired, show as active
+  const effectiveStatus = hasStripeSubscription && (subscription.status === "trial" || subscription.status === "expired")
+    ? statusConfig.active
+    : status;
+  const isEffectivelyActive = hasStripeSubscription || isFounder || subscription.status === "active";
+
   const activeAddonIds = restaurantAddons.filter(ra => ra.status !== "cancelled").map(ra => ra.addon_id);
   const availableAddons = addons.filter(a => !a.is_coming_soon || activeAddonIds.includes(a.id));
 
@@ -154,16 +160,16 @@ const SubscriptionPage = () => {
                 <div className="flex items-center gap-2">
                   <h2 className="text-xl font-bold">GoTabli Core</h2>
                   {isFounder && <Badge className="bg-amber-500/15 text-amber-700 border-amber-500/30">Founder</Badge>}
-                  <Badge variant={status.variant}>{status.label}</Badge>
+                  <Badge variant={effectiveStatus.variant}>{effectiveStatus.label}</Badge>
                   {hasStripeSubscription && <Badge variant="outline" className="text-xs text-emerald-600 border-emerald-500/30">Stripe ✓</Badge>}
                 </div>
                 <p className="text-sm text-muted-foreground">
                   {isFounder
                     ? "Plano base gratuito vitalício"
-                    : subscription.status === "trial"
-                      ? `${trialDays} dia${trialDays !== 1 ? "s" : ""} restante${trialDays !== 1 ? "s" : ""} de trial`
-                      : subscription.status === "active"
-                        ? `Próxima cobrança: ${subscription.current_period_end}`
+                    : isEffectivelyActive
+                      ? "Assinatura ativa via Stripe"
+                      : subscription.status === "trial"
+                        ? `${trialDays} dia${trialDays !== 1 ? "s" : ""} restante${trialDays !== 1 ? "s" : ""} de trial`
                         : "Ative sua assinatura para continuar"}
                 </p>
               </div>
@@ -171,7 +177,7 @@ const SubscriptionPage = () => {
             <div className="text-right">
               <p className="text-2xl font-bold">{isFounder ? "R$ 0" : "R$ 197"}<span className="text-sm font-normal text-muted-foreground">/mês</span></p>
               <div className="mt-2 flex flex-col gap-1.5">
-                {!isFounder && (subscription.status === "trial" || subscription.status === "expired") && (
+                {!isFounder && !isEffectivelyActive && (
                   <Button size="sm" onClick={handleActivateSubscription}>
                     <CreditCard className="mr-1.5 h-3.5 w-3.5" />
                     {subscription.status === "trial" ? "Ativar agora" : "Reativar"}
