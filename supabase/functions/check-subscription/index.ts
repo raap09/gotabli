@@ -63,6 +63,15 @@ serve(async (req) => {
 
     const allSubs = [...activeSubs.data, ...trialingSubs.data];
 
+    const safeDate = (epoch: number | null | undefined): string | null => {
+      if (!epoch || typeof epoch !== "number") return null;
+      try {
+        return new Date(epoch * 1000).toISOString();
+      } catch {
+        return null;
+      }
+    };
+
     const subscriptions = allSubs.map((sub) => {
       const item = sub.items.data[0];
       return {
@@ -70,8 +79,8 @@ serve(async (req) => {
         status: sub.status,
         product_id: item?.price?.product as string,
         price_id: item?.price?.id,
-        current_period_end: new Date(sub.current_period_end * 1000).toISOString(),
-        trial_end: sub.trial_end ? new Date(sub.trial_end * 1000).toISOString() : null,
+        current_period_end: safeDate(sub.current_period_end) ?? new Date().toISOString(),
+        trial_end: safeDate(sub.trial_end),
       };
     });
 
