@@ -12,7 +12,8 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
-import { ArrowLeft, Plus, Trash2, Save, Copy, Link2, Info, Mail, MessageSquare, Bell } from "lucide-react";
+import { ArrowLeft, Plus, Trash2, Save, Copy, Link2, Info, Mail, MessageSquare, Bell, Sparkles } from "lucide-react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import ImageUpload from "@/components/ImageUpload";
 import type { Tables } from "@/integrations/supabase/types";
 
@@ -68,12 +69,13 @@ const RestaurantSettings = () => {
     images: [] as string[],
     max_capacity_per_slot: null as number | null,
     auto_confirm_reservations: false,
+    waitlist_priority_mode: "balanced" as string,
   });
   const [days, setDays] = useState<Record<string, { enabled: boolean; open: string; close: string }>>(
     Object.fromEntries(DAYS.map((d) => [d.key, { enabled: false, open: "11:00", close: "23:00" }]))
   );
 
-  const [newTable, setNewTable] = useState({ table_number: "", capacity: 4, environment_id: "" });
+  const [newTable, setNewTable] = useState({ table_number: "", capacity: 4, min_capacity: 1, environment_id: "" });
   const [newBlock, setNewBlock] = useState({ date: "", time_slot: "", end_time: "", reason: "" });
   const [newEnv, setNewEnv] = useState({ name: "", description: "", max_capacity: "" });
 
@@ -108,6 +110,7 @@ const RestaurantSettings = () => {
         images: r.images ?? [],
         max_capacity_per_slot: (r as any).max_capacity_per_slot ?? null,
         auto_confirm_reservations: (r as any).auto_confirm_reservations ?? false,
+        waitlist_priority_mode: (r as any).waitlist_priority_mode ?? "balanced",
       });
 
       const opDays = (r.operating_days ?? {}) as Record<string, { open: string; close: string }>;
@@ -164,6 +167,7 @@ const RestaurantSettings = () => {
       slug: slugValue,
       max_capacity_per_slot: form.max_capacity_per_slot,
       auto_confirm_reservations: form.auto_confirm_reservations,
+      waitlist_priority_mode: form.waitlist_priority_mode,
     } as any).eq("id", restaurant.id) as any);
     setSaving(false);
 
@@ -185,14 +189,15 @@ const RestaurantSettings = () => {
       restaurant_id: restaurant.id,
       table_number: newTable.table_number.trim(),
       capacity: newTable.capacity,
+      min_capacity: newTable.min_capacity,
       environment_id: newTable.environment_id || null,
-    }).select().single();
+    } as any).select().single();
     if (error) {
       toast.error("Erro ao adicionar mesa");
     } else {
       toast.success("Mesa adicionada");
       setTables((prev) => [...prev, data]);
-      setNewTable({ table_number: "", capacity: 4, environment_id: "" });
+      setNewTable({ table_number: "", capacity: 4, min_capacity: 1, environment_id: "" });
     }
   };
 
@@ -392,6 +397,29 @@ const RestaurantSettings = () => {
                 </p>
               </div>
 
+              {/* Waitlist priority mode */}
+              <div className="space-y-2">
+                <Label className="flex items-center gap-1.5">
+                  <Sparkles className="h-3.5 w-3.5 text-primary" />
+                  Modo de prioridade da Fila Inteligente
+                </Label>
+                <Select value={form.waitlist_priority_mode} onValueChange={(v) => setForm((f) => ({ ...f, waitlist_priority_mode: v }))}>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="balanced">Equilibrado (padrão)</SelectItem>
+                    <SelectItem value="max_occupancy">Priorizar ocupação máxima</SelectItem>
+                    <SelectItem value="fifo">Priorizar ordem de chegada</SelectItem>
+                  </SelectContent>
+                </Select>
+                <p className="text-xs text-muted-foreground">
+                  {form.waitlist_priority_mode === "balanced" && "Combina compatibilidade de mesa + tempo de espera para sugerir o melhor encaixe."}
+                  {form.waitlist_priority_mode === "max_occupancy" && "Prioriza grupos que maximizam a ocupação da mesa, evitando desperdício de lugares."}
+                  {form.waitlist_priority_mode === "fifo" && "Sugere sempre o cliente que está esperando há mais tempo, independente do tamanho do grupo."}
+                </p>
+              </div>
+
               <div className="space-y-2">
                 <Label>Fotos do restaurante</Label>
                 <ImageUpload images={form.images} onChange={(imgs) => setForm((f) => ({ ...f, images: imgs }))} folder={restaurant?.id ?? "tmp"} maxImages={5} />
@@ -502,12 +530,29 @@ const RestaurantSettings = () => {
                 <div className="space-y-2">
                   {tables.map((t) => {
                     const envName = t.environment_id ? environments.find((e) => e.id === t.environment_id)?.name : null;
-                    return (
+                     return (
                       <div key={t.id} className="flex items-center justify-between rounded-lg border p-3">
-                        <div>
+                        <div className="flex items-center gap-3 flex-1 flex-wrap">
                           <span className="font-medium">Mesa {t.table_number}</span>
-                          <span className="ml-3 text-sm text-muted-foreground">{t.capacity} lugares</span>
-                          {envName && <Badge variant="secondary" className="ml-2 text-xs">{envName}</Badge>}
+                          <span className="text-sm text-muted-foreground">
+                            {(t as any).min_capacity ?? 1}–{t.capacity} lugares
+                          </span>
+                          {envName && <Badge variant="secondary" className="text-xs">{envName}</Badge>}
+                          <div className="flex items-center gap-1.5 ml-auto mr-2">
+                            <Label className="text-xs text-muted-foreground whitespace-nowrap">Mín</Label>
+                            <Input
+                              type="number"
+                              className="w-16 h-8 text-xs"
+                              value={(t as any).min_capacity ?? 1}
+                              min={1}
+                              max={t.capacity}
+                              onChange={async (e) => {
+                                const val = Math.max(1, Math.min(t.capacity, +e.target.value));
+                                await supabase.from("tables").update({ min_capacity: val } as any).eq("id", t.id);
+                                setTables((prev) => prev.map((tb) => tb.id === t.id ? { ...tb, min_capacity: val } as any : tb));
+                              }}
+                            />
+                          </div>
                         </div>
                         <Button variant="ghost" size="icon" onClick={() => handleDeleteTable(t.id)}>
                           <Trash2 className="h-4 w-4 text-destructive" />
@@ -525,8 +570,12 @@ const RestaurantSettings = () => {
                   <Label className="text-xs">Número/Nome</Label>
                   <Input value={newTable.table_number} onChange={(e) => setNewTable((f) => ({ ...f, table_number: e.target.value }))} placeholder="Ex: 01, A1..." maxLength={20} />
                 </div>
-                <div className="w-24 space-y-1">
-                  <Label className="text-xs">Lugares</Label>
+                <div className="w-20 space-y-1">
+                  <Label className="text-xs">Mín</Label>
+                  <Input type="number" value={newTable.min_capacity} onChange={(e) => setNewTable((f) => ({ ...f, min_capacity: Math.max(1, +e.target.value) }))} min={1} />
+                </div>
+                <div className="w-20 space-y-1">
+                  <Label className="text-xs">Máx</Label>
                   <Input type="number" value={newTable.capacity} onChange={(e) => setNewTable((f) => ({ ...f, capacity: Math.max(1, +e.target.value) }))} min={1} />
                 </div>
                 {environments.length > 0 && (
