@@ -23,6 +23,7 @@ type NotificationChannel = {
   email_enabled: boolean;
   whatsapp_enabled: boolean;
   reminder_hours: number;
+  mode?: string;
 };
 
 type OperatingMode = "tables" | "environments" | "establishment";
@@ -714,31 +715,91 @@ const RestaurantSettings = () => {
                       </div>
                     </div>
                     {isReminder && (
-                      <div className="flex items-center gap-3">
-                        <Label className="text-sm whitespace-nowrap">Antecedência</Label>
-                        <Input
-                          type="number"
-                          className="w-20"
-                          value={config?.reminder_hours ?? (eventType === "reminder_1" ? 24 : 3)}
-                          onChange={(e) => {
-                            const val = Math.max(1, parseInt(e.target.value) || (eventType === "reminder_1" ? 24 : 3));
-                            const existing = channels.find((c) => c.event_type === eventType);
-                            if (existing) {
-                              setChannels((prev) => prev.map((c) => c.event_type === eventType ? { ...c, reminder_hours: val } : c));
-                            } else {
-                              setChannels((prev) => [...prev, {
-                                id: `__${eventType}__`,
-                                restaurant_id: restaurant!.id,
-                                event_type: eventType,
-                                email_enabled: false,
-                                whatsapp_enabled: false,
-                                reminder_hours: val,
-                              }]);
-                            }
-                          }}
-                          min={1}
-                        />
-                        <span className="text-sm text-muted-foreground">horas antes</span>
+                      <div className="space-y-3">
+                        <div className="flex items-center gap-3">
+                          <Label className="text-sm whitespace-nowrap">Antecedência</Label>
+                          <Input
+                            type="number"
+                            className="w-20"
+                            value={config?.reminder_hours ?? (eventType === "reminder_1" ? 24 : 3)}
+                            onChange={(e) => {
+                              const val = Math.max(1, parseInt(e.target.value) || (eventType === "reminder_1" ? 24 : 3));
+                              const existing = channels.find((c) => c.event_type === eventType);
+                              if (existing) {
+                                setChannels((prev) => prev.map((c) => c.event_type === eventType ? { ...c, reminder_hours: val } : c));
+                              } else {
+                                setChannels((prev) => [...prev, {
+                                  id: `__${eventType}__`,
+                                  restaurant_id: restaurant!.id,
+                                  event_type: eventType,
+                                  email_enabled: false,
+                                  whatsapp_enabled: false,
+                                  reminder_hours: val,
+                                }]);
+                              }
+                            }}
+                            min={1}
+                          />
+                          <span className="text-sm text-muted-foreground">horas antes</span>
+                        </div>
+                        <div className="flex items-center gap-3">
+                          <Label className="text-sm whitespace-nowrap">Modo</Label>
+                          <div className="flex gap-2">
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant={(config?.mode ?? "informativo") === "informativo" ? "default" : "outline"}
+                              className="text-xs h-8"
+                              onClick={() => {
+                                const existing = channels.find((c) => c.event_type === eventType);
+                                if (existing) {
+                                  setChannels((prev) => prev.map((c) => c.event_type === eventType ? { ...c, mode: "informativo" } : c));
+                                } else {
+                                  setChannels((prev) => [...prev, {
+                                    id: `__${eventType}__`,
+                                    restaurant_id: restaurant!.id,
+                                    event_type: eventType,
+                                    email_enabled: false,
+                                    whatsapp_enabled: false,
+                                    reminder_hours: eventType === "reminder_1" ? 24 : 3,
+                                    mode: "informativo",
+                                  }]);
+                                }
+                              }}
+                            >
+                              📢 Informativo
+                            </Button>
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant={(config?.mode ?? "informativo") === "interativo" ? "default" : "outline"}
+                              className="text-xs h-8"
+                              onClick={() => {
+                                const existing = channels.find((c) => c.event_type === eventType);
+                                if (existing) {
+                                  setChannels((prev) => prev.map((c) => c.event_type === eventType ? { ...c, mode: "interativo" } : c));
+                                } else {
+                                  setChannels((prev) => [...prev, {
+                                    id: `__${eventType}__`,
+                                    restaurant_id: restaurant!.id,
+                                    event_type: eventType,
+                                    email_enabled: false,
+                                    whatsapp_enabled: false,
+                                    reminder_hours: eventType === "reminder_1" ? 24 : 3,
+                                    mode: "interativo",
+                                  }]);
+                                }
+                              }}
+                            >
+                              ✅ Solicitar confirmação
+                            </Button>
+                          </div>
+                        </div>
+                        {(config?.mode === "interativo") && (
+                          <p className="text-xs text-amber-600 bg-amber-50 rounded-md p-2">
+                            💡 O cliente receberá botões para confirmar presença ou cancelar a reserva diretamente pelo email.
+                          </p>
+                        )}
                       </div>
                     )}
                     <p className="text-xs text-muted-foreground">
@@ -772,6 +833,7 @@ const RestaurantSettings = () => {
                         email_enabled: ch.email_enabled,
                         whatsapp_enabled: ch.whatsapp_enabled,
                         reminder_hours: ch.reminder_hours,
+                        mode: ch.mode ?? "informativo",
                       } as any) as any);
                       if (error) hasError = true;
                       else {
@@ -792,6 +854,7 @@ const RestaurantSettings = () => {
                         email_enabled: ch.email_enabled,
                         whatsapp_enabled: ch.whatsapp_enabled,
                         reminder_hours: ch.reminder_hours,
+                        mode: ch.mode ?? "informativo",
                       } as any).eq("id", ch.id) as any);
                       if (error) hasError = true;
                     }
