@@ -680,6 +680,7 @@ export type Database = {
           status: Database["public"]["Enums"]["restaurant_status"]
           table_duration_minutes: number
           updated_at: string
+          waitlist_priority_mode: string
         }
         Insert: {
           auto_confirm_reservations?: boolean
@@ -705,6 +706,7 @@ export type Database = {
           status?: Database["public"]["Enums"]["restaurant_status"]
           table_duration_minutes?: number
           updated_at?: string
+          waitlist_priority_mode?: string
         }
         Update: {
           auto_confirm_reservations?: boolean
@@ -730,6 +732,7 @@ export type Database = {
           status?: Database["public"]["Enums"]["restaurant_status"]
           table_duration_minutes?: number
           updated_at?: string
+          waitlist_priority_mode?: string
         }
         Relationships: []
       }
@@ -901,6 +904,7 @@ export type Database = {
           environment_id: string | null
           id: string
           is_available: boolean
+          min_capacity: number | null
           restaurant_id: string
           table_number: string
         }
@@ -910,6 +914,7 @@ export type Database = {
           environment_id?: string | null
           id?: string
           is_available?: boolean
+          min_capacity?: number | null
           restaurant_id: string
           table_number: string
         }
@@ -919,6 +924,7 @@ export type Database = {
           environment_id?: string | null
           id?: string
           is_available?: boolean
+          min_capacity?: number | null
           restaurant_id?: string
           table_number?: string
         }
@@ -960,6 +966,159 @@ export type Database = {
         }
         Relationships: []
       }
+      waitlist_entries: {
+        Row: {
+          assigned_table_id: string | null
+          called_at: string | null
+          cancelled_at: string | null
+          created_at: string
+          guest_email: string
+          guest_name: string
+          guest_phone: string
+          id: string
+          joined_at: string
+          notes: string | null
+          people_count: number
+          preferred_environment_id: string | null
+          priority_mode: string
+          reservation_id: string | null
+          restaurant_id: string
+          seated_at: string | null
+          status: string
+          user_id: string | null
+        }
+        Insert: {
+          assigned_table_id?: string | null
+          called_at?: string | null
+          cancelled_at?: string | null
+          created_at?: string
+          guest_email?: string
+          guest_name: string
+          guest_phone?: string
+          id?: string
+          joined_at?: string
+          notes?: string | null
+          people_count: number
+          preferred_environment_id?: string | null
+          priority_mode?: string
+          reservation_id?: string | null
+          restaurant_id: string
+          seated_at?: string | null
+          status?: string
+          user_id?: string | null
+        }
+        Update: {
+          assigned_table_id?: string | null
+          called_at?: string | null
+          cancelled_at?: string | null
+          created_at?: string
+          guest_email?: string
+          guest_name?: string
+          guest_phone?: string
+          id?: string
+          joined_at?: string
+          notes?: string | null
+          people_count?: number
+          preferred_environment_id?: string | null
+          priority_mode?: string
+          reservation_id?: string | null
+          restaurant_id?: string
+          seated_at?: string | null
+          status?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "waitlist_entries_assigned_table_id_fkey"
+            columns: ["assigned_table_id"]
+            isOneToOne: false
+            referencedRelation: "tables"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "waitlist_entries_preferred_environment_id_fkey"
+            columns: ["preferred_environment_id"]
+            isOneToOne: false
+            referencedRelation: "environments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "waitlist_entries_reservation_id_fkey"
+            columns: ["reservation_id"]
+            isOneToOne: false
+            referencedRelation: "reservations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "waitlist_entries_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      waitlist_match_logs: {
+        Row: {
+          created_at: string
+          id: string
+          override_reason: string | null
+          rank: number
+          reason: string | null
+          restaurant_id: string
+          score: number
+          table_id: string
+          waitlist_entry_id: string
+          was_accepted: boolean | null
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          override_reason?: string | null
+          rank?: number
+          reason?: string | null
+          restaurant_id: string
+          score?: number
+          table_id: string
+          waitlist_entry_id: string
+          was_accepted?: boolean | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          override_reason?: string | null
+          rank?: number
+          reason?: string | null
+          restaurant_id?: string
+          score?: number
+          table_id?: string
+          waitlist_entry_id?: string
+          was_accepted?: boolean | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "waitlist_match_logs_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "waitlist_match_logs_table_id_fkey"
+            columns: ["table_id"]
+            isOneToOne: false
+            referencedRelation: "tables"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "waitlist_match_logs_waitlist_entry_id_fkey"
+            columns: ["waitlist_entry_id"]
+            isOneToOne: false
+            referencedRelation: "waitlist_entries"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
@@ -989,6 +1148,17 @@ export type Database = {
         Returns: boolean
       }
       is_superadmin: { Args: never; Returns: boolean }
+      suggest_waitlist_match: {
+        Args: { _limit?: number; _table_id: string }
+        Returns: {
+          guest_name: string
+          match_reason: string
+          people_count: number
+          score: number
+          wait_minutes: number
+          waitlist_entry_id: string
+        }[]
+      }
     }
     Enums: {
       addon_status: "trial" | "active" | "cancelled"
