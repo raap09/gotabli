@@ -68,6 +68,16 @@ serve(async (req: Request) => {
       .eq("id", reminder.id);
 
     // Update reservation status
+    // Find restaurant owner for admin notification
+    const { data: restaurantData } = await supabase
+      .from("restaurants")
+      .select("owner_user_id, name")
+      .eq("id", reservation.restaurant_id)
+      .maybeSingle();
+
+    const ownerId = restaurantData?.owner_user_id;
+    const restaurantName = restaurantData?.name ?? reservation.restaurants?.name ?? "Restaurante";
+
     if (action === "confirm") {
       // Set to confirmed (idempotent if already confirmed)
       await supabase
@@ -86,7 +96,16 @@ serve(async (req: Request) => {
         status: "sent",
       });
 
-      const restaurantName = reservation.restaurants?.name ?? "Restaurante";
+      // Notify admin
+      if (ownerId) {
+        await supabase.from("notifications").insert({
+          user_id: ownerId,
+          type: "new_reservation",
+          title: "Presença confirmada pelo cliente",
+          message: `${reservation.guest_name} confirmou presença para ${reservation.date} às ${reservation.time_slot}. #${reservation.id}`,
+        });
+      }
+
       return renderHtmlPage(
         "Presença Confirmada! ✅",
         `Obrigado, ${reservation.guest_name}! Sua reserva no <strong>${restaurantName}</strong> para <strong>${reservation.date}</strong> às <strong>${reservation.time_slot}</strong> está confirmada. Nos vemos lá! 🎉`,
@@ -110,7 +129,16 @@ serve(async (req: Request) => {
         status: "sent",
       });
 
-      const restaurantName = reservation.restaurants?.name ?? "Restaurante";
+      // Notify admin
+      if (ownerId) {
+        await supabase.from("notifications").insert({
+          user_id: ownerId,
+          type: "new_reservation",
+          title: "Reserva cancelada pelo cliente",
+          message: `${reservation.guest_name} cancelou a reserva de ${reservation.date} às ${reservation.time_slot} via lembrete. #${reservation.id}`,
+        });
+      }
+
       return renderHtmlPage(
         "Reserva Cancelada",
         `Sua reserva no <strong>${restaurantName}</strong> para <strong>${reservation.date}</strong> às <strong>${reservation.time_slot}</strong> foi cancelada. Esperamos vê-lo em breve!`,
