@@ -65,7 +65,7 @@ serve(async (req) => {
     // For subscriptions, allow trial if it's the core plan
     if (mode === "subscription" && selectedPriceId === CORE_PRICE_ID) {
       sessionParams.subscription_data = {
-        trial_period_days: 14,
+        trial_period_days: 7,
         metadata: { restaurant_id: restaurant_id || "", user_id: user.id },
       };
     }
