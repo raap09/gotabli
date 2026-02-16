@@ -60,6 +60,7 @@ serve(async (req: Request) => {
 
       const emailEnabled = channelConfig?.email_enabled ?? false;
       const whatsappEnabled = channelConfig?.whatsapp_enabled ?? false;
+      const isInteractive = (channelConfig as any)?.mode === "interativo";
 
       if (!emailEnabled && !whatsappEnabled) {
         await supabase.from("scheduled_reminders").update({ status: "skipped" }).eq("id", reminder.id);
@@ -85,6 +86,14 @@ serve(async (req: Request) => {
         day: "2-digit", month: "long", year: "numeric",
       });
 
+      // Build confirmation URLs for interactive mode
+      const confirmUrl = isInteractive
+        ? `${SUPABASE_URL}/functions/v1/handle-reminder-response?token=${reminder.confirmation_token}&action=confirm`
+        : null;
+      const cancelUrl = isInteractive
+        ? `${SUPABASE_URL}/functions/v1/handle-reminder-response?token=${reminder.confirmation_token}&action=cancel`
+        : null;
+
       let anySent = false;
 
       // Send email
@@ -94,31 +103,21 @@ serve(async (req: Request) => {
           if (!RESEND_API_KEY) throw new Error("RESEND_API_KEY not configured");
           const resend = new Resend(RESEND_API_KEY);
 
+          const { subject, html } = isInteractive
+            ? buildInteractiveEmail(reservation, restaurantName, dateFormatted, confirmUrl!, cancelUrl!)
+            : buildInformativeEmail(reservation, restaurantName, dateFormatted, restaurant);
+
           await resend.emails.send({
             from: "GoTabli <noreply@contato.gotabli.com>",
             to: [recipientEmail],
-            subject: `🔔 Lembrete: reserva - ${restaurantName}`,
-            html: `
-              <div style="font-family:sans-serif;max-width:500px;margin:auto;">
-                <h2 style="color:#2563eb;">Lembrete de Reserva</h2>
-                <p>Olá, <strong>${reservation.guest_name}</strong>!</p>
-                <p>Lembramos que você tem uma reserva próxima:</p>
-                <table style="width:100%;border-collapse:collapse;margin:16px 0;">
-                  <tr><td style="padding:8px;color:#666;">🏠 Restaurante</td><td style="padding:8px;font-weight:600;">${restaurantName}</td></tr>
-                  <tr><td style="padding:8px;color:#666;">📅 Data</td><td style="padding:8px;font-weight:600;">${dateFormatted}</td></tr>
-                  <tr><td style="padding:8px;color:#666;">🕐 Horário</td><td style="padding:8px;font-weight:600;">${reservation.time_slot}</td></tr>
-                  <tr><td style="padding:8px;color:#666;">👥 Pessoas</td><td style="padding:8px;font-weight:600;">${reservation.people_count}</td></tr>
-                  ${restaurant?.location ? `<tr><td style="padding:8px;color:#666;">📍 Local</td><td style="padding:8px;">${restaurant.location}</td></tr>` : ""}
-                </table>
-                <p style="color:#666;font-size:14px;">Nos vemos em breve! 😊</p>
-              </div>
-            `,
+            subject,
+            html,
           });
 
           await supabase.from("communication_logs").insert({
             reservation_id: reservation.id,
             restaurant_id: reminder.restaurant_id,
-            event_type: reminder.reminder_type,
+            event_type: isInteractive ? "reminder_interactive" : reminder.reminder_type,
             channel: "email",
             recipient: recipientEmail,
             status: "sent",
@@ -129,7 +128,7 @@ serve(async (req: Request) => {
           await supabase.from("communication_logs").insert({
             reservation_id: reservation.id,
             restaurant_id: reminder.restaurant_id,
-            event_type: reminder.reminder_type,
+            event_type: isInteractive ? "reminder_interactive" : reminder.reminder_type,
             channel: "email",
             recipient: recipientEmail,
             status: "failed",
@@ -159,6 +158,7 @@ serve(async (req: Request) => {
             "5": String(reservation.people_count),
           });
 
+          // Use the same template for now; interactive WhatsApp requires Meta-approved interactive template
           const body = new URLSearchParams({
             From: fromNumber,
             To: `whatsapp:${toNumber}`,
@@ -186,7 +186,7 @@ serve(async (req: Request) => {
           await supabase.from("communication_logs").insert({
             reservation_id: reservation.id,
             restaurant_id: reminder.restaurant_id,
-            event_type: reminder.reminder_type,
+            event_type: isInteractive ? "reminder_interactive" : reminder.reminder_type,
             channel: "whatsapp",
             recipient: toNumber,
             status: "sent",
@@ -197,7 +197,7 @@ serve(async (req: Request) => {
           await supabase.from("communication_logs").insert({
             reservation_id: reservation.id,
             restaurant_id: reminder.restaurant_id,
-            event_type: reminder.reminder_type,
+            event_type: isInteractive ? "reminder_interactive" : reminder.reminder_type,
             channel: "whatsapp",
             recipient: recipientPhone,
             status: "failed",
@@ -231,3 +231,50 @@ serve(async (req: Request) => {
     });
   }
 });
+
+// ---- Email builders ----
+
+function buildInformativeEmail(reservation: any, restaurantName: string, dateFormatted: string, restaurant: any) {
+  return {
+    subject: `🔔 Lembrete: reserva - ${restaurantName}`,
+    html: `
+      <div style="font-family:sans-serif;max-width:500px;margin:auto;">
+        <h2 style="color:#2563eb;">Lembrete de Reserva</h2>
+        <p>Olá, <strong>${reservation.guest_name}</strong>!</p>
+        <p>Lembramos que você tem uma reserva próxima:</p>
+        <table style="width:100%;border-collapse:collapse;margin:16px 0;">
+          <tr><td style="padding:8px;color:#666;">🏠 Restaurante</td><td style="padding:8px;font-weight:600;">${restaurantName}</td></tr>
+          <tr><td style="padding:8px;color:#666;">📅 Data</td><td style="padding:8px;font-weight:600;">${dateFormatted}</td></tr>
+          <tr><td style="padding:8px;color:#666;">🕐 Horário</td><td style="padding:8px;font-weight:600;">${reservation.time_slot}</td></tr>
+          <tr><td style="padding:8px;color:#666;">👥 Pessoas</td><td style="padding:8px;font-weight:600;">${reservation.people_count}</td></tr>
+          ${restaurant?.location ? `<tr><td style="padding:8px;color:#666;">📍 Local</td><td style="padding:8px;">${restaurant.location}</td></tr>` : ""}
+        </table>
+        <p style="color:#666;font-size:14px;">Nos vemos em breve! 😊</p>
+      </div>
+    `,
+  };
+}
+
+function buildInteractiveEmail(reservation: any, restaurantName: string, dateFormatted: string, confirmUrl: string, cancelUrl: string) {
+  return {
+    subject: `📋 Confirme sua reserva - ${restaurantName}`,
+    html: `
+      <div style="font-family:sans-serif;max-width:500px;margin:auto;">
+        <h2 style="color:#2563eb;">Confirme sua Presença</h2>
+        <p>Olá, <strong>${reservation.guest_name}</strong>!</p>
+        <p>Você tem uma reserva próxima. Por favor, confirme sua presença:</p>
+        <table style="width:100%;border-collapse:collapse;margin:16px 0;">
+          <tr><td style="padding:8px;color:#666;">🏠 Restaurante</td><td style="padding:8px;font-weight:600;">${restaurantName}</td></tr>
+          <tr><td style="padding:8px;color:#666;">📅 Data</td><td style="padding:8px;font-weight:600;">${dateFormatted}</td></tr>
+          <tr><td style="padding:8px;color:#666;">🕐 Horário</td><td style="padding:8px;font-weight:600;">${reservation.time_slot}</td></tr>
+          <tr><td style="padding:8px;color:#666;">👥 Pessoas</td><td style="padding:8px;font-weight:600;">${reservation.people_count}</td></tr>
+        </table>
+        <div style="text-align:center;margin:24px 0;">
+          <a href="${confirmUrl}" style="display:inline-block;background:#16a34a;color:white;padding:14px 32px;border-radius:8px;text-decoration:none;font-weight:600;font-size:16px;margin:0 8px;">✅ Confirmar Presença</a>
+          <a href="${cancelUrl}" style="display:inline-block;background:#dc2626;color:white;padding:14px 32px;border-radius:8px;text-decoration:none;font-weight:600;font-size:16px;margin:0 8px;">❌ Cancelar Reserva</a>
+        </div>
+        <p style="color:#94a3b8;font-size:12px;text-align:center;">Se não responder, sua reserva será mantida normalmente.</p>
+      </div>
+    `,
+  };
+}

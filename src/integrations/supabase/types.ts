@@ -367,6 +367,7 @@ export type Database = {
           email_enabled: boolean
           event_type: string
           id: string
+          mode: string
           reminder_hours: number
           restaurant_id: string
           updated_at: string
@@ -377,6 +378,7 @@ export type Database = {
           email_enabled?: boolean
           event_type: string
           id?: string
+          mode?: string
           reminder_hours?: number
           restaurant_id: string
           updated_at?: string
@@ -387,6 +389,7 @@ export type Database = {
           email_enabled?: boolean
           event_type?: string
           id?: string
+          mode?: string
           reminder_hours?: number
           restaurant_id?: string
           updated_at?: string
@@ -777,30 +780,42 @@ export type Database = {
       }
       scheduled_reminders: {
         Row: {
+          confirmation_token: string | null
           created_at: string
           id: string
           reminder_type: string
           reservation_id: string
+          responded_at: string | null
+          response: string | null
+          response_channel: string | null
           restaurant_id: string
           scheduled_at: string
           sent_at: string | null
           status: string
         }
         Insert: {
+          confirmation_token?: string | null
           created_at?: string
           id?: string
           reminder_type: string
           reservation_id: string
+          responded_at?: string | null
+          response?: string | null
+          response_channel?: string | null
           restaurant_id: string
           scheduled_at: string
           sent_at?: string | null
           status?: string
         }
         Update: {
+          confirmation_token?: string | null
           created_at?: string
           id?: string
           reminder_type?: string
           reservation_id?: string
+          responded_at?: string | null
+          response?: string | null
+          response_channel?: string | null
           restaurant_id?: string
           scheduled_at?: string
           sent_at?: string | null
