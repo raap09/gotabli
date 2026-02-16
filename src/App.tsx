@@ -23,6 +23,7 @@ import CustomerManagement from "./pages/CustomerManagement";
 import RestaurantAnalytics from "./pages/RestaurantAnalytics";
 import SuperAdminCommunications from "./pages/SuperAdminCommunications";
 import SubscriptionPage from "./pages/SubscriptionPage";
+import WaitlistPage from "./pages/WaitlistPage";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -50,6 +51,7 @@ const App = () => (
               <Route path="/admin/customers" element={<ProtectedRoute><CustomerManagement /></ProtectedRoute>} />
               <Route path="/admin/analytics" element={<ProtectedRoute><RestaurantAnalytics /></ProtectedRoute>} />
               <Route path="/admin/subscription" element={<ProtectedRoute><SubscriptionPage /></ProtectedRoute>} />
+              <Route path="/admin/waitlist" element={<ProtectedRoute><WaitlistPage /></ProtectedRoute>} />
               <Route path="/register-restaurant" element={<ProtectedRoute><RegisterRestaurant /></ProtectedRoute>} />
               <Route path="/superadmin" element={<ProtectedRoute requiredRole="superadmin"><SuperAdminDashboard /></ProtectedRoute>} />
               <Route path="/superadmin/communications" element={<ProtectedRoute requiredRole="superadmin"><SuperAdminCommunications /></ProtectedRoute>} />

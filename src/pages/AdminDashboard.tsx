@@ -8,7 +8,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import {
   Users, Settings, UsersRound, BarChart3, Link2, Copy, CreditCard,
-  Check, X, ChevronDown, Clock, Percent, CalendarCheck, ExternalLink,
+  Check, X, ChevronDown, Clock, Percent, CalendarCheck, ExternalLink, Sparkles,
 } from "lucide-react";
 import { toast } from "sonner";
 import ManualReservationForm from "@/components/ManualReservationForm";
@@ -234,6 +234,12 @@ const AdminDashboard = () => {
           <p className="text-sm text-muted-foreground">Painel operacional</p>
         </div>
         <div className="flex gap-2">
+          <Link to="/admin/waitlist">
+            <Button variant="outline" size="sm" className="gap-1.5">
+              <Sparkles className="h-4 w-4" />
+              <span className="hidden sm:inline">Fila</span>
+            </Button>
+          </Link>
           <Link to="/admin/analytics">
             <Button variant="outline" size="sm" className="gap-1.5">
               <BarChart3 className="h-4 w-4" />
