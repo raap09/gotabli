@@ -24,6 +24,12 @@ serve(async (req) => {
     Deno.env.get("SUPABASE_ANON_KEY") ?? "",
   );
 
+  const supabaseAdmin = createClient(
+    Deno.env.get("SUPABASE_URL") ?? "",
+    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
+    { auth: { persistSession: false } }
+  );
+
   try {
     const authHeader = req.headers.get("Authorization")!;
     const token = authHeader.replace("Bearer ", "");
@@ -72,6 +78,19 @@ serve(async (req) => {
 
     const session = await stripe.checkout.sessions.create(sessionParams);
     logStep("Checkout session created", { sessionId: session.id });
+
+    // Save stripe_customer_id to subscriptions table
+    if (restaurant_id && customerId) {
+      const { error: updateError } = await supabaseAdmin
+        .from("subscriptions")
+        .update({ stripe_customer_id: customerId })
+        .eq("restaurant_id", restaurant_id);
+      if (updateError) {
+        logStep("Warning: failed to save stripe_customer_id", { error: updateError.message });
+      } else {
+        logStep("Saved stripe_customer_id", { customerId, restaurantId: restaurant_id });
+      }
+    }
 
     return new Response(JSON.stringify({ url: session.url }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
