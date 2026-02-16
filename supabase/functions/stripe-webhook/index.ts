@@ -84,11 +84,12 @@ serve(async (req) => {
 
         logStep("Billing history inserted", { restaurantId });
 
-        // Also update subscription status to active
+        // Also update subscription with stripe_customer_id and status
         await supabase
           .from("subscriptions")
           .update({
             status: "active",
+            stripe_customer_id: invoice.customer as string,
             current_period_start: invoice.period_start ? new Date(invoice.period_start * 1000).toISOString() : undefined,
             current_period_end: invoice.period_end ? new Date(invoice.period_end * 1000).toISOString() : undefined,
           })
