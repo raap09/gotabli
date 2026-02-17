@@ -96,17 +96,24 @@ serve(async (req: Request) => {
         const toNumber = guestPhone.startsWith("+") ? guestPhone : `+55${guestPhone.replace(/\D/g, "")}`;
         const fromNumber = TWILIO_WHATSAPP_NUMBER.startsWith("whatsapp:") ? TWILIO_WHATSAPP_NUMBER : `whatsapp:${TWILIO_WHATSAPP_NUMBER}`;
 
-        // Send a simple SMS via Twilio (WhatsApp freeform may not work without template)
         const twilioUrl = `https://api.twilio.com/2010-04-01/Accounts/${TWILIO_ACCOUNT_SID}/Messages.json`;
         const auth = btoa(`${TWILIO_ACCOUNT_SID}:${TWILIO_AUTH_TOKEN}`);
 
-        const smsBody = `🎉 ${guestName}, sua mesa no ${restaurantName} está pronta! Por favor, dirija-se à recepção.${tableName ? ` Mesa: ${tableName}.` : ""}`;
+        // Use Content API with approved template
+        const contentSid = Deno.env.get("TWILIO_WAITLIST_TEMPLATE_SID");
+        if (!contentSid) throw new Error("TWILIO_WAITLIST_TEMPLATE_SID not configured");
 
-        // Try WhatsApp first, fallback to SMS
+        const contentVariables = JSON.stringify({
+          "1": guestName,
+          "2": restaurantName,
+          "3": tableName ?? "—",
+        });
+
         const body = new URLSearchParams({
           From: fromNumber,
           To: `whatsapp:${toNumber}`,
-          Body: smsBody,
+          ContentSid: contentSid,
+          ContentVariables: contentVariables,
         });
 
         const twilioRes = await fetch(twilioUrl, {
@@ -128,6 +135,51 @@ serve(async (req: Request) => {
         const msg = waErr instanceof Error ? waErr.message : "Unknown error";
         console.error("WhatsApp send failed:", msg);
         results.push({ channel: "whatsapp", status: "failed", error: msg });
+      }
+    }
+
+    // ---- SMS ----
+    if (guestPhone) {
+      try {
+        const TWILIO_ACCOUNT_SID = Deno.env.get("TWILIO_ACCOUNT_SID");
+        const TWILIO_AUTH_TOKEN = Deno.env.get("TWILIO_AUTH_TOKEN");
+        const TWILIO_SMS_NUMBER = Deno.env.get("TWILIO_SMS_NUMBER");
+        if (!TWILIO_ACCOUNT_SID || !TWILIO_AUTH_TOKEN || !TWILIO_SMS_NUMBER) {
+          throw new Error("Twilio SMS credentials not configured");
+        }
+
+        const toNumber = guestPhone.startsWith("+") ? guestPhone : `+55${guestPhone.replace(/\D/g, "")}`;
+
+        const twilioUrl = `https://api.twilio.com/2010-04-01/Accounts/${TWILIO_ACCOUNT_SID}/Messages.json`;
+        const auth = btoa(`${TWILIO_ACCOUNT_SID}:${TWILIO_AUTH_TOKEN}`);
+
+        const smsBody = `${guestName}, sua mesa no ${restaurantName} esta pronta! Dirija-se a recepcao.${tableName ? ` Mesa: ${tableName}.` : ""}`;
+
+        const body = new URLSearchParams({
+          From: TWILIO_SMS_NUMBER,
+          To: toNumber,
+          Body: smsBody,
+        });
+
+        const twilioRes = await fetch(twilioUrl, {
+          method: "POST",
+          headers: {
+            Authorization: `Basic ${auth}`,
+            "Content-Type": "application/x-www-form-urlencoded",
+          },
+          body: body.toString(),
+        });
+
+        if (!twilioRes.ok) {
+          const errBody = await twilioRes.text();
+          throw new Error(`Twilio SMS error [${twilioRes.status}]: ${errBody}`);
+        }
+
+        results.push({ channel: "sms", status: "sent" });
+      } catch (smsErr: unknown) {
+        const msg = smsErr instanceof Error ? smsErr.message : "Unknown error";
+        console.error("SMS send failed:", msg);
+        results.push({ channel: "sms", status: "failed", error: msg });
       }
     }
 
