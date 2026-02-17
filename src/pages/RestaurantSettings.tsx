@@ -397,29 +397,6 @@ const RestaurantSettings = () => {
                 </p>
               </div>
 
-              {/* Waitlist priority mode */}
-              <div className="space-y-2">
-                <Label className="flex items-center gap-1.5">
-                  <Sparkles className="h-3.5 w-3.5 text-primary" />
-                  Modo de prioridade da Fila Inteligente
-                </Label>
-                <Select value={form.waitlist_priority_mode} onValueChange={(v) => setForm((f) => ({ ...f, waitlist_priority_mode: v }))}>
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="balanced">Equilibrado (padrão)</SelectItem>
-                    <SelectItem value="max_occupancy">Priorizar ocupação máxima</SelectItem>
-                    <SelectItem value="fifo">Priorizar ordem de chegada</SelectItem>
-                  </SelectContent>
-                </Select>
-                <p className="text-xs text-muted-foreground">
-                  {form.waitlist_priority_mode === "balanced" && "Combina compatibilidade de mesa + tempo de espera para sugerir o melhor encaixe."}
-                  {form.waitlist_priority_mode === "max_occupancy" && "Prioriza grupos que maximizam a ocupação da mesa, evitando desperdício de lugares."}
-                  {form.waitlist_priority_mode === "fifo" && "Sugere sempre o cliente que está esperando há mais tempo, independente do tamanho do grupo."}
-                </p>
-              </div>
-
               <div className="space-y-2">
                 <Label>Fotos do restaurante</Label>
                 <ImageUpload images={form.images} onChange={(imgs) => setForm((f) => ({ ...f, images: imgs }))} folder={restaurant?.id ?? "tmp"} maxImages={5} />
