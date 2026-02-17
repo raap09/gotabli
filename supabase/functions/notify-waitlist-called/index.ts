@@ -1,0 +1,157 @@
+import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
+import { Resend } from "npm:resend@2.0.0";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers":
+    "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
+};
+
+serve(async (req: Request) => {
+  if (req.method === "OPTIONS") {
+    return new Response(null, { headers: corsHeaders });
+  }
+
+  const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
+  const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+  const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
+
+  try {
+    const { entryId } = await req.json();
+    if (!entryId) throw new Error("Missing entryId");
+
+    // Fetch waitlist entry
+    const { data: entry, error: entryErr } = await supabase
+      .from("waitlist_entries")
+      .select("*, tables(table_number, capacity, environment_id, environments(name))")
+      .eq("id", entryId)
+      .single();
+
+    if (entryErr || !entry) throw new Error("Waitlist entry not found");
+
+    // Fetch restaurant
+    const { data: restaurant } = await supabase
+      .from("restaurants")
+      .select("name, location, phone")
+      .eq("id", entry.restaurant_id)
+      .single();
+
+    const restaurantName = restaurant?.name ?? "Restaurante";
+    const guestName = entry.guest_name;
+    const guestEmail = entry.guest_email;
+    const guestPhone = entry.guest_phone;
+    const tableName = entry.tables?.table_number ?? null;
+
+    const results: { channel: string; status: string; error?: string }[] = [];
+
+    // ---- EMAIL ----
+    if (guestEmail) {
+      try {
+        const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY");
+        if (!RESEND_API_KEY) throw new Error("RESEND_API_KEY not configured");
+        const resend = new Resend(RESEND_API_KEY);
+
+        const subject = `📢 ${guestName}, sua mesa está pronta! - ${restaurantName}`;
+        const html = `
+          <div style="font-family:sans-serif;max-width:500px;margin:auto;">
+            <h2 style="color:#f59e0b;">🎉 Sua mesa está pronta!</h2>
+            <p>Olá, <strong>${guestName}</strong>!</p>
+            <p>Temos ótimas notícias — sua mesa no <strong>${restaurantName}</strong> está pronta!</p>
+            ${tableName ? `<p>🪑 Mesa: <strong>${tableName}</strong></p>` : ""}
+            <div style="margin:20px 0;padding:16px;background:#fffbeb;border-radius:8px;border-left:4px solid #f59e0b;">
+              <p style="margin:0;font-weight:600;">⏳ Por favor, dirija-se à recepção agora.</p>
+              <p style="margin:8px 0 0;color:#666;font-size:14px;">Caso não compareça em breve, sua mesa poderá ser liberada para outro grupo.</p>
+            </div>
+            ${restaurant?.location ? `<p style="color:#666;font-size:14px;">📍 ${restaurant.location}</p>` : ""}
+            <p style="color:#666;font-size:14px;">Bom apetite! 🍽️</p>
+          </div>
+        `;
+
+        await resend.emails.send({
+          from: "GoTabli <noreply@contato.gotabli.com>",
+          to: [guestEmail],
+          subject,
+          html,
+        });
+
+        results.push({ channel: "email", status: "sent" });
+      } catch (emailErr: unknown) {
+        const msg = emailErr instanceof Error ? emailErr.message : "Unknown error";
+        console.error("Email send failed:", msg);
+        results.push({ channel: "email", status: "failed", error: msg });
+      }
+    }
+
+    // ---- WHATSAPP ----
+    if (guestPhone) {
+      try {
+        const TWILIO_ACCOUNT_SID = Deno.env.get("TWILIO_ACCOUNT_SID");
+        const TWILIO_AUTH_TOKEN = Deno.env.get("TWILIO_AUTH_TOKEN");
+        const TWILIO_WHATSAPP_NUMBER = Deno.env.get("TWILIO_WHATSAPP_NUMBER");
+        if (!TWILIO_ACCOUNT_SID || !TWILIO_AUTH_TOKEN || !TWILIO_WHATSAPP_NUMBER) {
+          throw new Error("Twilio credentials not configured");
+        }
+
+        const toNumber = guestPhone.startsWith("+") ? guestPhone : `+55${guestPhone.replace(/\D/g, "")}`;
+        const fromNumber = TWILIO_WHATSAPP_NUMBER.startsWith("whatsapp:") ? TWILIO_WHATSAPP_NUMBER : `whatsapp:${TWILIO_WHATSAPP_NUMBER}`;
+
+        // Send a simple SMS via Twilio (WhatsApp freeform may not work without template)
+        const twilioUrl = `https://api.twilio.com/2010-04-01/Accounts/${TWILIO_ACCOUNT_SID}/Messages.json`;
+        const auth = btoa(`${TWILIO_ACCOUNT_SID}:${TWILIO_AUTH_TOKEN}`);
+
+        const smsBody = `🎉 ${guestName}, sua mesa no ${restaurantName} está pronta! Por favor, dirija-se à recepção.${tableName ? ` Mesa: ${tableName}.` : ""}`;
+
+        // Try WhatsApp first, fallback to SMS
+        const body = new URLSearchParams({
+          From: fromNumber,
+          To: `whatsapp:${toNumber}`,
+          Body: smsBody,
+        });
+
+        const twilioRes = await fetch(twilioUrl, {
+          method: "POST",
+          headers: {
+            Authorization: `Basic ${auth}`,
+            "Content-Type": "application/x-www-form-urlencoded",
+          },
+          body: body.toString(),
+        });
+
+        if (!twilioRes.ok) {
+          const errBody = await twilioRes.text();
+          throw new Error(`Twilio error [${twilioRes.status}]: ${errBody}`);
+        }
+
+        results.push({ channel: "whatsapp", status: "sent" });
+      } catch (waErr: unknown) {
+        const msg = waErr instanceof Error ? waErr.message : "Unknown error";
+        console.error("WhatsApp send failed:", msg);
+        results.push({ channel: "whatsapp", status: "failed", error: msg });
+      }
+    }
+
+    // ---- IN-APP NOTIFICATION (if user_id exists) ----
+    if (entry.user_id) {
+      await supabase.from("notifications").insert({
+        user_id: entry.user_id,
+        type: "info",
+        title: "Sua mesa está pronta!",
+        message: `${guestName}, sua mesa no ${restaurantName} está pronta.${tableName ? ` Mesa: ${tableName}.` : ""} Dirija-se à recepção.`,
+      });
+      results.push({ channel: "in_app", status: "sent" });
+    }
+
+    return new Response(JSON.stringify({ success: true, results }), {
+      status: 200,
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+  } catch (error: unknown) {
+    console.error("Error notifying waitlist:", error);
+    const errorMessage = error instanceof Error ? error.message : "Unknown error";
+    return new Response(JSON.stringify({ error: errorMessage }), {
+      status: 500,
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+  }
+});

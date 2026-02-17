@@ -20,3 +20,6 @@ verify_jwt = false
 
 [functions.handle-reminder-response]
 verify_jwt = false
+
+[functions.notify-waitlist-called]
+verify_jwt = false
