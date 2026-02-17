@@ -141,6 +141,12 @@ export const useWaitlist = ({ restaurantId }: UseWaitlistParams) => {
         return false;
       }
       toast.success("Cliente chamado!");
+
+      // Notify guest (email, WhatsApp, in-app) — fire and forget
+      supabase.functions.invoke("notify-waitlist-called", {
+        body: { entryId },
+      }).catch((err) => console.error("Waitlist notification error:", err));
+
       await fetchAll();
       return true;
     },
