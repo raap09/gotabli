@@ -68,6 +68,23 @@ const WaitlistContent = ({ restaurant }: { restaurant: Tables<"restaurants"> }) 
   const [selectedTableId, setSelectedTableId] = useState<string | null>(null);
   const [suggestions, setSuggestions] = useState<WaitlistMatch[]>([]);
   const [loadingSuggestions, setLoadingSuggestions] = useState(false);
+  const [priorityMode, setPriorityMode] = useState<string>((restaurant as any).waitlist_priority_mode ?? "balanced");
+  const [savingMode, setSavingMode] = useState(false);
+
+  const handlePriorityChange = async (value: string) => {
+    setPriorityMode(value);
+    setSavingMode(true);
+    const { error } = await supabase
+      .from("restaurants")
+      .update({ waitlist_priority_mode: value } as any)
+      .eq("id", restaurant.id);
+    setSavingMode(false);
+    if (error) {
+      toast.error("Erro ao salvar modo de prioridade");
+    } else {
+      toast.success("Modo de prioridade atualizado");
+    }
+  };
 
   // Form state
   const [formName, setFormName] = useState("");
@@ -153,6 +170,29 @@ const WaitlistContent = ({ restaurant }: { restaurant: Tables<"restaurants"> }) 
             <Plus className="h-4 w-4" /> Adicionar
           </Button>
         </div>
+      </div>
+
+      {/* Priority mode selector */}
+      <div className="mb-6 flex flex-wrap items-center gap-3 rounded-lg border bg-muted/30 p-3">
+        <div className="flex items-center gap-1.5 text-sm font-medium">
+          <Sparkles className="h-3.5 w-3.5 text-primary" />
+          Modo de prioridade:
+        </div>
+        <Select value={priorityMode} onValueChange={handlePriorityChange} disabled={savingMode}>
+          <SelectTrigger className="w-[220px] h-8 text-sm">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="balanced">Equilibrado (padrão)</SelectItem>
+            <SelectItem value="max_occupancy">Ocupação máxima</SelectItem>
+            <SelectItem value="fifo">Ordem de chegada</SelectItem>
+          </SelectContent>
+        </Select>
+        <p className="text-xs text-muted-foreground">
+          {priorityMode === "balanced" && "Combina compatibilidade + tempo de espera."}
+          {priorityMode === "max_occupancy" && "Prioriza preencher a mesa ao máximo."}
+          {priorityMode === "fifo" && "Prioriza quem espera há mais tempo."}
+        </p>
       </div>
 
       {/* KPI */}
