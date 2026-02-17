@@ -8,15 +8,17 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import {
   Users, Plus, Clock, ArrowRight, Sparkles, UserCheck, X, Phone,
-  Mail, ChevronRight, Timer, AlertCircle, Armchair,
+  Mail, ChevronRight, Timer, AlertCircle, Armchair, BarChart3,
 } from "lucide-react";
 import { toast } from "sonner";
 import type { Tables } from "@/integrations/supabase/types";
 import { Link } from "react-router-dom";
+import WaitlistMetrics from "@/components/WaitlistMetrics";
 
 const WaitlistPage = () => {
   const { user, userRole } = useAuth();
@@ -195,6 +197,17 @@ const WaitlistContent = ({ restaurant }: { restaurant: Tables<"restaurants"> }) 
         </p>
       </div>
 
+      <Tabs defaultValue="queue" className="space-y-6">
+        <TabsList>
+          <TabsTrigger value="queue" className="gap-1.5">
+            <Users className="h-3.5 w-3.5" /> Fila
+          </TabsTrigger>
+          <TabsTrigger value="metrics" className="gap-1.5">
+            <BarChart3 className="h-3.5 w-3.5" /> Métricas
+          </TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="queue">
       {/* KPI */}
       <div className="mb-6 grid gap-3 sm:grid-cols-3">
         <Card className="border-primary/30 bg-primary/5">
@@ -329,6 +342,12 @@ const WaitlistContent = ({ restaurant }: { restaurant: Tables<"restaurants"> }) 
           </CardContent>
         </Card>
       </div>
+        </TabsContent>
+
+        <TabsContent value="metrics">
+          <WaitlistMetrics restaurantId={restaurant.id} />
+        </TabsContent>
+      </Tabs>
 
       {/* Add to waitlist dialog */}
       <Dialog open={addOpen} onOpenChange={setAddOpen}>
