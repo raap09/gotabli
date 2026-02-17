@@ -137,6 +137,10 @@ const WaitlistContent = ({ restaurant }: { restaurant: Tables<"restaurants"> }) 
     setSuggestOpen(false);
   };
 
+  const handleCallDirect = async (entryId: string) => {
+    await callEntry(entryId);
+  };
+
   const selectedTable = tables.find((t) => t.id === selectedTableId);
 
   const getWaitTime = (joinedAt: string) => {
@@ -238,8 +242,8 @@ const WaitlistContent = ({ restaurant }: { restaurant: Tables<"restaurants"> }) 
               <Armchair className="h-5 w-5 text-emerald-600" />
             </div>
             <div>
-              <p className="text-3xl font-bold">{hasTables ? tables.length : "—"}</p>
-              <p className="text-xs text-muted-foreground">Mesas disponíveis</p>
+      <p className="text-3xl font-bold">{hasTables ? tables.length : "∞"}</p>
+              <p className="text-xs text-muted-foreground">{hasTables ? "Mesas disponíveis" : "Modo livre"}</p>
             </div>
           </CardContent>
         </Card>
@@ -335,6 +339,7 @@ const WaitlistContent = ({ restaurant }: { restaurant: Tables<"restaurants"> }) 
                     envName={envName}
                     getWaitTime={getWaitTime}
                     onCancel={() => cancelEntry(entry.id)}
+                    onCall={!hasTables ? () => handleCallDirect(entry.id) : undefined}
                   />
                 ))}
               </div>
@@ -481,6 +486,7 @@ const WaitlistEntryCard = ({
   onSeat,
   onNoShow,
   onCancel,
+  onCall,
 }: {
   entry: WaitlistEntry;
   tables: any[];
@@ -489,6 +495,7 @@ const WaitlistEntryCard = ({
   onSeat?: () => void;
   onNoShow?: () => void;
   onCancel?: () => void;
+  onCall?: () => void;
 }) => {
   const assignedTable = tables.find((t) => t.id === entry.assigned_table_id);
   const isCalled = entry.status === "called";
@@ -520,6 +527,11 @@ const WaitlistEntryCard = ({
         {entry.notes && <p className="text-xs text-muted-foreground/60 mt-0.5 truncate">{entry.notes}</p>}
       </div>
       <div className="flex gap-1.5 shrink-0">
+        {!isCalled && onCall && (
+          <Button size="sm" variant="outline" className="gap-1 text-xs" onClick={onCall}>
+            <Phone className="h-3 w-3" /> Chamar
+          </Button>
+        )}
         {isCalled && onSeat && (
           <Button size="sm" className="gap-1 text-xs" onClick={onSeat}>
             <ArrowRight className="h-3 w-3" /> Acomodar

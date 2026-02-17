@@ -126,14 +126,17 @@ export const useWaitlist = ({ restaurantId }: UseWaitlistParams) => {
   );
 
   const callEntry = useCallback(
-    async (entryId: string, tableId: string) => {
+    async (entryId: string, tableId?: string | null) => {
+      const updatePayload: Record<string, unknown> = {
+        status: "called",
+        called_at: new Date().toISOString(),
+      };
+      if (tableId) {
+        updatePayload.assigned_table_id = tableId;
+      }
       const { error } = await supabase
         .from("waitlist_entries" as any)
-        .update({
-          status: "called",
-          called_at: new Date().toISOString(),
-          assigned_table_id: tableId,
-        })
+        .update(updatePayload)
         .eq("id", entryId);
 
       if (error) {
