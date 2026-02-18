@@ -172,6 +172,13 @@ const WaitlistContent = ({ restaurant }: { restaurant: Tables<"restaurants"> }) 
           <Link to="/admin">
             <Button variant="outline" size="sm">← Painel</Button>
           </Link>
+          {(restaurant as any).slug && (
+            <Link to={`/r/${(restaurant as any).slug}/fila`} target="_blank">
+              <Button variant="outline" size="sm" className="gap-1.5">
+                <Users className="h-3.5 w-3.5" /> Link Público
+              </Button>
+            </Link>
+          )}
           <Button size="sm" className="gap-1.5" onClick={() => setAddOpen(true)}>
             <Plus className="h-4 w-4" /> Adicionar
           </Button>
