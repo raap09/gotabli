@@ -100,8 +100,7 @@ serve(async (req: Request) => {
         const auth = btoa(`${TWILIO_ACCOUNT_SID}:${TWILIO_AUTH_TOKEN}`);
 
         // Use Content API with approved template
-        const contentSid = Deno.env.get("TWILIO_WAITLIST_TEMPLATE_SID");
-        if (!contentSid) throw new Error("TWILIO_WAITLIST_TEMPLATE_SID not configured");
+        const contentSid = "HX240fb33bb89cbc64afd235a3baa25817";
 
         const contentVariables = JSON.stringify({
           "1": guestName,

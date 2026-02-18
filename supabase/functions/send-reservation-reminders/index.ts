@@ -162,7 +162,7 @@ serve(async (req: Request) => {
           const body = new URLSearchParams({
             From: fromNumber,
             To: `whatsapp:${toNumber}`,
-            ContentSid: "HX6d21966e3ddbe0500af2403299de4758",
+            ContentSid: "HX283fdc98867fb48225353ebb48df961f",
             ContentVariables: contentVariables,
           });
 
