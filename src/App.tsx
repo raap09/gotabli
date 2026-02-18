@@ -24,6 +24,7 @@ import RestaurantAnalytics from "./pages/RestaurantAnalytics";
 import SuperAdminCommunications from "./pages/SuperAdminCommunications";
 import SubscriptionPage from "./pages/SubscriptionPage";
 import WaitlistPage from "./pages/WaitlistPage";
+import WaitlistPublic from "./pages/WaitlistPublic";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -44,6 +45,7 @@ const App = () => (
               <Route path="/reset-password" element={<ResetPassword />} />
               <Route path="/restaurants" element={<Restaurants />} />
               <Route path="/r/:slug" element={<RestaurantPublic />} />
+              <Route path="/r/:slug/fila" element={<WaitlistPublic />} />
               <Route path="/restaurants/:id" element={<RestaurantDetail />} />
               <Route path="/my-reservations" element={<MyReservations />} />
               <Route path="/admin" element={<ProtectedRoute><AdminDashboard /></ProtectedRoute>} />
