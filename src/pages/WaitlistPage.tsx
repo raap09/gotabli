@@ -13,8 +13,9 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { Badge } from "@/components/ui/badge";
 import {
   Users, Plus, Clock, ArrowRight, Sparkles, UserCheck, X, Phone,
-  Mail, ChevronRight, Timer, AlertCircle, Armchair, BarChart3,
+  Mail, ChevronRight, Timer, AlertCircle, Armchair, BarChart3, QrCode, Printer,
 } from "lucide-react";
+import { QRCodeSVG } from "qrcode.react";
 import { toast } from "sonner";
 import type { Tables } from "@/integrations/supabase/types";
 import { Link } from "react-router-dom";
@@ -66,6 +67,7 @@ const WaitlistContent = ({ restaurant }: { restaurant: Tables<"restaurants"> }) 
   } = useWaitlist({ restaurantId: restaurant.id });
 
   const [addOpen, setAddOpen] = useState(false);
+  const [qrOpen, setQrOpen] = useState(false);
   const [suggestOpen, setSuggestOpen] = useState(false);
   const [selectedTableId, setSelectedTableId] = useState<string | null>(null);
   const [suggestions, setSuggestions] = useState<WaitlistMatch[]>([]);
@@ -172,12 +174,17 @@ const WaitlistContent = ({ restaurant }: { restaurant: Tables<"restaurants"> }) 
           <Link to="/admin">
             <Button variant="outline" size="sm">← Painel</Button>
           </Link>
-          {(restaurant as any).slug && (
-            <Link to={`/r/${(restaurant as any).slug}/fila`} target="_blank">
-              <Button variant="outline" size="sm" className="gap-1.5">
-                <Users className="h-3.5 w-3.5" /> Link Público
+           {(restaurant as any).slug && (
+            <>
+              <Link to={`/r/${(restaurant as any).slug}/fila`} target="_blank">
+                <Button variant="outline" size="sm" className="gap-1.5">
+                  <Users className="h-3.5 w-3.5" /> Link Público
+                </Button>
+              </Link>
+              <Button variant="outline" size="sm" className="gap-1.5" onClick={() => setQrOpen(true)}>
+                <QrCode className="h-3.5 w-3.5" /> QR Code
               </Button>
-            </Link>
+            </>
           )}
           <Button size="sm" className="gap-1.5" onClick={() => setAddOpen(true)}>
             <Plus className="h-4 w-4" /> Adicionar
@@ -477,6 +484,73 @@ const WaitlistContent = ({ restaurant }: { restaurant: Tables<"restaurants"> }) 
           )}
         </DialogContent>
       </Dialog>
+
+      {/* QR Code dialog */}
+      {restaurant.slug && (
+        <Dialog open={qrOpen} onOpenChange={setQrOpen}>
+          <DialogContent className="sm:max-w-md">
+            <DialogHeader>
+              <DialogTitle className="font-serif text-center">QR Code — Fila de Espera</DialogTitle>
+            </DialogHeader>
+            <div className="flex flex-col items-center gap-6 py-4" id="qr-print-area">
+              <div className="rounded-2xl border-2 border-primary/20 bg-white p-6">
+                <QRCodeSVG
+                  value={`https://gotabli.lovable.app/r/${restaurant.slug}/fila`}
+                  size={220}
+                  level="H"
+                  includeMargin={false}
+                />
+              </div>
+              <div className="text-center">
+                <p className="font-serif text-lg font-bold">{restaurant.name}</p>
+                <p className="text-sm text-muted-foreground mt-1">
+                  Escaneie para entrar na fila de espera
+                </p>
+                <p className="text-xs text-muted-foreground/60 mt-1 font-mono">
+                  gotabli.lovable.app/r/{restaurant.slug}/fila
+                </p>
+              </div>
+            </div>
+            <DialogFooter className="flex-col gap-2 sm:flex-col">
+              <Button
+                className="w-full gap-2"
+                onClick={() => {
+                  const printContent = document.getElementById("qr-print-area");
+                  if (!printContent) return;
+                  const win = window.open("", "_blank");
+                  if (!win) return;
+                  win.document.write(`
+                    <!DOCTYPE html>
+                    <html>
+                    <head>
+                      <title>QR Code - ${restaurant.name}</title>
+                      <style>
+                        body { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; margin: 0; font-family: system-ui, sans-serif; }
+                        .container { text-align: center; padding: 40px; }
+                        .qr-wrapper { border: 3px solid #e5e7eb; border-radius: 16px; padding: 32px; display: inline-block; margin-bottom: 24px; }
+                        h1 { font-size: 24px; margin: 0 0 8px 0; }
+                        p { color: #6b7280; margin: 4px 0; font-size: 14px; }
+                        .url { font-family: monospace; font-size: 12px; color: #9ca3af; }
+                        @media print { body { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+                      </style>
+                    </head>
+                    <body>
+                      <div class="container">
+                        ${printContent.innerHTML}
+                      </div>
+                    </body>
+                    </html>
+                  `);
+                  win.document.close();
+                  win.onload = () => { win.print(); };
+                }}
+              >
+                <Printer className="h-4 w-4" /> Imprimir QR Code
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      )}
     </div>
   );
 };
