@@ -73,7 +73,28 @@ export const useWaitlist = ({ restaurantId }: UseWaitlistParams) => {
 
   useEffect(() => {
     fetchAll();
-  }, [fetchAll]);
+
+    if (!restaurantId) return;
+
+    // Realtime subscription for waitlist changes
+    const channel = supabase
+      .channel(`waitlist-${restaurantId}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "waitlist_entries",
+          filter: `restaurant_id=eq.${restaurantId}`,
+        },
+        () => fetchAll()
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [fetchAll, restaurantId]);
 
   const addToWaitlist = useCallback(
     async (data: {
