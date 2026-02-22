@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent } from "@/components/ui/card";
@@ -10,15 +10,18 @@ import { Store, Check, X, Ban, ShieldCheck, Brain, Activity, MessageCircle, Doll
 import type { Tables } from "@/integrations/supabase/types";
 import { useAuth } from "@/contexts/AuthContext";
 import SuperAdminUsersTab from "@/components/SuperAdminUsersTab";
-import StrategicKPIs from "@/components/superadmin/StrategicKPIs";
-import CriticalAlerts from "@/components/superadmin/CriticalAlerts";
+import FinancialOverview from "@/components/superadmin/FinancialOverview";
+import StrategicAlerts from "@/components/superadmin/StrategicAlerts";
+import AdoptionMetrics from "@/components/superadmin/AdoptionMetrics";
 import RetentionMetrics from "@/components/superadmin/RetentionMetrics";
+import StrategicKPIs from "@/components/superadmin/StrategicKPIs";
 import HealthScoreSection from "@/components/superadmin/HealthScoreSection";
 import OnboardingIntelligence from "@/components/superadmin/OnboardingIntelligence";
 import ProductInsights from "@/components/superadmin/ProductInsights";
 import ActivityTimeline from "@/components/superadmin/ActivityTimeline";
-import { useSuperAdminIntelligence } from "@/hooks/useSuperAdminIntelligence";
 import SubscriptionManagement from "@/components/superadmin/SubscriptionManagement";
+import { useSuperAdminIntelligence } from "@/hooks/useSuperAdminIntelligence";
+import { useSuperAdminFinancials } from "@/hooks/useSuperAdminFinancials";
 
 type Restaurant = Tables<"restaurants">;
 
@@ -50,9 +53,25 @@ const SuperAdminDashboard = () => {
     retention,
   } = useSuperAdminIntelligence();
 
+  const { loading: finLoading, financialKPIs, addons, restaurantAddons } = useSuperAdminFinancials(restaurants);
+
   const [tab, setTab] = useState("intelligence");
   const [timelineRestaurant, setTimelineRestaurant] = useState<Restaurant | null>(null);
   const [timelineProfile, setTimelineProfile] = useState<Tables<"profiles"> | null>(null);
+
+  // Addon adoption for AdoptionMetrics
+  const addonAdoption = useMemo(() => {
+    const approvedCount = restaurants.filter(r => r.status === "approved").length || 1;
+    return addons.map(a => {
+      const activeCount = restaurantAddons.filter(ra => ra.addon_id === a.id && ra.status !== "cancelled").length;
+      return {
+        name: a.name,
+        adoptionPercent: Math.round((activeCount / approvedCount) * 100),
+        activeCount,
+        totalEligible: approvedCount,
+      };
+    });
+  }, [addons, restaurantAddons, restaurants]);
 
   const updateRestaurantStatus = async (id: string, status: string) => {
     const restaurant = restaurants.find((r) => r.id === id);
@@ -84,7 +103,6 @@ const SuperAdminDashboard = () => {
     }
 
     toast.success(`Restaurante ${statusLabels[status]?.toLowerCase()}`);
-    // Force page reload to refresh data
     window.location.reload();
   };
 
@@ -121,7 +139,7 @@ const SuperAdminDashboard = () => {
       </div>
 
       <Tabs value={tab} onValueChange={setTab}>
-        <TabsList>
+        <TabsList className="flex-wrap">
           <TabsTrigger value="intelligence" className="gap-1">
             <Brain className="h-3.5 w-3.5" /> Inteligência
           </TabsTrigger>
@@ -136,11 +154,28 @@ const SuperAdminDashboard = () => {
           <TabsTrigger value="users">Usuários</TabsTrigger>
         </TabsList>
 
-        {/* Intelligence Tab */}
-        <TabsContent value="intelligence" className="mt-6 space-y-6">
+        {/* Intelligence Tab - Level 1: Global SaaS View */}
+        <TabsContent value="intelligence" className="mt-6 space-y-8">
+          {/* Strategic KPIs Summary */}
           <StrategicKPIs kpis={kpis} />
-          <CriticalAlerts alerts={alerts} />
+
+          {/* 1. Financial */}
+          {!finLoading && <FinancialOverview kpis={financialKPIs} />}
+
+          {/* 2. Retention */}
           <RetentionMetrics retention={retention} />
+
+          {/* 3. Adoption */}
+          <AdoptionMetrics
+            restaurantIntel={restaurantIntel}
+            events={events}
+            addonAdoption={addonAdoption}
+          />
+
+          {/* 4. Strategic Alerts */}
+          <StrategicAlerts alerts={alerts} financialKPIs={financialKPIs} />
+
+          {/* Existing sections */}
           <div className="grid gap-6 lg:grid-cols-2">
             <HealthScoreSection restaurantIntel={restaurantIntel} onViewTimeline={(r) => setTimelineRestaurant(r)} />
             <OnboardingIntelligence restaurantIntel={restaurantIntel} />
