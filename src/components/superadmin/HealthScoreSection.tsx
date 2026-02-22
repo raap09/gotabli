@@ -4,7 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Heart, Activity } from "lucide-react";
+import { Heart, BarChart3 } from "lucide-react";
 import type { RestaurantIntel } from "@/hooks/useSuperAdminIntelligence";
 
 const statusConfig = {
@@ -67,7 +67,7 @@ const HealthScoreSection = ({ restaurantIntel, onViewTimeline }: { restaurantInt
                   </div>
                   {onViewTimeline && (
                     <Button size="sm" variant="ghost" className="shrink-0 gap-1 text-xs" onClick={() => onViewTimeline(r.restaurant)}>
-                      <Activity className="h-3 w-3" /> Atividade
+                      <BarChart3 className="h-3 w-3" /> Detalhes
                     </Button>
                   )}
                 </div>

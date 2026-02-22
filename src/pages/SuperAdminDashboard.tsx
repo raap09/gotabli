@@ -20,6 +20,7 @@ import OnboardingIntelligence from "@/components/superadmin/OnboardingIntelligen
 import ProductInsights from "@/components/superadmin/ProductInsights";
 import ActivityTimeline from "@/components/superadmin/ActivityTimeline";
 import SubscriptionManagement from "@/components/superadmin/SubscriptionManagement";
+import RestaurantDetailModal from "@/components/superadmin/RestaurantDetailModal";
 import { useSuperAdminIntelligence } from "@/hooks/useSuperAdminIntelligence";
 import { useSuperAdminFinancials } from "@/hooks/useSuperAdminFinancials";
 
@@ -53,11 +54,12 @@ const SuperAdminDashboard = () => {
     retention,
   } = useSuperAdminIntelligence();
 
-  const { loading: finLoading, financialKPIs, addons, restaurantAddons } = useSuperAdminFinancials(restaurants);
+  const { loading: finLoading, financialKPIs, addons, restaurantAddons, billingHistory, subscriptions } = useSuperAdminFinancials(restaurants);
 
   const [tab, setTab] = useState("intelligence");
   const [timelineRestaurant, setTimelineRestaurant] = useState<Restaurant | null>(null);
   const [timelineProfile, setTimelineProfile] = useState<Tables<"profiles"> | null>(null);
+  const [detailRestaurant, setDetailRestaurant] = useState<Restaurant | null>(null);
 
   // Addon adoption for AdoptionMetrics
   const addonAdoption = useMemo(() => {
@@ -177,7 +179,7 @@ const SuperAdminDashboard = () => {
 
           {/* Existing sections */}
           <div className="grid gap-6 lg:grid-cols-2">
-            <HealthScoreSection restaurantIntel={restaurantIntel} onViewTimeline={(r) => setTimelineRestaurant(r)} />
+            <HealthScoreSection restaurantIntel={restaurantIntel} onViewTimeline={(r) => setDetailRestaurant(r)} />
             <OnboardingIntelligence restaurantIntel={restaurantIntel} />
           </div>
           <ProductInsights events={events} />
@@ -227,7 +229,7 @@ const SuperAdminDashboard = () => {
                         )}
                         <div>
                           <div className="flex items-center gap-2">
-                            <p className="font-semibold">{r.name}</p>
+                            <button className="font-semibold hover:underline text-left" onClick={() => setDetailRestaurant(r)}>{r.name}</button>
                             <Badge variant={statusBadge[r.status]}>
                               {statusLabels[r.status]}
                             </Badge>
@@ -302,6 +304,19 @@ const SuperAdminDashboard = () => {
         events={events}
         reservations={reservations}
         intel={restaurantIntel.find((ri) => ri.restaurant.id === timelineRestaurant?.id) ?? null}
+      />
+
+      <RestaurantDetailModal
+        open={!!detailRestaurant}
+        onOpenChange={(v) => { if (!v) setDetailRestaurant(null); }}
+        restaurant={detailRestaurant}
+        intel={restaurantIntel.find(ri => ri.restaurant.id === detailRestaurant?.id) ?? null}
+        reservations={reservations}
+        events={events}
+        subscriptions={subscriptions}
+        addons={addons}
+        restaurantAddons={restaurantAddons}
+        billingHistory={billingHistory}
       />
     </div>
   );
