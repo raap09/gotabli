@@ -23,3 +23,6 @@ verify_jwt = false
 
 [functions.notify-waitlist-called]
 verify_jwt = false
+
+[functions.send-onboarding-reminders]
+verify_jwt = false

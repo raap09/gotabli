@@ -435,9 +435,42 @@ export type Database = {
         }
         Relationships: []
       }
+      onboarding_reminders: {
+        Row: {
+          created_at: string
+          email_sent_to: string
+          id: string
+          onboarding_stage: string
+          reminder_step: number
+          sent_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          email_sent_to: string
+          id?: string
+          onboarding_stage?: string
+          reminder_step: number
+          sent_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          email_sent_to?: string
+          id?: string
+          onboarding_stage?: string
+          reminder_step?: number
+          sent_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           created_at: string
+          deleted_at: string | null
+          deleted_by: string | null
+          deletion_reason: string | null
           email: string | null
           id: string
           name: string
@@ -447,6 +480,9 @@ export type Database = {
         }
         Insert: {
           created_at?: string
+          deleted_at?: string | null
+          deleted_by?: string | null
+          deletion_reason?: string | null
           email?: string | null
           id: string
           name: string
@@ -456,6 +492,9 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          deleted_at?: string | null
+          deleted_by?: string | null
+          deletion_reason?: string | null
           email?: string | null
           id?: string
           name?: string
