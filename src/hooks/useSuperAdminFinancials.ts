@@ -205,5 +205,5 @@ export const useSuperAdminFinancials = (restaurants: Restaurant[]) => {
     };
   }, [restaurants, subscriptions, addons, restaurantAddons, billingHistory]);
 
-  return { loading, financialKPIs, subscriptions, addons, restaurantAddons };
+  return { loading, financialKPIs, subscriptions, addons, restaurantAddons, billingHistory };
 };
