@@ -19,6 +19,7 @@ import HealthScoreSection from "@/components/superadmin/HealthScoreSection";
 import OnboardingIntelligence from "@/components/superadmin/OnboardingIntelligence";
 import ProductInsights from "@/components/superadmin/ProductInsights";
 import ActivityTimeline from "@/components/superadmin/ActivityTimeline";
+import OnboardingRemindersPanel from "@/components/superadmin/OnboardingRemindersPanel";
 import SubscriptionManagement from "@/components/superadmin/SubscriptionManagement";
 import RestaurantDetailModal from "@/components/superadmin/RestaurantDetailModal";
 import { useSuperAdminIntelligence } from "@/hooks/useSuperAdminIntelligence";
@@ -182,6 +183,7 @@ const SuperAdminDashboard = () => {
             <HealthScoreSection restaurantIntel={restaurantIntel} onViewTimeline={(r) => setDetailRestaurant(r)} />
             <OnboardingIntelligence restaurantIntel={restaurantIntel} />
           </div>
+          <OnboardingRemindersPanel profiles={profiles} restaurants={restaurants} />
           <ProductInsights events={events} />
         </TabsContent>
 

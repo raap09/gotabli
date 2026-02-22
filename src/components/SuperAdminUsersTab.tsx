@@ -15,8 +15,9 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { toast } from "sonner";
-import { ShieldAlert, Activity, UserX, UserCheck, Utensils } from "lucide-react";
+import { ShieldAlert, Activity, UserX, UserCheck, Utensils, Trash2 } from "lucide-react";
 import type { Tables } from "@/integrations/supabase/types";
+import UserDeletionDialog from "@/components/superadmin/UserDeletionDialog";
 
 type Profile = Tables<"profiles">;
 type Restaurant = Tables<"restaurants">;
@@ -47,6 +48,13 @@ const SuperAdminUsersTab = ({ profiles, currentUserId, restaurants, onViewUserTi
   const [pendingChange, setPendingChange] = useState<{ userId: string; newRole: string; userName: string } | null>(null);
   const [updating, setUpdating] = useState(false);
   const [statusFilter, setStatusFilter] = useState("all");
+  const [deletingProfile, setDeletingProfile] = useState<Profile | null>(null);
+  const [deletedIds, setDeletedIds] = useState<Set<string>>(new Set());
+
+  // Filter out soft-deleted users
+  const activeProfiles = useMemo(() => {
+    return profiles.filter((p) => !(p as any).deleted_at && !deletedIds.has(p.id));
+  }, [profiles, deletedIds]);
 
   // Map user -> restaurants
   const userRestaurantMap = useMemo(() => {
@@ -107,20 +115,20 @@ const SuperAdminUsersTab = ({ profiles, currentUserId, restaurants, onViewUserTi
   };
 
   const filteredProfiles = useMemo(() => {
-    if (statusFilter === "all") return profiles;
-    return profiles.filter(p => getUserStatus(p.id) === statusFilter);
-  }, [profiles, statusFilter, userRestaurantMap]);
+    if (statusFilter === "all") return activeProfiles;
+    return activeProfiles.filter(p => getUserStatus(p.id) === statusFilter);
+  }, [activeProfiles, statusFilter, userRestaurantMap]);
 
   const statusCounts = useMemo(() => {
     let noRestaurant = 0, onboarding = 0, active = 0;
-    profiles.forEach(p => {
+    activeProfiles.forEach(p => {
       const s = getUserStatus(p.id);
       if (s === "no_restaurant") noRestaurant++;
       else if (s === "onboarding") onboarding++;
       else active++;
     });
     return { noRestaurant, onboarding, active };
-  }, [profiles, userRestaurantMap]);
+  }, [activeProfiles, userRestaurantMap]);
 
   const statusBadgeEl = (userId: string) => {
     const status = getUserStatus(userId);
@@ -146,7 +154,7 @@ const SuperAdminUsersTab = ({ profiles, currentUserId, restaurants, onViewUserTi
       {/* Status filter bar */}
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <Button size="sm" variant={statusFilter === "all" ? "default" : "outline"} onClick={() => setStatusFilter("all")} className="text-xs h-8">
-          Todos ({profiles.length})
+          Todos ({activeProfiles.length})
         </Button>
         <Button size="sm" variant={statusFilter === "no_restaurant" ? "default" : "outline"} onClick={() => setStatusFilter("no_restaurant")} className="text-xs h-8 gap-1">
           <UserX className="h-3 w-3" /> Sem restaurante ({statusCounts.noRestaurant})
@@ -201,6 +209,14 @@ const SuperAdminUsersTab = ({ profiles, currentUserId, restaurants, onViewUserTi
                       <Activity className="h-3 w-3" /> Atividade
                     </Button>
                   )}
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className="gap-1 text-xs text-destructive hover:text-destructive"
+                    onClick={() => setDeletingProfile(p)}
+                  >
+                    <Trash2 className="h-3 w-3" />
+                  </Button>
                   <p className="text-xs text-muted-foreground whitespace-nowrap">
                     {new Date(p.created_at).toLocaleDateString("pt-BR")}
                   </p>
@@ -231,6 +247,14 @@ const SuperAdminUsersTab = ({ profiles, currentUserId, restaurants, onViewUserTi
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      <UserDeletionDialog
+        profile={deletingProfile}
+        restaurants={restaurants}
+        currentUserId={currentUserId}
+        onClose={() => setDeletingProfile(null)}
+        onDeleted={(userId) => setDeletedIds((prev) => new Set([...prev, userId]))}
+      />
     </>
   );
 };
