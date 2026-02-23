@@ -188,8 +188,8 @@ export type Database = {
           event_type: string
           id: string
           recipient: string
-          reservation_id: string
-          restaurant_id: string
+          reservation_id: string | null
+          restaurant_id: string | null
           status: string
         }
         Insert: {
@@ -199,8 +199,8 @@ export type Database = {
           event_type: string
           id?: string
           recipient: string
-          reservation_id: string
-          restaurant_id: string
+          reservation_id?: string | null
+          restaurant_id?: string | null
           status: string
         }
         Update: {
@@ -210,8 +210,8 @@ export type Database = {
           event_type?: string
           id?: string
           recipient?: string
-          reservation_id?: string
-          restaurant_id?: string
+          reservation_id?: string | null
+          restaurant_id?: string | null
           status?: string
         }
         Relationships: [

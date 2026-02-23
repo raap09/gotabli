@@ -156,10 +156,30 @@ serve(async (req: Request) => {
             { onConflict: "user_id,reminder_step" }
           );
 
+          // Log to communication_logs for visibility in Communications debug page
+          await supabase.from("communication_logs").insert({
+            reservation_id: null,
+            restaurant_id: userRestaurants.length > 0 ? userRestaurants[0].id : null,
+            event_type: `onboarding_step_${step}`,
+            channel: "email",
+            recipient: profile.email,
+            status: "sent",
+          });
+
           sentCount++;
           console.log(`Onboarding email step ${step} sent to ${profile.email} (stage: ${stage})`);
         } catch (emailErr) {
           console.error(`Failed to send onboarding email to ${profile.email}:`, emailErr);
+          // Log failure to communication_logs
+          await supabase.from("communication_logs").insert({
+            reservation_id: null,
+            restaurant_id: userRestaurants.length > 0 ? userRestaurants[0].id : null,
+            event_type: `onboarding_step_${step}`,
+            channel: "email",
+            recipient: profile.email,
+            status: "failed",
+            error_message: emailErr instanceof Error ? emailErr.message : "Unknown error",
+          });
         }
       }
     }
