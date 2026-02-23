@@ -1,0 +1,2 @@
+ALTER TABLE public.communication_logs DROP CONSTRAINT communication_logs_event_type_check;
+ALTER TABLE public.communication_logs ADD CONSTRAINT communication_logs_event_type_check CHECK (event_type = ANY (ARRAY['confirmation'::text, 'cancellation'::text, 'reminder'::text, 'reminder_1'::text, 'reminder_2'::text, 'new_reservation_admin'::text, 'cancellation_admin'::text, 'modification'::text, 'onboarding_step_1'::text, 'onboarding_step_2'::text, 'onboarding_step_3'::text]));
