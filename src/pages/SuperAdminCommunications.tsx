@@ -44,6 +44,9 @@ const eventTypeLabels: Record<string, string> = {
   confirmation: "Confirmação",
   cancellation: "Cancelamento",
   reminder: "Lembrete",
+  onboarding_step_1: "Onboarding #1",
+  onboarding_step_2: "Onboarding #2",
+  onboarding_step_3: "Onboarding #3",
 };
 
 const channelIcons: Record<string, React.ReactNode> = {
@@ -228,6 +231,9 @@ const SuperAdminCommunications = () => {
             <SelectItem value="confirmation">Confirmação</SelectItem>
             <SelectItem value="cancellation">Cancelamento</SelectItem>
             <SelectItem value="reminder">Lembrete</SelectItem>
+            <SelectItem value="onboarding_step_1">Onboarding #1</SelectItem>
+            <SelectItem value="onboarding_step_2">Onboarding #2</SelectItem>
+            <SelectItem value="onboarding_step_3">Onboarding #3</SelectItem>
           </SelectContent>
         </Select>
         <Select value={filterChannel} onValueChange={(v) => { setFilterChannel(v); setPage(0); }}>
