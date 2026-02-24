@@ -710,6 +710,7 @@ export type Database = {
           is_founder: boolean
           location: string
           max_capacity_per_slot: number | null
+          max_people_per_reservation: number | null
           name: string
           no_show_tolerance_minutes: number
           operating_days: Json
@@ -736,6 +737,7 @@ export type Database = {
           is_founder?: boolean
           location?: string
           max_capacity_per_slot?: number | null
+          max_people_per_reservation?: number | null
           name: string
           no_show_tolerance_minutes?: number
           operating_days?: Json
@@ -762,6 +764,7 @@ export type Database = {
           is_founder?: boolean
           location?: string
           max_capacity_per_slot?: number | null
+          max_people_per_reservation?: number | null
           name?: string
           no_show_tolerance_minutes?: number
           operating_days?: Json

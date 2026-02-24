@@ -1,0 +1,1 @@
+ALTER TABLE public.restaurants ADD COLUMN max_people_per_reservation integer NULL DEFAULT NULL;
