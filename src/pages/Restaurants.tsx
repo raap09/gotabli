@@ -41,8 +41,11 @@ const Restaurants = () => {
         countMap[r.restaurant_id] = r.reservation_count;
       });
 
-      // Sort by reservation count descending, then name as tiebreaker
+      // Sort: founders first, then by reservation count descending, then name
       const sorted = restData.sort((a, b) => {
+        const aFounder = (a as any).is_founder ? 1 : 0;
+        const bFounder = (b as any).is_founder ? 1 : 0;
+        if (bFounder !== aFounder) return bFounder - aFounder;
         const diff = (countMap[b.id] || 0) - (countMap[a.id] || 0);
         return diff !== 0 ? diff : a.name.localeCompare(b.name);
       });
