@@ -298,7 +298,12 @@ const RestaurantDetail = () => {
                   <Select value={peopleCount} onValueChange={handlePeopleChange}>
                     <SelectTrigger><SelectValue /></SelectTrigger>
                     <SelectContent>
-                      {[1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 15, 20].map((n) => (
+                      {[1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 15, 20]
+                        .filter((n) => {
+                          const max = (restaurant as any).max_people_per_reservation;
+                          return max == null || n <= max;
+                        })
+                        .map((n) => (
                         <SelectItem key={n} value={n.toString()}>
                           <span className="flex items-center gap-1"><Users className="h-3 w-3" />{n} {n === 1 ? "pessoa" : "pessoas"}</span>
                         </SelectItem>
