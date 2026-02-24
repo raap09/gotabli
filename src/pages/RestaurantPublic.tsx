@@ -153,6 +153,10 @@ const RestaurantPublic = () => {
     if (!restaurant || submitting) return;
 
     if (!guestName.trim()) { toast.error("Informe seu nome."); return; }
+    const maxPeople = (restaurant as any).max_people_per_reservation;
+    if (maxPeople && parseInt(peopleCount) > maxPeople) {
+      toast.error(`Máximo de ${maxPeople} pessoas por reserva.`); return;
+    }
     if (!guestPhone.trim()) { toast.error("Informe seu telefone/WhatsApp."); return; }
     if (!guestEmail.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(guestEmail.trim())) {
       toast.error("Informe um e-mail válido."); return;
@@ -361,7 +365,12 @@ const RestaurantPublic = () => {
           <div className="space-y-2">
             <Label className="text-sm font-semibold">Quantas pessoas?</Label>
             <div className="flex flex-wrap gap-2">
-              {[1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 15, 20].map((n) => (
+              {[1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 15, 20]
+                .filter((n) => {
+                  const max = (restaurant as any).max_people_per_reservation;
+                  return max == null || n <= max;
+                })
+                .map((n) => (
                 <button
                   key={n}
                   type="button"
@@ -376,6 +385,11 @@ const RestaurantPublic = () => {
                 </button>
               ))}
             </div>
+            {(restaurant as any).max_people_per_reservation && (
+              <p className="text-xs text-muted-foreground">
+                Máximo de {(restaurant as any).max_people_per_reservation} pessoas por reserva.
+              </p>
+            )}
           </div>
 
           {/* Date picker */}

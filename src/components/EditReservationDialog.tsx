@@ -245,7 +245,7 @@ const EditReservationDialog = ({
                   updateField("time_slot", "");
                 }}
                 min={1}
-                max={50}
+                max={(restaurant as any).max_people_per_reservation ?? 50}
               />
             </div>
           </div>

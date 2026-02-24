@@ -250,7 +250,10 @@ const ManualReservationForm = ({ restaurant, onCreated }: ManualReservationFormP
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label>Pessoas</Label>
-              <Input type="number" value={form.people_count} onChange={(e) => { updateField("people_count", Math.max(1, +e.target.value)); updateField("time_slot", ""); updateField("table_id", ""); }} min={1} max={50} />
+              <Input type="number" value={form.people_count} onChange={(e) => { updateField("people_count", Math.max(1, +e.target.value)); updateField("time_slot", ""); updateField("table_id", ""); }} min={1} max={(restaurant as any).max_people_per_reservation ?? 50} />
+              {(restaurant as any).max_people_per_reservation && (
+                <p className="text-xs text-muted-foreground">Máx. {(restaurant as any).max_people_per_reservation} pessoas</p>
+              )}
             </div>
             <div className="space-y-2">
               <Label>Origem</Label>

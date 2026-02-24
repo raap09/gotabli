@@ -70,6 +70,7 @@ const RestaurantSettings = () => {
     max_capacity_per_slot: null as number | null,
     auto_confirm_reservations: false,
     waitlist_priority_mode: "balanced" as string,
+    max_people_per_reservation: null as number | null,
   });
   const [days, setDays] = useState<Record<string, { enabled: boolean; open: string; close: string }>>(
     Object.fromEntries(DAYS.map((d) => [d.key, { enabled: false, open: "11:00", close: "23:00" }]))
@@ -111,6 +112,7 @@ const RestaurantSettings = () => {
         max_capacity_per_slot: (r as any).max_capacity_per_slot ?? null,
         auto_confirm_reservations: (r as any).auto_confirm_reservations ?? false,
         waitlist_priority_mode: (r as any).waitlist_priority_mode ?? "balanced",
+        max_people_per_reservation: (r as any).max_people_per_reservation ?? null,
       });
 
       const opDays = (r.operating_days ?? {}) as Record<string, { open: string; close: string }>;
@@ -168,6 +170,7 @@ const RestaurantSettings = () => {
       max_capacity_per_slot: form.max_capacity_per_slot,
       auto_confirm_reservations: form.auto_confirm_reservations,
       waitlist_priority_mode: form.waitlist_priority_mode,
+      max_people_per_reservation: form.max_people_per_reservation,
     } as any).eq("id", restaurant.id) as any);
     setSaving(false);
 
@@ -394,6 +397,21 @@ const RestaurantSettings = () => {
                 />
                 <p className="text-xs text-muted-foreground">
                   Usado quando não há mesas nem ambientes cadastrados. Deixe vazio para sem limite.
+                </p>
+              </div>
+
+              {/* Max people per reservation */}
+              <div className="space-y-2">
+                <Label>Máximo de pessoas por reserva</Label>
+                <Input
+                  type="number"
+                  value={form.max_people_per_reservation ?? ""}
+                  onChange={(e) => setForm((f) => ({ ...f, max_people_per_reservation: e.target.value ? parseInt(e.target.value) : null }))}
+                  placeholder="Sem limite"
+                  min={1}
+                />
+                <p className="text-xs text-muted-foreground">
+                  Limite máximo de pessoas que podem ser incluídas em uma única reserva. Deixe vazio para sem limite.
                 </p>
               </div>
 
