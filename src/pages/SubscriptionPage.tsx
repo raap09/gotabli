@@ -193,13 +193,17 @@ const SubscriptionPage = () => {
                     </button>
                     <button
                       onClick={() => setBillingPeriod("yearly")}
-                      className={`rounded-full px-3 py-1 transition-colors ${billingPeriod === "yearly" ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}
+                      className={`rounded-full px-3 py-1 transition-colors flex items-center gap-1 ${billingPeriod === "yearly" ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}
                     >
                       Anual
+                      <span className="rounded-full bg-emerald-500 text-white px-1.5 py-0.5 text-[10px] leading-none font-semibold">Melhor valor</span>
                     </button>
                   </div>
                   {billingPeriod === "monthly" ? (
-                    <p className="text-2xl font-bold">R$ 197<span className="text-sm font-normal text-muted-foreground">/mês</span></p>
+                    <div>
+                      <p className="text-2xl font-bold">R$ 197<span className="text-sm font-normal text-muted-foreground">/mês</span></p>
+                      <p className="text-xs text-emerald-600 font-medium">ou R$ 1.970/ano (2 meses grátis)</p>
+                    </div>
                   ) : (
                     <div>
                       <p className="text-2xl font-bold">R$ 1.970<span className="text-sm font-normal text-muted-foreground">/ano</span></p>
