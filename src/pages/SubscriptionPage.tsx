@@ -14,6 +14,9 @@ const iconMap: Record<string, React.ElementType> = {
   Bot, TrendingUp, Megaphone, DollarSign, Plug, Building2, Sparkles, Zap,
 };
 
+const CORE_MONTHLY_PRICE_ID = "price_1T1XR3Gr089CMKwl1qngt7Fv";
+const CORE_YEARLY_PRICE_ID = "price_1T4k5vGr089CMKwl3G6y2quB";
+
 const statusConfig: Record<string, { label: string; variant: "default" | "secondary" | "destructive" | "outline"; color: string }> = {
   trial: { label: "Trial", variant: "secondary", color: "text-blue-600" },
   active: { label: "Ativo", variant: "default", color: "text-emerald-600" },
@@ -28,6 +31,7 @@ const SubscriptionPage = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const [restaurantId, setRestaurantId] = useState<string | null>(null);
+  const [billingPeriod, setBillingPeriod] = useState<"monthly" | "yearly">("monthly");
 
   useEffect(() => {
     if (!user) return;
@@ -113,9 +117,10 @@ const SubscriptionPage = () => {
     }
   };
 
-  const handleActivateSubscription = async () => {
+  const handleActivateSubscription = async (period: "monthly" | "yearly" = billingPeriod) => {
     try {
-      await createCheckout();
+      const priceId = period === "yearly" ? CORE_YEARLY_PRICE_ID : CORE_MONTHLY_PRICE_ID;
+      await createCheckout(priceId);
       toast.info("Redirecionando para o checkout...");
     } catch {
       toast.error("Erro ao iniciar checkout");
@@ -175,10 +180,37 @@ const SubscriptionPage = () => {
               </div>
             </div>
             <div className="text-right">
-              <p className="text-2xl font-bold">{isFounder ? "R$ 0" : "R$ 197"}<span className="text-sm font-normal text-muted-foreground">/mês</span></p>
+              {isFounder ? (
+                <p className="text-2xl font-bold">R$ 0<span className="text-sm font-normal text-muted-foreground">/mês</span></p>
+              ) : (
+                <div className="flex flex-col items-end gap-2">
+                  <div className="flex items-center gap-2 rounded-full border p-0.5 text-xs">
+                    <button
+                      onClick={() => setBillingPeriod("monthly")}
+                      className={`rounded-full px-3 py-1 transition-colors ${billingPeriod === "monthly" ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}
+                    >
+                      Mensal
+                    </button>
+                    <button
+                      onClick={() => setBillingPeriod("yearly")}
+                      className={`rounded-full px-3 py-1 transition-colors ${billingPeriod === "yearly" ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}
+                    >
+                      Anual
+                    </button>
+                  </div>
+                  {billingPeriod === "monthly" ? (
+                    <p className="text-2xl font-bold">R$ 197<span className="text-sm font-normal text-muted-foreground">/mês</span></p>
+                  ) : (
+                    <div>
+                      <p className="text-2xl font-bold">R$ 1.970<span className="text-sm font-normal text-muted-foreground">/ano</span></p>
+                      <p className="text-xs text-emerald-600 font-medium">Economia de R$ 394 (2 meses grátis)</p>
+                    </div>
+                  )}
+                </div>
+              )}
               <div className="mt-2 flex flex-col gap-1.5">
                 {!isFounder && !isEffectivelyActive && (
-                  <Button size="sm" onClick={handleActivateSubscription}>
+                  <Button size="sm" onClick={() => handleActivateSubscription()}>
                     <CreditCard className="mr-1.5 h-3.5 w-3.5" />
                     {subscription.status === "trial" ? "Ativar agora" : "Reativar"}
                   </Button>

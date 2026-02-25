@@ -9,6 +9,7 @@ const corsHeaders = {
 };
 
 const CORE_PRICE_ID = "price_1T1XR3Gr089CMKwl1qngt7Fv";
+const CORE_YEARLY_PRICE_ID = "price_1T4k5vGr089CMKwl3G6y2quB";
 
 const logStep = (step: string, details?: unknown) => {
   console.log(`[CREATE-CHECKOUT] ${step}${details ? ` - ${JSON.stringify(details)}` : ""}`);
