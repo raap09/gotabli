@@ -214,20 +214,27 @@ const GuaranteeSettings = ({ restaurantId, environments, addonActive }: Props) =
                     </Label>
                     {policy.value_type === "percentage" ? (
                       <Input
-                        type="number"
-                        value={policy.value_amount / 100}
-                        onChange={e => setPolicy(p => ({ ...p, value_amount: Math.round(+e.target.value * 100) }))}
-                        min={1}
-                        max={100}
-                        step={1}
+                        inputMode="numeric"
+                        value={policy.value_amount / 100 || ""}
+                        onChange={e => {
+                          const val = e.target.value.replace(/[^0-9]/g, "");
+                          if (val === "") setPolicy(p => ({ ...p, value_amount: 0 }));
+                          else setPolicy(p => ({ ...p, value_amount: Math.min(+val, 100) * 100 }));
+                        }}
+                        placeholder="Ex: 10"
                       />
                     ) : (
                       <Input
-                        type="number"
-                        value={(policy.value_amount / 100).toFixed(2)}
-                        onChange={e => setPolicy(p => ({ ...p, value_amount: Math.round(+e.target.value * 100) }))}
-                        min={1}
-                        step={0.5}
+                        inputMode="decimal"
+                        value={policy.value_amount ? (policy.value_amount / 100).toFixed(2).replace(".", ",") : ""}
+                        onChange={e => {
+                          const raw = e.target.value.replace(/[^0-9,]/g, "");
+                          const normalized = raw.replace(",", ".");
+                          const num = parseFloat(normalized);
+                          if (isNaN(num)) setPolicy(p => ({ ...p, value_amount: 0 }));
+                          else setPolicy(p => ({ ...p, value_amount: Math.round(num * 100) }));
+                        }}
+                        placeholder="Ex: 50,00"
                       />
                     )}
                     {policy.value_type !== "percentage" && (
@@ -289,6 +296,12 @@ const GuaranteeSettings = ({ restaurantId, environments, addonActive }: Props) =
                     />
                     <Label className="text-sm">Apenas horários de pico</Label>
                   </div>
+                  {policy.apply_peak_hours_only && (
+                    <p className="ml-9 text-xs text-muted-foreground">
+                      Horários de pico são definidos automaticamente com base na ocupação do restaurante: 
+                      tipicamente <strong>12h–14h</strong> (almoço) e <strong>19h–22h</strong> (jantar) nos dias de maior movimento.
+                    </p>
+                  )}
 
                   <div className="flex items-center gap-3">
                     <Checkbox
