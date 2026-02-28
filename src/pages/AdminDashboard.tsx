@@ -58,6 +58,27 @@ const AdminDashboard = () => {
     fetchData();
   }, [user, userRole]);
 
+  // Helper: trigger guarantee action if a hold exists for this reservation
+  const triggerGuaranteeAction = async (reservationId: string, action: "capture" | "void" | "release", reason?: string) => {
+    try {
+      const { data, error } = await supabase.functions.invoke("manage-guarantee", {
+        body: { action, reservation_id: reservationId, reason },
+      });
+      if (error) {
+        console.warn(`Guarantee ${action} failed (may not have hold):`, error);
+      } else if (data?.success) {
+        const labels: Record<string, string> = {
+          capture: "Garantia capturada (no-show)",
+          void: "Garantia estornada (cancelamento)",
+          release: "Garantia liberada (check-in)",
+        };
+        toast.info(labels[action] || `Garantia: ${action}`);
+      }
+    } catch {
+      // No hold exists or function not deployed — silently ignore
+    }
+  };
+
   const updateStatus = async (id: string, status: string) => {
     const updateData: Record<string, unknown> = { status };
     if (status === "checked_in") updateData.checked_in_at = new Date().toISOString();
@@ -78,9 +99,11 @@ const AdminDashboard = () => {
         sendReservationEmail("cancellation", id);
         notifyAdminCancellation(id);
         trackEvent({ eventType: "reservation_cancelled", category: "reservation", restaurantId: restaurant?.id });
+        triggerGuaranteeAction(id, "void", "admin_cancel");
       }
       if (status === "checked_in") {
         trackEvent({ eventType: "reservation_checkin", category: "reservation", restaurantId: restaurant?.id });
+        triggerGuaranteeAction(id, "release", "checked_in");
       }
       toast.success("Reserva atualizada");
       setReservations((prev) =>
@@ -98,6 +121,7 @@ const AdminDashboard = () => {
       toast.error("Erro ao registrar no-show");
     } else {
       trackEvent({ eventType: "reservation_noshow", category: "reservation", restaurantId: restaurant?.id });
+      triggerGuaranteeAction(id, "capture", "no_show");
       toast.success("No-show registrado");
       setReservations((prev) =>
         prev.map((r) => (r.id === id ? { ...r, status: "no_show" as any } : r))
@@ -127,6 +151,7 @@ const AdminDashboard = () => {
 
     sendReservationEmail("cancellation", reservation.id);
     notifyAdminCancellation(reservation.id);
+    triggerGuaranteeAction(reservation.id, "void", "admin_cancel");
     toast.success("Reserva cancelada");
     setReservations((prev) =>
       prev.map((r) => (r.id === reservation.id ? { ...r, status: "cancelled" as any } : r))
