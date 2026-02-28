@@ -26,3 +26,9 @@ verify_jwt = false
 
 [functions.send-onboarding-reminders]
 verify_jwt = false
+
+[functions.create-guarantee-hold]
+verify_jwt = false
+
+[functions.manage-guarantee]
+verify_jwt = false
