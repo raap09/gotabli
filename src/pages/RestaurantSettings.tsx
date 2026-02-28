@@ -12,9 +12,10 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
-import { ArrowLeft, Plus, Trash2, Save, Copy, Link2, Info, Mail, MessageSquare, Bell, Sparkles } from "lucide-react";
+import { ArrowLeft, Plus, Trash2, Save, Copy, Link2, Info, Mail, MessageSquare, Bell, Sparkles, Shield } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import ImageUpload from "@/components/ImageUpload";
+import GuaranteeSettings from "@/components/GuaranteeSettings";
 import type { Tables } from "@/integrations/supabase/types";
 
 type NotificationChannel = {
@@ -56,6 +57,7 @@ const RestaurantSettings = () => {
   const [saving, setSaving] = useState(false);
   const [channels, setChannels] = useState<NotificationChannel[]>([]);
   const [savingChannels, setSavingChannels] = useState(false);
+  const [guaranteeAddonActive, setGuaranteeAddonActive] = useState(false);
 
   const [form, setForm] = useState({
     name: "",
@@ -126,16 +128,21 @@ const RestaurantSettings = () => {
       }
       setDays(daysState);
 
-      const [{ data: tbl }, { data: env }, { data: blk }, { data: chn }] = await Promise.all([
+      const [{ data: tbl }, { data: env }, { data: blk }, { data: chn }, { data: addonsData }] = await Promise.all([
         supabase.from("tables").select("*").eq("restaurant_id", r.id).order("table_number"),
         supabase.from("environments").select("*").eq("restaurant_id", r.id).order("name"),
         supabase.from("blocked_slots").select("*").eq("restaurant_id", r.id).order("date"),
         supabase.from("notification_channels").select("*").eq("restaurant_id", r.id) as any,
+        supabase.from("restaurant_addons").select("*, addon_definitions(slug)").eq("restaurant_id", r.id) as any,
       ]);
       setTables(tbl ?? []);
       setEnvironments(env ?? []);
       setBlockedSlots(blk ?? []);
       setChannels((chn ?? []) as NotificationChannel[]);
+      const hasGuarantee = (addonsData ?? []).some((ra: any) =>
+        ra.addon_definitions?.slug === "guarantee-fee" && ra.status !== "cancelled"
+      );
+      setGuaranteeAddonActive(hasGuarantee);
       setLoading(false);
     };
     fetchData();
@@ -312,6 +319,7 @@ const RestaurantSettings = () => {
           <TabsTrigger value="tables">Mesas</TabsTrigger>
           <TabsTrigger value="blocks">Bloqueios</TabsTrigger>
           <TabsTrigger value="communication" className="gap-1"><Bell className="h-3.5 w-3.5" />Comunicação</TabsTrigger>
+          <TabsTrigger value="guarantee" className="gap-1"><Shield className="h-3.5 w-3.5" />Garantia</TabsTrigger>
         </TabsList>
 
         {/* General */}
@@ -914,6 +922,15 @@ const RestaurantSettings = () => {
               </Button>
             </CardContent>
           </Card>
+        </TabsContent>
+
+        {/* Guarantee */}
+        <TabsContent value="guarantee">
+          <GuaranteeSettings
+            restaurantId={restaurant.id}
+            environments={environments.map(e => ({ id: e.id, name: e.name }))}
+            addonActive={guaranteeAddonActive}
+          />
         </TabsContent>
       </Tabs>
     </div>
