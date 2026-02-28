@@ -69,6 +69,7 @@ const GuaranteeSettings = ({ restaurantId, environments, addonActive }: Props) =
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [newDate, setNewDate] = useState("");
+  const [valueInput, setValueInput] = useState("");
 
   const fetchPolicy = useCallback(async () => {
     const { data } = await (supabase
@@ -78,6 +79,11 @@ const GuaranteeSettings = ({ restaurantId, environments, addonActive }: Props) =
       .maybeSingle() as any);
     if (data) {
       setPolicy(data);
+      setValueInput(data.value_type === "percentage" 
+        ? String(data.value_amount / 100) 
+        : (data.value_amount / 100).toFixed(2).replace(".", ","));
+    } else {
+      setValueInput("50,00");
     }
     setLoading(false);
   }, [restaurantId]);
@@ -215,24 +221,32 @@ const GuaranteeSettings = ({ restaurantId, environments, addonActive }: Props) =
                     {policy.value_type === "percentage" ? (
                       <Input
                         inputMode="numeric"
-                        value={policy.value_amount / 100 || ""}
+                        value={valueInput}
                         onChange={e => {
                           const val = e.target.value.replace(/[^0-9]/g, "");
-                          if (val === "") setPolicy(p => ({ ...p, value_amount: 0 }));
-                          else setPolicy(p => ({ ...p, value_amount: Math.min(+val, 100) * 100 }));
+                          setValueInput(val);
+                          const num = parseInt(val, 10);
+                          if (!isNaN(num)) setPolicy(p => ({ ...p, value_amount: Math.min(num, 100) * 100 }));
+                          else setPolicy(p => ({ ...p, value_amount: 0 }));
                         }}
                         placeholder="Ex: 10"
                       />
                     ) : (
                       <Input
                         inputMode="decimal"
-                        value={policy.value_amount ? (policy.value_amount / 100).toFixed(2).replace(".", ",") : ""}
+                        value={valueInput}
                         onChange={e => {
                           const raw = e.target.value.replace(/[^0-9,]/g, "");
+                          setValueInput(raw);
                           const normalized = raw.replace(",", ".");
                           const num = parseFloat(normalized);
-                          if (isNaN(num)) setPolicy(p => ({ ...p, value_amount: 0 }));
-                          else setPolicy(p => ({ ...p, value_amount: Math.round(num * 100) }));
+                          if (!isNaN(num)) setPolicy(p => ({ ...p, value_amount: Math.round(num * 100) }));
+                          else setPolicy(p => ({ ...p, value_amount: 0 }));
+                        }}
+                        onBlur={() => {
+                          if (policy.value_amount > 0) {
+                            setValueInput((policy.value_amount / 100).toFixed(2).replace(".", ","));
+                          }
                         }}
                         placeholder="Ex: 50,00"
                       />
