@@ -144,11 +144,35 @@ serve(async (req: Request) => {
       const customMsg = restaurant?.cancellation_message
         ? `<p style="margin:16px 0;padding:12px;background:#fef2f2;border-radius:8px;">${restaurant.cancellation_message}</p>`
         : "";
+
+      // Build cancellation guarantee block
+      let cancelGuaranteeHtml = "";
+      if (guaranteeTx && guaranteePolicy) {
+        const amountFormatted = `R$ ${(guaranteeTx.amount_cents / 100).toFixed(2).replace(".", ",")}`;
+        const cancelHours = guaranteePolicy.free_cancellation_hours || 24;
+        // Check if cancellation is within free window
+        const reservationDatetime = new Date(`${reservation.date}T${reservation.time_slot}:00`);
+        const hoursUntil = (reservationDatetime.getTime() - Date.now()) / (1000 * 60 * 60);
+        const isFree = hoursUntil >= cancelHours;
+        cancelGuaranteeHtml = `
+          <div style="margin:16px 0;padding:16px;background:${isFree ? "#f0fdf4" : "#fef2f2"};border:1px solid ${isFree ? "#bbf7d0" : "#fecaca"};border-radius:8px;">
+            <p style="margin:0 0 8px;font-weight:600;color:${isFree ? "#166534" : "#991b1b"};">
+              ${isFree ? "✅ Cancelamento dentro do prazo gratuito" : "⚠️ Cancelamento fora do prazo gratuito"}
+            </p>
+            <table style="width:100%;border-collapse:collapse;">
+              <tr><td style="padding:4px 8px;color:#666;font-size:14px;">Valor da garantia</td><td style="padding:4px 8px;font-weight:600;font-size:14px;">${amountFormatted}</td></tr>
+              <tr><td style="padding:4px 8px;color:#666;font-size:14px;">Status</td><td style="padding:4px 8px;font-weight:600;font-size:14px;">${isFree ? "Valor será devolvido" : "Valor será cobrado"}</td></tr>
+            </table>
+          </div>
+        `;
+      }
+
       html = `
         <div style="font-family:sans-serif;max-width:500px;margin:auto;">
           <h2 style="color:#dc2626;">Reserva Cancelada</h2>
           <p>Olá, <strong>${reservation.guest_name}</strong>.</p>
           <p>Sua reserva no <strong>${restaurantName}</strong> para <strong>${dateFormatted}</strong> às <strong>${reservation.time_slot}</strong> foi cancelada.</p>
+          ${cancelGuaranteeHtml}
           ${customMsg}
           <p style="color:#666;font-size:14px;">Esperamos vê-lo em breve!</p>
         </div>
