@@ -46,10 +46,21 @@ export default function GuaranteeFinancialReport({ restaurantId }: Props) {
   const [loading, setLoading] = useState(true);
   const [monthOffset, setMonthOffset] = useState(0);
   const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [policyEnabled, setPolicyEnabled] = useState<boolean | null>(null);
 
   const selectedMonth = useMemo(() => subMonths(new Date(), monthOffset), [monthOffset]);
   const monthStart = startOfMonth(selectedMonth).toISOString();
   const monthEnd = endOfMonth(selectedMonth).toISOString();
+
+  // Check if guarantee policy is enabled
+  useEffect(() => {
+    supabase
+      .from("guarantee_policies")
+      .select("is_enabled")
+      .eq("restaurant_id", restaurantId)
+      .maybeSingle()
+      .then(({ data }) => setPolicyEnabled(data?.is_enabled ?? false));
+  }, [restaurantId]);
 
   useEffect(() => {
     const fetch = async () => {
@@ -94,6 +105,10 @@ export default function GuaranteeFinancialReport({ restaurantId }: Props) {
     });
     return s;
   }, [transactions]);
+
+  // Hide entirely if policy not enabled and no historical transactions
+  if (policyEnabled === false && transactions.length === 0) return null;
+  if (policyEnabled === null) return null;
 
   const exportCSV = () => {
     const header = "Data,Cliente,Valor,Status,Motivo\n";

@@ -28,11 +28,12 @@ interface Reservation {
 const GuaranteeMetricsPanel = ({ restaurantId }: Props) => {
   const [transactions, setTransactions] = useState<GuaranteeTx[]>([]);
   const [reservations, setReservations] = useState<Reservation[]>([]);
+  const [policyEnabled, setPolicyEnabled] = useState(false);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const fetch = async () => {
-      const [txRes, resRes] = await Promise.all([
+      const [txRes, resRes, policyRes] = await Promise.all([
         supabase
           .from("guarantee_transactions")
           .select("id, reservation_id, amount_cents, status, created_at, capture_reason, release_reason")
@@ -41,9 +42,15 @@ const GuaranteeMetricsPanel = ({ restaurantId }: Props) => {
           .from("reservations")
           .select("id, status, date, created_at")
           .eq("restaurant_id", restaurantId),
+        supabase
+          .from("guarantee_policies")
+          .select("is_enabled")
+          .eq("restaurant_id", restaurantId)
+          .maybeSingle(),
       ]);
       setTransactions(txRes.data ?? []);
       setReservations(resRes.data ?? []);
+      setPolicyEnabled(policyRes.data?.is_enabled ?? false);
       setLoading(false);
     };
     fetch();
@@ -105,7 +112,7 @@ const GuaranteeMetricsPanel = ({ restaurantId }: Props) => {
   }, [transactions, reservations]);
 
   if (loading) return null;
-  if (!metrics || metrics.totalHolds === 0) return null;
+  if (!policyEnabled && (!metrics || metrics.totalHolds === 0)) return null;
 
   const fmt = (cents: number) =>
     `R$ ${(cents / 100).toFixed(2).replace(".", ",")}`;
