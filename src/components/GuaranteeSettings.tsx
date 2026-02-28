@@ -35,8 +35,6 @@ const DEFAULT_POLICY_TEXT = `Valor de garantia por pessoa para assegurar sua mes
 const VALUE_TYPE_LABELS: Record<string, string> = {
   fixed_per_person: "Fixo por pessoa",
   fixed_per_table: "Fixo por mesa",
-  percentage: "Percentual do consumo estimado",
-  full_prepaid: "Prepaid integral",
 };
 
 const DAY_LABELS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
@@ -218,20 +216,6 @@ const GuaranteeSettings = ({ restaurantId, environments, addonActive }: Props) =
                     <Label>
                       {policy.value_type === "percentage" ? "Percentual (%)" : "Valor (R$)"}
                     </Label>
-                    {policy.value_type === "percentage" ? (
-                      <Input
-                        inputMode="numeric"
-                        value={valueInput}
-                        onChange={e => {
-                          const val = e.target.value.replace(/[^0-9]/g, "");
-                          setValueInput(val);
-                          const num = parseInt(val, 10);
-                          if (!isNaN(num)) setPolicy(p => ({ ...p, value_amount: Math.min(num, 100) * 100 }));
-                          else setPolicy(p => ({ ...p, value_amount: 0 }));
-                        }}
-                        placeholder="Ex: 10"
-                      />
-                    ) : (
                       <Input
                         inputMode="decimal"
                         value={valueInput}
@@ -250,7 +234,6 @@ const GuaranteeSettings = ({ restaurantId, environments, addonActive }: Props) =
                         }}
                         placeholder="Ex: 50,00"
                       />
-                    )}
                     {policy.value_type !== "percentage" && (
                       <p className="text-xs text-muted-foreground">
                         Exemplo: {formatCents(policy.value_amount)} {policy.value_type === "fixed_per_person" ? "por pessoa" : "por mesa"}
