@@ -50,6 +50,22 @@ serve(async (req: Request) => {
       throw new Error("Reservation not found");
     }
 
+    // Fetch guarantee policy for this restaurant (if any)
+    const { data: guaranteePolicy } = await supabase
+      .from("guarantee_policies")
+      .select("*")
+      .eq("restaurant_id", reservation.restaurant_id)
+      .eq("is_enabled", true)
+      .maybeSingle();
+
+    // Fetch guarantee transaction for this reservation (if any)
+    const { data: guaranteeTx } = await supabase
+      .from("guarantee_transactions")
+      .select("amount_cents, status, currency")
+      .eq("reservation_id", reservationId)
+      .eq("status", "hold")
+      .maybeSingle();
+
     // Use guest_email directly from the reservation, fallback to profile email
     let recipientEmail: string | null = reservation.guest_email || null;
 
@@ -78,6 +94,27 @@ serve(async (req: Request) => {
       year: "numeric",
     });
 
+    // Build guarantee info HTML block
+    let guaranteeHtml = "";
+    if (guaranteeTx && guaranteePolicy) {
+      const amountFormatted = `R$ ${(guaranteeTx.amount_cents / 100).toFixed(2).replace(".", ",")}`;
+      const cancelHours = guaranteePolicy.free_cancellation_hours || 24;
+      const valueLabel = guaranteePolicy.value_type === "fixed_per_person" ? "por pessoa" : "por mesa";
+      guaranteeHtml = `
+        <div style="margin:16px 0;padding:16px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;">
+          <p style="margin:0 0 8px;font-weight:600;color:#1e40af;">🛡️ Garantia de Reserva</p>
+          <table style="width:100%;border-collapse:collapse;">
+            <tr><td style="padding:4px 8px;color:#666;font-size:14px;">Valor retido</td><td style="padding:4px 8px;font-weight:600;font-size:14px;">${amountFormatted} ${valueLabel}</td></tr>
+            <tr><td style="padding:4px 8px;color:#666;font-size:14px;">Cancelamento gratuito</td><td style="padding:4px 8px;font-weight:600;font-size:14px;">Até ${cancelHours}h antes</td></tr>
+          </table>
+          <p style="margin:10px 0 0;font-size:13px;color:#4b5563;">
+            O valor será <strong>devolvido ou abatido no consumo</strong> caso você compareça. 
+            Em caso de não comparecimento ou cancelamento fora do prazo, o valor será cobrado.
+          </p>
+        </div>
+      `;
+    }
+
     let subject = "";
     let html = "";
 
@@ -97,6 +134,7 @@ serve(async (req: Request) => {
             <tr><td style="padding:8px;color:#666;">👥 Pessoas</td><td style="padding:8px;font-weight:600;">${reservation.people_count}</td></tr>
             ${restaurant?.location ? `<tr><td style="padding:8px;color:#666;">📍 Local</td><td style="padding:8px;">${restaurant.location}</td></tr>` : ""}
           </table>
+          ${guaranteeHtml}
           ${customMsg}
           <p style="color:#666;font-size:14px;">Até lá! 🎉</p>
         </div>
