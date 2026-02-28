@@ -361,6 +361,206 @@ export type Database = {
           },
         ]
       }
+      guarantee_consent_logs: {
+        Row: {
+          accepted_at: string
+          created_at: string
+          guest_email: string | null
+          guest_name: string
+          guest_phone: string | null
+          id: string
+          ip_address: string | null
+          policy_text_snapshot: string
+          policy_version: number
+          reservation_id: string
+          restaurant_id: string
+          user_agent: string | null
+          user_id: string | null
+        }
+        Insert: {
+          accepted_at?: string
+          created_at?: string
+          guest_email?: string | null
+          guest_name: string
+          guest_phone?: string | null
+          id?: string
+          ip_address?: string | null
+          policy_text_snapshot: string
+          policy_version: number
+          reservation_id: string
+          restaurant_id: string
+          user_agent?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          accepted_at?: string
+          created_at?: string
+          guest_email?: string | null
+          guest_name?: string
+          guest_phone?: string | null
+          id?: string
+          ip_address?: string | null
+          policy_text_snapshot?: string
+          policy_version?: number
+          reservation_id?: string
+          restaurant_id?: string
+          user_agent?: string | null
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "guarantee_consent_logs_reservation_id_fkey"
+            columns: ["reservation_id"]
+            isOneToOne: false
+            referencedRelation: "reservations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "guarantee_consent_logs_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      guarantee_policies: {
+        Row: {
+          apply_environments: string[] | null
+          apply_min_group_size: number | null
+          apply_peak_hours_only: boolean
+          apply_specific_dates: string[] | null
+          apply_weekends_only: boolean
+          created_at: string
+          free_cancellation_hours: number
+          id: string
+          is_enabled: boolean
+          policy_text: string
+          policy_version: number
+          restaurant_id: string
+          test_days: number[] | null
+          test_mode: boolean
+          updated_at: string
+          value_amount: number
+          value_type: string
+        }
+        Insert: {
+          apply_environments?: string[] | null
+          apply_min_group_size?: number | null
+          apply_peak_hours_only?: boolean
+          apply_specific_dates?: string[] | null
+          apply_weekends_only?: boolean
+          created_at?: string
+          free_cancellation_hours?: number
+          id?: string
+          is_enabled?: boolean
+          policy_text?: string
+          policy_version?: number
+          restaurant_id: string
+          test_days?: number[] | null
+          test_mode?: boolean
+          updated_at?: string
+          value_amount?: number
+          value_type?: string
+        }
+        Update: {
+          apply_environments?: string[] | null
+          apply_min_group_size?: number | null
+          apply_peak_hours_only?: boolean
+          apply_specific_dates?: string[] | null
+          apply_weekends_only?: boolean
+          created_at?: string
+          free_cancellation_hours?: number
+          id?: string
+          is_enabled?: boolean
+          policy_text?: string
+          policy_version?: number
+          restaurant_id?: string
+          test_days?: number[] | null
+          test_mode?: boolean
+          updated_at?: string
+          value_amount?: number
+          value_type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "guarantee_policies_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: true
+            referencedRelation: "restaurants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      guarantee_transactions: {
+        Row: {
+          amount_cents: number
+          capture_reason: string | null
+          captured_at: string | null
+          created_at: string
+          currency: string
+          hold_at: string | null
+          id: string
+          release_reason: string | null
+          released_at: string | null
+          reservation_id: string
+          restaurant_id: string
+          status: string
+          stripe_payment_intent_id: string | null
+          updated_at: string
+          voided_at: string | null
+        }
+        Insert: {
+          amount_cents?: number
+          capture_reason?: string | null
+          captured_at?: string | null
+          created_at?: string
+          currency?: string
+          hold_at?: string | null
+          id?: string
+          release_reason?: string | null
+          released_at?: string | null
+          reservation_id: string
+          restaurant_id: string
+          status?: string
+          stripe_payment_intent_id?: string | null
+          updated_at?: string
+          voided_at?: string | null
+        }
+        Update: {
+          amount_cents?: number
+          capture_reason?: string | null
+          captured_at?: string | null
+          created_at?: string
+          currency?: string
+          hold_at?: string | null
+          id?: string
+          release_reason?: string | null
+          released_at?: string | null
+          reservation_id?: string
+          restaurant_id?: string
+          status?: string
+          stripe_payment_intent_id?: string | null
+          updated_at?: string
+          voided_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "guarantee_transactions_reservation_id_fkey"
+            columns: ["reservation_id"]
+            isOneToOne: false
+            referencedRelation: "reservations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "guarantee_transactions_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       notification_channels: {
         Row: {
           created_at: string
