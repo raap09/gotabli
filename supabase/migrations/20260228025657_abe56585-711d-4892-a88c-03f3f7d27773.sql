@@ -1,0 +1,1 @@
+UPDATE public.addon_definitions SET price_cents = 6700 WHERE slug = 'guarantee-fee';
