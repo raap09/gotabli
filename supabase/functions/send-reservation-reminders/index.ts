@@ -86,6 +86,40 @@ serve(async (req: Request) => {
         day: "2-digit", month: "long", year: "numeric",
       });
 
+      // Fetch guarantee info for this reservation
+      const { data: guaranteePolicy } = await supabase
+        .from("guarantee_policies")
+        .select("*")
+        .eq("restaurant_id", reminder.restaurant_id)
+        .eq("is_enabled", true)
+        .maybeSingle();
+
+      const { data: guaranteeTx } = await supabase
+        .from("guarantee_transactions")
+        .select("amount_cents, status, currency")
+        .eq("reservation_id", reservation.id)
+        .eq("status", "hold")
+        .maybeSingle();
+
+      let guaranteeHtml = "";
+      if (guaranteeTx && guaranteePolicy) {
+        const amountFormatted = `R$ ${(guaranteeTx.amount_cents / 100).toFixed(2).replace(".", ",")}`;
+        const cancelHours = guaranteePolicy.free_cancellation_hours || 24;
+        const valueLabel = guaranteePolicy.value_type === "fixed_per_person" ? "por pessoa" : "por mesa";
+        guaranteeHtml = `
+          <div style="margin:16px 0;padding:16px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;">
+            <p style="margin:0 0 8px;font-weight:600;color:#1e40af;">🛡️ Garantia de Reserva</p>
+            <table style="width:100%;border-collapse:collapse;">
+              <tr><td style="padding:4px 8px;color:#666;font-size:14px;">Valor retido</td><td style="padding:4px 8px;font-weight:600;font-size:14px;">${amountFormatted} ${valueLabel}</td></tr>
+              <tr><td style="padding:4px 8px;color:#666;font-size:14px;">Cancelamento gratuito</td><td style="padding:4px 8px;font-weight:600;font-size:14px;">Até ${cancelHours}h antes</td></tr>
+            </table>
+            <p style="margin:10px 0 0;font-size:13px;color:#4b5563;">
+              Em caso de não comparecimento, o valor será cobrado.
+            </p>
+          </div>
+        `;
+      }
+
       // Build confirmation URLs for interactive mode
       const confirmUrl = isInteractive
         ? `${SUPABASE_URL}/functions/v1/handle-reminder-response?token=${reminder.confirmation_token}&action=confirm`
@@ -104,8 +138,8 @@ serve(async (req: Request) => {
           const resend = new Resend(RESEND_API_KEY);
 
           const { subject, html } = isInteractive
-            ? buildInteractiveEmail(reservation, restaurantName, dateFormatted, confirmUrl!, cancelUrl!)
-            : buildInformativeEmail(reservation, restaurantName, dateFormatted, restaurant);
+            ? buildInteractiveEmail(reservation, restaurantName, dateFormatted, confirmUrl!, cancelUrl!, guaranteeHtml)
+            : buildInformativeEmail(reservation, restaurantName, dateFormatted, restaurant, guaranteeHtml);
 
           await resend.emails.send({
             from: "GoTabli <noreply@contato.gotabli.com>",
@@ -234,7 +268,7 @@ serve(async (req: Request) => {
 
 // ---- Email builders ----
 
-function buildInformativeEmail(reservation: any, restaurantName: string, dateFormatted: string, restaurant: any) {
+function buildInformativeEmail(reservation: any, restaurantName: string, dateFormatted: string, restaurant: any, guaranteeHtml: string = "") {
   return {
     subject: `🔔 Lembrete: reserva - ${restaurantName}`,
     html: `
@@ -249,13 +283,14 @@ function buildInformativeEmail(reservation: any, restaurantName: string, dateFor
           <tr><td style="padding:8px;color:#666;">👥 Pessoas</td><td style="padding:8px;font-weight:600;">${reservation.people_count}</td></tr>
           ${restaurant?.location ? `<tr><td style="padding:8px;color:#666;">📍 Local</td><td style="padding:8px;">${restaurant.location}</td></tr>` : ""}
         </table>
+        ${guaranteeHtml}
         <p style="color:#666;font-size:14px;">Nos vemos em breve! 😊</p>
       </div>
     `,
   };
 }
 
-function buildInteractiveEmail(reservation: any, restaurantName: string, dateFormatted: string, confirmUrl: string, cancelUrl: string) {
+function buildInteractiveEmail(reservation: any, restaurantName: string, dateFormatted: string, confirmUrl: string, cancelUrl: string, guaranteeHtml: string = "") {
   return {
     subject: `📋 Confirme sua reserva - ${restaurantName}`,
     html: `
@@ -269,6 +304,7 @@ function buildInteractiveEmail(reservation: any, restaurantName: string, dateFor
           <tr><td style="padding:8px;color:#666;">🕐 Horário</td><td style="padding:8px;font-weight:600;">${reservation.time_slot}</td></tr>
           <tr><td style="padding:8px;color:#666;">👥 Pessoas</td><td style="padding:8px;font-weight:600;">${reservation.people_count}</td></tr>
         </table>
+        ${guaranteeHtml}
         <div style="text-align:center;margin:24px 0;">
           <a href="${confirmUrl}" style="display:inline-block;background:#16a34a;color:white;padding:14px 32px;border-radius:8px;text-decoration:none;font-weight:600;font-size:16px;margin:0 8px;">✅ Confirmar Presença</a>
           <a href="${cancelUrl}" style="display:inline-block;background:#dc2626;color:white;padding:14px 32px;border-radius:8px;text-decoration:none;font-weight:600;font-size:16px;margin:0 8px;">❌ Cancelar Reserva</a>
