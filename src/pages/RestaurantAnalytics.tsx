@@ -23,6 +23,7 @@ import {
 } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { useOccupancyAnalytics } from "@/hooks/useOccupancyAnalytics";
+import GuaranteeFinancialReport from "@/components/GuaranteeFinancialReport";
 import type { Tables } from "@/integrations/supabase/types";
 
 type ReservationRow = Tables<"reservations">;
@@ -466,6 +467,11 @@ const RestaurantAnalytics = () => {
           </div>
         </>
       )}
+
+      {/* Guarantee Financial Report */}
+      <div className="mt-6">
+        <GuaranteeFinancialReport restaurantId={restaurant.id} />
+      </div>
     </div>
   );
 };
