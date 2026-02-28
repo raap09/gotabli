@@ -13,7 +13,6 @@ import {
 import { toast } from "sonner";
 import ManualReservationForm from "@/components/ManualReservationForm";
 import GuaranteeMetricsPanel from "@/components/GuaranteeMetricsPanel";
-import GuaranteeFinancialReport from "@/components/GuaranteeFinancialReport";
 import EditReservationDialog from "@/components/EditReservationDialog";
 import ReservationAgenda from "@/components/ReservationAgenda";
 import type { Tables } from "@/integrations/supabase/types";
@@ -393,11 +392,6 @@ const AdminDashboard = () => {
 
       {/* Guarantee Metrics */}
       <GuaranteeMetricsPanel restaurantId={restaurant.id} />
-
-      {/* Guarantee Financial Report */}
-      <div className="mb-6">
-        <GuaranteeFinancialReport restaurantId={restaurant.id} />
-      </div>
 
       {/* Agenda */}
       <ReservationAgenda
