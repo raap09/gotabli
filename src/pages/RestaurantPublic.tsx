@@ -1,5 +1,5 @@
-import { useEffect, useState, useMemo } from "react";
-import { useParams } from "react-router-dom";
+import { useEffect, useState, useMemo, useCallback } from "react";
+import { useParams, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { useAvailability } from "@/hooks/useAvailability";
@@ -9,13 +9,33 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Calendar } from "@/components/ui/calendar";
-import { Users, ChevronLeft, CheckCircle2, CalendarDays, Clock, Loader2 } from "lucide-react";
+import { Users, ChevronLeft, CheckCircle2, CalendarDays, Clock, Loader2, Shield } from "lucide-react";
 import { toast } from "sonner";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import type { Tables } from "@/integrations/supabase/types";
+
+interface GuaranteePolicy {
+  id: string;
+  is_enabled: boolean;
+  value_type: string;
+  value_amount: number;
+  free_cancellation_hours: number;
+  apply_weekends_only: boolean;
+  apply_peak_hours_only: boolean;
+  apply_min_group_size: number | null;
+  apply_specific_dates: string[];
+  apply_environments: string[];
+  policy_text: string;
+  policy_version: number;
+  test_mode: boolean;
+  test_days: number[];
+}
+
+const formatGuaranteeCents = (cents: number) => `R$ ${(cents / 100).toFixed(2).replace(".", ",")}`;
 
 type Step = "selection" | "identification" | "confirmed";
 
@@ -41,6 +61,10 @@ const RestaurantPublic = () => {
   const [guestEmail, setGuestEmail] = useState("");
   const [notes, setNotes] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [guaranteeAccepted, setGuaranteeAccepted] = useState(false);
+
+  // Guarantee
+  const [guaranteePolicy, setGuaranteePolicy] = useState<GuaranteePolicy | null>(null);
 
   // Profile
   const [profileName, setProfileName] = useState("");
@@ -70,15 +94,26 @@ const RestaurantPublic = () => {
   // Fetch restaurant by slug
   useEffect(() => {
     if (!slug) return;
-    const fetch = async () => {
+    const fetchRestaurant = async () => {
       const { data } = await (supabase.from("restaurants").select("*") as any)
         .eq("slug", slug)
         .eq("status", "approved")
         .maybeSingle();
       setRestaurant(data);
       setLoading(false);
+
+      // Fetch guarantee policy
+      if (data?.id) {
+        const { data: gp } = await (supabase
+          .from("guarantee_policies")
+          .select("*")
+          .eq("restaurant_id", data.id)
+          .eq("is_enabled", true)
+          .maybeSingle() as any);
+        setGuaranteePolicy(gp);
+      }
     };
-    fetch();
+    fetchRestaurant();
   }, [slug]);
 
   // Fetch profile for authenticated users
@@ -100,6 +135,45 @@ const RestaurantPublic = () => {
   }, [user]);
 
   const dateIsOperating = date ? isOperatingDay(operatingDays, date) : true;
+
+  // Check if guarantee applies to current selection
+  const guaranteeApplies = useMemo(() => {
+    if (!guaranteePolicy || !guaranteePolicy.is_enabled) return false;
+    const gp = guaranteePolicy;
+    
+    // Test mode: only on specific days
+    if (gp.test_mode && date) {
+      const dayOfWeek = new Date(date + "T12:00:00").getDay();
+      if (!gp.test_days.includes(dayOfWeek)) return false;
+    }
+    
+    // Weekends only
+    if (gp.apply_weekends_only && date) {
+      const dayOfWeek = new Date(date + "T12:00:00").getDay();
+      if (![0, 5, 6].includes(dayOfWeek)) return false; // Fri, Sat, Sun
+    }
+    
+    // Min group size
+    if (gp.apply_min_group_size && parseInt(peopleCount) < gp.apply_min_group_size) return false;
+    
+    // Specific dates
+    if (gp.apply_specific_dates.length > 0 && date && !gp.apply_specific_dates.includes(date)) return false;
+    
+    // Specific environments
+    if (gp.apply_environments.length > 0 && environmentId && !gp.apply_environments.includes(environmentId)) return false;
+    
+    return true;
+  }, [guaranteePolicy, date, peopleCount, environmentId]);
+
+  const guaranteeAmount = useMemo(() => {
+    if (!guaranteePolicy || !guaranteeApplies) return 0;
+    const gp = guaranteePolicy;
+    if (gp.value_type === "fixed_per_person") return gp.value_amount * parseInt(peopleCount);
+    if (gp.value_type === "fixed_per_table") return gp.value_amount;
+    // percentage and full_prepaid would need estimated consumption — use value_amount as flat for now
+    return gp.value_amount;
+  }, [guaranteePolicy, guaranteeApplies, peopleCount]);
+
   const showEnvironmentPicker = (mode === "tables" && hasEnvironments) || mode === "environments";
   const slotEnvironments = timeSlot ? getAvailableEnvironmentsForSlot(timeSlot) : environments;
 
@@ -162,7 +236,12 @@ const RestaurantPublic = () => {
       toast.error("Informe um e-mail válido."); return;
     }
 
-    if (!revalidateSlot()) return;
+    // Guarantee CDC check
+    if (guaranteeApplies && !guaranteeAccepted) {
+      toast.error("Você precisa aceitar a política de garantia para continuar.");
+      return;
+    }
+
 
     let tableId: string | null = null;
     if (mode === "tables") {
@@ -217,21 +296,42 @@ const RestaurantPublic = () => {
     const { data: { session: currentSession } } = await supabase.auth.getSession();
     const isAuthenticated = !!currentSession?.user;
 
+    let reservationId: string | null = null;
+
     if (isAuthenticated) {
       reservationData.user_id = currentSession.user.id;
       const { data: inserted, error: insertError } = await supabase.from("reservations")
         .insert(reservationData).select("id").single();
-      setSubmitting(false);
-      if (insertError) { toast.error("Erro ao criar reserva: " + insertError.message); return; }
+      if (insertError) { setSubmitting(false); toast.error("Erro ao criar reserva: " + insertError.message); return; }
+      reservationId = inserted?.id ?? null;
       if (inserted) {
         sendReservationEmail("confirmation", inserted.id);
         notifyAdminNewReservation(inserted.id);
       }
     } else {
       reservationData.user_id = null;
-      const { error: insertError } = await supabase.from("reservations").insert(reservationData);
-      setSubmitting(false);
-      if (insertError) { toast.error("Erro ao criar reserva: " + insertError.message); return; }
+      // For guest flow, we need the ID for guarantee — use a workaround
+      if (guaranteeApplies) {
+        // Guest + guarantee: insert via edge function would be needed, but for now
+        // we insert and then look up
+        const { error: insertError } = await supabase.from("reservations").insert(reservationData);
+        if (insertError) { setSubmitting(false); toast.error("Erro ao criar reserva: " + insertError.message); return; }
+        // Look up the just-created reservation
+        const { data: found } = await supabase
+          .from("reservations")
+          .select("id")
+          .eq("restaurant_id", restaurant.id)
+          .eq("date", date)
+          .eq("time_slot", timeSlot)
+          .eq("guest_email", guestEmail.trim())
+          .order("created_at", { ascending: false })
+          .limit(1)
+          .maybeSingle();
+        reservationId = found?.id ?? null;
+      } else {
+        const { error: insertError } = await supabase.from("reservations").insert(reservationData);
+        if (insertError) { setSubmitting(false); toast.error("Erro ao criar reserva: " + insertError.message); return; }
+      }
       const lookup = { restaurantId: restaurant.id, date, timeSlot, guestEmail: guestEmail.trim() };
       sendReservationEmailByLookup("confirmation", lookup);
       supabase.functions.invoke("notify-admin-new-reservation", {
@@ -239,6 +339,35 @@ const RestaurantPublic = () => {
       }).catch((e) => console.error("Admin notification error:", e));
     }
 
+    // If guarantee applies, redirect to Stripe for hold
+    if (guaranteeApplies && reservationId && guaranteePolicy) {
+      try {
+        const { data: holdData, error: holdError } = await supabase.functions.invoke("create-guarantee-hold", {
+          body: {
+            reservation_id: reservationId,
+            restaurant_id: restaurant.id,
+            amount_cents: guaranteeAmount,
+            guest_email: guestEmail.trim(),
+            guest_name: guestName.trim(),
+            guest_phone: guestPhone.trim(),
+            people_count: parseInt(peopleCount),
+            policy_version: guaranteePolicy.policy_version,
+            policy_text: guaranteePolicy.policy_text,
+            user_id: user?.id || null,
+          },
+        });
+        if (holdError) throw holdError;
+        if (holdData?.url) {
+          window.location.href = holdData.url;
+          return;
+        }
+      } catch (err) {
+        console.error("Guarantee hold error:", err);
+        toast.error("Erro ao processar garantia. Sua reserva foi criada sem garantia.");
+      }
+    }
+
+    setSubmitting(false);
     setStep("confirmed");
     toast.success("Reserva criada com sucesso!");
   };
@@ -468,6 +597,23 @@ const RestaurantPublic = () => {
             </div>
           )}
 
+          {/* Guarantee info banner (Step 1) */}
+          {guaranteeApplies && guaranteePolicy && (
+            <div className="flex items-start gap-3 rounded-xl border border-primary/20 bg-primary/5 p-4">
+              <Shield className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
+              <div className="space-y-1">
+                <p className="text-sm font-semibold">Reserva com garantia</p>
+                <p className="text-xs text-muted-foreground">
+                  Depósito de {formatGuaranteeCents(guaranteeAmount)} para garantir sua mesa.
+                  Será devolvido ou abatido no consumo caso você compareça.
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  Cancelamento gratuito com até {guaranteePolicy.free_cancellation_hours}h de antecedência.
+                </p>
+              </div>
+            </div>
+          )}
+
           {date && !dateIsOperating && (
             <p className="text-center text-sm text-destructive">Restaurante fechado neste dia</p>
           )}
@@ -557,10 +703,45 @@ const RestaurantPublic = () => {
               />
             </div>
 
-            <Button type="submit" className="w-full" size="lg" disabled={submitting}>
+            {/* Guarantee CDC section (Step 2) */}
+            {guaranteeApplies && guaranteePolicy && (
+              <div className="space-y-3 rounded-xl border border-primary/20 bg-primary/5 p-4">
+                <div className="flex items-start gap-2">
+                  <Shield className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                  <div className="space-y-1">
+                    <p className="text-sm font-semibold">Garantia de reserva: {formatGuaranteeCents(guaranteeAmount)}</p>
+                    <p className="text-xs text-muted-foreground">{guaranteePolicy.policy_text}</p>
+                    <p className="text-xs text-muted-foreground">
+                      Cancelamento gratuito com até {guaranteePolicy.free_cancellation_hours}h de antecedência.
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-start gap-2">
+                  <Checkbox
+                    id="guarantee-accept"
+                    checked={guaranteeAccepted}
+                    onCheckedChange={(v) => setGuaranteeAccepted(!!v)}
+                  />
+                  <label htmlFor="guarantee-accept" className="text-xs leading-snug text-foreground cursor-pointer">
+                    Li e concordo com a política de garantia de reserva. Autorizo a pré-autorização no valor indicado.
+                  </label>
+                </div>
+              </div>
+            )}
+
+            <Button
+              type="submit"
+              className="w-full"
+              size="lg"
+              disabled={submitting || (guaranteeApplies && !guaranteeAccepted)}
+            >
               {submitting ? (
                 <span className="flex items-center gap-2">
-                  <Loader2 className="h-4 w-4 animate-spin" /> Confirmando...
+                  <Loader2 className="h-4 w-4 animate-spin" /> {guaranteeApplies ? "Processando garantia..." : "Confirmando..."}
+                </span>
+              ) : guaranteeApplies ? (
+                <span className="flex items-center gap-2">
+                  <Shield className="h-4 w-4" /> Confirmar e garantir mesa
                 </span>
               ) : (
                 "Confirmar Reserva"
