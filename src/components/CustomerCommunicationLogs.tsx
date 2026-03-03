@@ -16,9 +16,16 @@ interface CommunicationLog {
 }
 
 const eventTypeLabels: Record<string, string> = {
-  confirmation: "Confirmação",
-  cancellation: "Cancelamento",
+  confirmation: "Confirmação de reserva",
+  cancellation: "Cancelamento de reserva",
   reminder: "Lembrete",
+  reminder_1: "Lembrete 1 (informativo)",
+  reminder_2: "Lembrete 2",
+  reminder_interactive: "Lembrete interativo",
+  reminder_confirmation: "Confirmação via lembrete",
+  reminder_cancellation: "Cancelamento via lembrete",
+  new_reservation_admin: "Notificação ao admin",
+  cancellation_admin: "Cancelamento (admin)",
 };
 
 const channelIcons: Record<string, React.ReactNode> = {
