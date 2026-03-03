@@ -493,6 +493,12 @@ const ReservationAgenda = ({
                 {r.people_count} pessoa{r.people_count > 1 ? "s" : ""}
               </div>
             </div>
+            {(envName(r.preferred_environment_id) || envName(customer?.preferred_environment_id)) && (
+              <p className="flex items-center gap-1.5 text-sm text-primary">
+                <MapPin className="h-3.5 w-3.5" />
+                {envName(r.preferred_environment_id) || envName(customer?.preferred_environment_id)}
+              </p>
+            )}
             {r.guest_phone && <p className="text-sm text-muted-foreground">📞 {r.guest_phone}</p>}
             {r.guest_email && <p className="text-sm text-muted-foreground">✉️ {r.guest_email}</p>}
             {r.notes && <p className="text-sm text-muted-foreground">💬 {r.notes}</p>}
