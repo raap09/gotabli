@@ -100,7 +100,7 @@ const ArrivalList = ({ reservations, restaurantId, onUpdate }: ArrivalListProps)
     const visitCount = customer?.total_reservations ?? 0;
     const noShowCount = customer?.total_no_shows ?? 0;
     const tags = customer?.tags ?? [];
-    const prefEnv = envName(customer?.preferred_environment_id);
+    const prefEnv = envName(r.preferred_environment_id) || envName(customer?.preferred_environment_id);
     const isCheckedIn = r.status === "checked_in";
 
     return (
