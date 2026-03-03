@@ -8,7 +8,7 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
-type EventType = "confirmation" | "cancellation" | "reminder" | "modification";
+type EventType = "confirmation" | "cancellation" | "reminder" | "modification" | "admin_confirmation";
 
 interface NotificationRequest {
   type: EventType;
@@ -64,11 +64,13 @@ serve(async (req: Request) => {
     }
 
     // Get channel config for this restaurant + event type
+    // For channel config lookup, admin_confirmation uses "confirmation" config
+    const channelLookupType = type === "admin_confirmation" ? "confirmation" : type;
     const { data: channelConfig } = await supabase
       .from("notification_channels")
       .select("*")
       .eq("restaurant_id", reservation.restaurant_id)
-      .eq("event_type", type)
+      .eq("event_type", channelLookupType)
       .maybeSingle();
 
     const emailEnabled = channelConfig?.email_enabled ?? true;
@@ -110,7 +112,8 @@ serve(async (req: Request) => {
         if (!RESEND_API_KEY) throw new Error("RESEND_API_KEY not configured");
         const resend = new Resend(RESEND_API_KEY);
 
-        const { subject, html } = buildEmailContent(type, reservation, restaurant, restaurantName, dateFormatted);
+        const emailType = type === "admin_confirmation" ? "confirmation" : type;
+        const { subject, html } = buildEmailContent(emailType as EventType, reservation, restaurant, restaurantName, dateFormatted);
 
         await resend.emails.send({
           from: "GoTabli <noreply@contato.gotabli.com>",
@@ -154,7 +157,8 @@ serve(async (req: Request) => {
           confirmation: "HX2a47b651ed81de7bfed6f09d2b70d4ad",
           cancellation: "HX3cf5af329af4813775f9ac33c15fed43",
           reminder: "HX6d21966e3ddbe0500af2403299de4758",
-          modification: "HX2a47b651ed81de7bfed6f09d2b70d4ad", // reuse confirmation template with updated data
+          modification: "HX2a47b651ed81de7bfed6f09d2b70d4ad",
+          admin_confirmation: "HX2a47b651ed81de7bfed6f09d2b70d4ad",
         };
 
         const contentVariables = JSON.stringify({

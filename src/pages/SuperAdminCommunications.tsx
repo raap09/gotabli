@@ -42,6 +42,7 @@ interface CommunicationLog {
 
 const eventTypeLabels: Record<string, string> = {
   confirmation: "Confirmação de reserva",
+  admin_confirmation: "Confirmação pelo admin",
   cancellation: "Cancelamento de reserva",
   reminder: "Lembrete",
   reminder_1: "Lembrete 1 (informativo)",
@@ -51,6 +52,7 @@ const eventTypeLabels: Record<string, string> = {
   reminder_cancellation: "Cancelamento via lembrete",
   new_reservation_admin: "Notificação ao admin",
   cancellation_admin: "Cancelamento (admin)",
+  modification: "Alteração de reserva",
   onboarding_step_1: "Onboarding #1",
   onboarding_step_2: "Onboarding #2",
   onboarding_step_3: "Onboarding #3",
