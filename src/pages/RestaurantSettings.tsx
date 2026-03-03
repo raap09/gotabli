@@ -472,6 +472,24 @@ const RestaurantSettings = () => {
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
+              {/* Exigir escolha de ambiente */}
+              {environments.length > 0 && (
+                <div className="flex items-center justify-between rounded-lg border p-4">
+                  <div className="space-y-0.5">
+                    <Label className="text-sm font-medium">Exigir escolha de ambiente na reserva</Label>
+                    <p className="text-xs text-muted-foreground">
+                      {form.environment_required
+                        ? "O cliente é obrigado a escolher um ambiente ao reservar."
+                        : "O cliente pode reservar sem escolher um ambiente."}
+                    </p>
+                  </div>
+                  <Switch
+                    checked={form.environment_required}
+                    onCheckedChange={(v) => setForm((f) => ({ ...f, environment_required: v }))}
+                  />
+                </div>
+              )}
+
               {environments.length > 0 ? (
                 <div className="space-y-2">
                   {environments.map((env) => (
