@@ -169,9 +169,13 @@ const ReservationAgenda = ({
               <span className="flex items-center gap-1"><Clock className="h-3.5 w-3.5" />{r.time_slot}</span>
               <span className="flex items-center gap-1"><Users className="h-3.5 w-3.5" />{r.people_count}p</span>
               {r.guest_phone && <span className="text-xs">{r.guest_phone}</span>}
-              {prefEnv && (
+              {prefEnv ? (
                 <span className="flex items-center gap-1 text-xs text-primary">
                   <MapPin className="h-3 w-3" />{prefEnv}
+                </span>
+              ) : (
+                <span className="flex items-center gap-1 text-xs text-muted-foreground/60">
+                  <MapPin className="h-3 w-3" />Sem preferência de ambiente
                 </span>
               )}
             </div>
@@ -493,10 +497,15 @@ const ReservationAgenda = ({
                 {r.people_count} pessoa{r.people_count > 1 ? "s" : ""}
               </div>
             </div>
-            {(envName(r.preferred_environment_id) || envName(customer?.preferred_environment_id)) && (
+            {(envName(r.preferred_environment_id) || envName(customer?.preferred_environment_id)) ? (
               <p className="flex items-center gap-1.5 text-sm text-primary">
                 <MapPin className="h-3.5 w-3.5" />
                 {envName(r.preferred_environment_id) || envName(customer?.preferred_environment_id)}
+              </p>
+            ) : (
+              <p className="flex items-center gap-1.5 text-sm text-muted-foreground/60">
+                <MapPin className="h-3.5 w-3.5" />
+                Sem preferência de ambiente
               </p>
             )}
             {r.guest_phone && <p className="text-sm text-muted-foreground">📞 {r.guest_phone}</p>}
