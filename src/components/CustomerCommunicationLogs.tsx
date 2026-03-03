@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Badge } from "@/components/ui/badge";
 import { Mail, MessageSquare, CheckCircle2, XCircle, Clock } from "lucide-react";
@@ -17,7 +17,7 @@ interface CommunicationLog {
 
 const eventTypeLabels: Record<string, string> = {
   confirmation: "Confirmação de reserva",
-  admin_confirmation: "Confirmação pelo admin",
+  reconfirmation: "Reconfirmação / reenvio",
   cancellation: "Cancelamento de reserva",
   reminder: "Lembrete",
   reminder_1: "Lembrete 1 (informativo)",
@@ -80,6 +80,30 @@ const CustomerCommunicationLogs = ({ restaurantId, customerPhone, customerEmail 
     fetchLogs();
   }, [restaurantId, customerPhone, customerEmail]);
 
+  const displayEventTypeByLogId = useMemo(() => {
+    const byReservation = new Map<string, CommunicationLog[]>();
+
+    logs.forEach((log) => {
+      if (log.event_type !== "confirmation" || !log.reservation_id) return;
+      const current = byReservation.get(log.reservation_id) ?? [];
+      current.push(log);
+      byReservation.set(log.reservation_id, current);
+    });
+
+    const result = new Map<string, string>();
+
+    byReservation.forEach((items) => {
+      const sorted = [...items].sort(
+        (a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime(),
+      );
+      sorted.forEach((item, index) => {
+        if (index > 0) result.set(item.id, "reconfirmation");
+      });
+    });
+
+    return result;
+  }, [logs]);
+
   if (loading) return <div className="h-12 animate-pulse rounded bg-muted" />;
 
   if (logs.length === 0) {
@@ -104,7 +128,7 @@ const CustomerCommunicationLogs = ({ restaurantId, customerPhone, customerEmail 
               {log.status === "sent" ? "Enviado" : "Falhou"}
             </Badge>
             <span className="text-muted-foreground">
-              {eventTypeLabels[log.event_type] ?? log.event_type}
+              {eventTypeLabels[displayEventTypeByLogId.get(log.id) ?? log.event_type] ?? (displayEventTypeByLogId.get(log.id) ?? log.event_type)}
             </span>
           </div>
           <div className="flex items-center gap-1 text-muted-foreground whitespace-nowrap">

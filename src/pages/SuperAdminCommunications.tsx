@@ -42,7 +42,7 @@ interface CommunicationLog {
 
 const eventTypeLabels: Record<string, string> = {
   confirmation: "Confirmação de reserva",
-  admin_confirmation: "Confirmação pelo admin",
+  reconfirmation: "Reconfirmação / reenvio",
   cancellation: "Cancelamento de reserva",
   reminder: "Lembrete",
   reminder_1: "Lembrete 1 (informativo)",
@@ -129,6 +129,30 @@ const SuperAdminCommunications = () => {
       whatsappCount,
     };
   }, [logs, totalCount]);
+
+  const displayEventTypeByLogId = useMemo(() => {
+    const byReservation = new Map<string, CommunicationLog[]>();
+
+    logs.forEach((log) => {
+      if (log.event_type !== "confirmation" || !log.reservation_id) return;
+      const current = byReservation.get(log.reservation_id) ?? [];
+      current.push(log);
+      byReservation.set(log.reservation_id, current);
+    });
+
+    const result = new Map<string, string>();
+
+    byReservation.forEach((items) => {
+      const sorted = [...items].sort(
+        (a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime(),
+      );
+      sorted.forEach((item, index) => {
+        if (index > 0) result.set(item.id, "reconfirmation");
+      });
+    });
+
+    return result;
+  }, [logs]);
 
   const restaurantName = (id: string) =>
     restaurants.find((r) => r.id === id)?.name ?? "—";
@@ -291,7 +315,7 @@ const SuperAdminCommunications = () => {
                         {log.status === "sent" ? "Enviado" : "Falhou"}
                       </Badge>
                       <Badge variant="outline">
-                        {eventTypeLabels[log.event_type] ?? log.event_type}
+                        {eventTypeLabels[displayEventTypeByLogId.get(log.id) ?? log.event_type] ?? (displayEventTypeByLogId.get(log.id) ?? log.event_type)}
                       </Badge>
                       <Badge variant="secondary" className="capitalize">
                         {log.channel}

@@ -93,7 +93,7 @@ const AdminDashboard = () => {
       toast.error("Erro ao atualizar reserva");
     } else {
       if (status === "confirmed") {
-        sendReservationEmail("admin_confirmation" as any, id);
+        sendReservationEmail("confirmation", id);
         trackEvent({ eventType: "reservation_confirmed", category: "reservation", restaurantId: restaurant?.id });
       }
       if (status === "cancelled") {
