@@ -362,8 +362,8 @@ const AbraselLanding = () => {
 
           <div className="mt-14 grid gap-10 md:grid-cols-3">
             {[
-              { step: "1", title: "Agende uma demonstração", text: "Mostramos como o GoTabli funciona no seu restaurante em 15 minutos" },
-              { step: "2", title: "Configuramos seu restaurante", text: "Nossa equipe te acompanha em todo o setup, em poucos minutos tudo pronto" },
+              { step: "1", title: "Agende uma demonstração", text: "Mostramos como o GoTabli funciona no seu restaurante em 15 minutos. Ou, se preferir, entre em contato direto pelo WhatsApp." },
+              { step: "2", title: "Configure seu restaurante", text: "Você mesmo pode cadastrar seu restaurante diretamente no site, ou nossa equipe te acompanha em todo o setup." },
               { step: "3", title: "Comece a receber reservas", text: "Sua equipe já pode começar a usar no mesmo dia, com treinamento incluído" },
             ].map((s, i) => (
               <motion.div
