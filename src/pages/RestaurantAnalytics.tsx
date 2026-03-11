@@ -13,7 +13,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import {
   ArrowLeft, CalendarDays, Users, XCircle, UserX, UserCheck,
-  ChevronLeft, ChevronRight, Info, Percent, TrendingUp, TrendingDown, Minus,
+  ChevronLeft, ChevronRight, Info, Percent, TrendingUp, TrendingDown, Minus, Filter,
 } from "lucide-react";
 import {
   BarChart, Bar, ComposedChart, LineChart, Line, XAxis, YAxis,
