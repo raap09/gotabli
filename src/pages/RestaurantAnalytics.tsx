@@ -370,7 +370,33 @@ const RestaurantAnalytics = () => {
             </Card>
           </div>
 
-          {/* Occupancy by slot */}
+          {/* Hour distribution + Heatmap */}
+          <div className="mb-6 grid gap-4 lg:grid-cols-2">
+            {hourData.length > 0 && (
+              <Card>
+                <CardHeader className="pb-2">
+                  <CardTitle className="text-sm font-medium">Horários mais demandados</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <ResponsiveContainer width="100%" height={220}>
+                    <BarChart data={hourData}>
+                      <XAxis dataKey="hour" tick={{ fontSize: 10 }} />
+                      <YAxis allowDecimals={false} tick={{ fontSize: 11 }} width={30} />
+                      <RechartsTooltip />
+                      <Bar dataKey="count" name="Reservas" radius={[4, 4, 0, 0]}>
+                        {hourData.map((d, i) => (
+                          <Cell key={i} fill={d.count === Math.max(...hourData.map(x => x.count)) ? "hsl(var(--accent))" : barColor} />
+                        ))}
+                      </Bar>
+                    </BarChart>
+                  </ResponsiveContainer>
+                </CardContent>
+              </Card>
+            )}
+            <ReservationHeatmap reservations={activeRes} />
+          </div>
+
+
           {slotChartData.length > 0 && (
             <Card className="mb-6">
               <CardHeader className="pb-2">
