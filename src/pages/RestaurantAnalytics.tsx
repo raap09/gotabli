@@ -24,6 +24,7 @@ import {
 import { ptBR } from "date-fns/locale";
 import { useOccupancyAnalytics } from "@/hooks/useOccupancyAnalytics";
 import GuaranteeFinancialReport from "@/components/GuaranteeFinancialReport";
+import ReservationHeatmap from "@/components/superadmin/ReservationHeatmap";
 import type { Tables } from "@/integrations/supabase/types";
 
 type ReservationRow = Tables<"reservations">;
@@ -179,10 +180,23 @@ const RestaurantAnalytics = () => {
   };
 
   // Charts
+  const activeRes = reservations.filter((r) => r.status !== "cancelled");
+
   const dayData = Object.keys(dayLabels).map((d) => ({
     name: dayLabels[d],
-    reservas: reservations.filter((r) => new Date(r.date + "T00:00:00").getDay().toString() === d && r.status !== "cancelled").length,
+    reservas: activeRes.filter((r) => new Date(r.date + "T00:00:00").getDay().toString() === d).length,
   }));
+
+  const hourData = (() => {
+    const counts: Record<string, number> = {};
+    activeRes.forEach((r) => {
+      const hour = r.time_slot?.split(":")[0] ?? "?";
+      counts[hour] = (counts[hour] ?? 0) + 1;
+    });
+    return Object.entries(counts)
+      .map(([hour, count]) => ({ hour: `${hour}h`, count }))
+      .sort((a, b) => a.hour.localeCompare(b.hour));
+  })();
 
   const dailyTrend = eachDayOfInterval({ start: startDate, end: endDate }).map((day) => {
     const key = format(day, "yyyy-MM-dd");
@@ -356,7 +370,33 @@ const RestaurantAnalytics = () => {
             </Card>
           </div>
 
-          {/* Occupancy by slot */}
+          {/* Hour distribution + Heatmap */}
+          <div className="mb-6 grid gap-4 lg:grid-cols-2">
+            {hourData.length > 0 && (
+              <Card>
+                <CardHeader className="pb-2">
+                  <CardTitle className="text-sm font-medium">Horários mais demandados</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <ResponsiveContainer width="100%" height={220}>
+                    <BarChart data={hourData}>
+                      <XAxis dataKey="hour" tick={{ fontSize: 10 }} />
+                      <YAxis allowDecimals={false} tick={{ fontSize: 11 }} width={30} />
+                      <RechartsTooltip />
+                      <Bar dataKey="count" name="Reservas" radius={[4, 4, 0, 0]}>
+                        {hourData.map((d, i) => (
+                          <Cell key={i} fill={d.count === Math.max(...hourData.map(x => x.count)) ? "hsl(var(--accent))" : barColor} />
+                        ))}
+                      </Bar>
+                    </BarChart>
+                  </ResponsiveContainer>
+                </CardContent>
+              </Card>
+            )}
+            <ReservationHeatmap reservations={activeRes} />
+          </div>
+
+
           {slotChartData.length > 0 && (
             <Card className="mb-6">
               <CardHeader className="pb-2">
