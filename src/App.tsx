@@ -25,6 +25,7 @@ import SuperAdminCommunications from "./pages/SuperAdminCommunications";
 import SubscriptionPage from "./pages/SubscriptionPage";
 import WaitlistPage from "./pages/WaitlistPage";
 import WaitlistPublic from "./pages/WaitlistPublic";
+import AbraselLanding from "./pages/AbraselLanding";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
