@@ -6,11 +6,13 @@ import { trackEvent } from "@/lib/analytics";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Calendar } from "@/components/ui/calendar";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import {
   ArrowLeft, CalendarDays, Users, XCircle, UserX, UserCheck,
-  ChevronLeft, ChevronRight, Info, Percent, TrendingUp, TrendingDown, Minus,
+  ChevronLeft, ChevronRight, Info, Percent, TrendingUp, TrendingDown, Minus, Filter,
 } from "lucide-react";
 import {
   BarChart, Bar, ComposedChart, LineChart, Line, XAxis, YAxis,
@@ -28,7 +30,7 @@ import ReservationHeatmap from "@/components/superadmin/ReservationHeatmap";
 import type { Tables } from "@/integrations/supabase/types";
 
 type ReservationRow = Tables<"reservations">;
-type PeriodMode = "daily" | "weekly" | "monthly";
+type PeriodMode = "daily" | "weekly" | "monthly" | "custom";
 
 const dayLabels: Record<string, string> = {
   "0": "Dom", "1": "Seg", "2": "Ter", "3": "Qua", "4": "Qui", "5": "Sex", "6": "Sáb",
@@ -40,7 +42,7 @@ const MODE_LABELS: Record<string, { label: string; description: string }> = {
   establishment: { label: "Controle global", description: "Ocupação medida pelo limite total por horário." },
 };
 
-const getPeriodRange = (mode: PeriodMode, anchor: Date): { start: Date; end: Date } => {
+const getPeriodRange = (mode: PeriodMode, anchor: Date, customRange?: { start: Date; end: Date }): { start: Date; end: Date } => {
   switch (mode) {
     case "daily":
       return { start: startOfDay(anchor), end: endOfDay(anchor) };
@@ -48,10 +50,12 @@ const getPeriodRange = (mode: PeriodMode, anchor: Date): { start: Date; end: Dat
       return { start: startOfWeek(anchor, { weekStartsOn: 1 }), end: endOfWeek(anchor, { weekStartsOn: 1 }) };
     case "monthly":
       return { start: startOfMonth(anchor), end: endOfMonth(anchor) };
+    case "custom":
+      return customRange ?? { start: startOfDay(anchor), end: endOfDay(anchor) };
   }
 };
 
-const getPeriodLabel = (mode: PeriodMode, anchor: Date): string => {
+const getPeriodLabel = (mode: PeriodMode, anchor: Date, customRange?: { start: Date; end: Date }): string => {
   switch (mode) {
     case "daily":
       return format(anchor, "EEEE, dd 'de' MMMM", { locale: ptBR });
@@ -61,6 +65,9 @@ const getPeriodLabel = (mode: PeriodMode, anchor: Date): string => {
     }
     case "monthly":
       return format(anchor, "MMMM 'de' yyyy", { locale: ptBR });
+    case "custom":
+      if (customRange) return `${format(customRange.start, "dd/MM/yyyy")} — ${format(customRange.end, "dd/MM/yyyy")}`;
+      return "Selecione um período";
   }
 };
 
@@ -69,6 +76,7 @@ const navigatePeriod = (mode: PeriodMode, anchor: Date, direction: -1 | 1): Date
     case "daily": return direction === -1 ? subDays(anchor, 1) : addDays(anchor, 1);
     case "weekly": return direction === -1 ? subWeeks(anchor, 1) : addWeeks(anchor, 1);
     case "monthly": return direction === -1 ? subMonths(anchor, 1) : addMonths(anchor, 1);
+    case "custom": return anchor; // no navigation for custom
   }
 };
 
@@ -82,12 +90,23 @@ const RestaurantAnalytics = () => {
   const [loading, setLoading] = useState(true);
   const [periodMode, setPeriodMode] = useState<PeriodMode>("monthly");
   const [anchor, setAnchor] = useState<Date>(new Date());
+  const [customStart, setCustomStart] = useState<Date | undefined>(undefined);
+  const [customEnd, setCustomEnd] = useState<Date | undefined>(undefined);
 
-  const { start: startDate, end: endDate } = useMemo(() => getPeriodRange(periodMode, anchor), [periodMode, anchor]);
+  const customRange = useMemo(() => {
+    if (customStart && customEnd) return { start: startOfDay(customStart), end: endOfDay(customEnd) };
+    return undefined;
+  }, [customStart, customEnd]);
+
+  const { start: startDate, end: endDate } = useMemo(() => getPeriodRange(periodMode, anchor, customRange), [periodMode, anchor, customRange]);
   const prevRange = useMemo(() => {
+    if (periodMode === "custom" && customRange) {
+      const diff = Math.ceil((customRange.end.getTime() - customRange.start.getTime()) / (1000 * 60 * 60 * 24));
+      return { start: subDays(customRange.start, diff), end: subDays(customRange.start, 1) };
+    }
     const prevAnchor = navigatePeriod(periodMode, anchor, -1);
     return getPeriodRange(periodMode, prevAnchor);
-  }, [periodMode, anchor]);
+  }, [periodMode, anchor, customRange]);
 
   useEffect(() => {
     if (!user) return;
@@ -140,7 +159,15 @@ const RestaurantAnalytics = () => {
 
   const handlePeriodChange = useCallback((mode: PeriodMode) => {
     setPeriodMode(mode);
-    setAnchor(new Date());
+    if (mode !== "custom") {
+      setAnchor(new Date());
+      setCustomStart(undefined);
+      setCustomEnd(undefined);
+    } else {
+      // Default custom range: last 30 days
+      setCustomStart(subDays(new Date(), 30));
+      setCustomEnd(new Date());
+    }
   }, []);
 
   const canGoForward = !isAfter(startDate, new Date());
@@ -201,7 +228,7 @@ const RestaurantAnalytics = () => {
   const dailyTrend = eachDayOfInterval({ start: startDate, end: endDate }).map((day) => {
     const key = format(day, "yyyy-MM-dd");
     const count = reservations.filter((r) => r.date === key && r.status !== "cancelled").length;
-    return { name: periodMode === "monthly" ? format(day, "dd") : format(day, "EEE dd", { locale: ptBR }), reservas: count };
+    return { name: (periodMode === "monthly" || periodMode === "custom") ? format(day, "dd/MM") : format(day, "EEE dd", { locale: ptBR }), reservas: count };
   });
 
   const statusData = [
@@ -245,27 +272,73 @@ const RestaurantAnalytics = () => {
         </div>
       </div>
 
-      {/* Period selector */}
+       {/* Period selector */}
       <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <Tabs value={periodMode} onValueChange={(v) => handlePeriodChange(v as PeriodMode)}>
           <TabsList>
             <TabsTrigger value="daily">Diário</TabsTrigger>
             <TabsTrigger value="weekly">Semanal</TabsTrigger>
             <TabsTrigger value="monthly">Mensal</TabsTrigger>
+            <TabsTrigger value="custom" className="gap-1">
+              <Filter className="h-3 w-3" /> Personalizado
+            </TabsTrigger>
           </TabsList>
         </Tabs>
-        <div className="flex items-center gap-2">
-          <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => setAnchor(navigatePeriod(periodMode, anchor, -1))}>
-            <ChevronLeft className="h-4 w-4" />
-          </Button>
-          <span className="min-w-[180px] text-center text-sm font-medium capitalize">
-            {getPeriodLabel(periodMode, anchor)}
-          </span>
-          <Button variant="outline" size="icon" className="h-8 w-8" disabled={!canGoForward} onClick={() => setAnchor(navigatePeriod(periodMode, anchor, 1))}>
-            <ChevronRight className="h-4 w-4" />
-          </Button>
-          <Button variant="ghost" size="sm" className="text-xs" onClick={() => setAnchor(new Date())}>Hoje</Button>
-        </div>
+
+        {periodMode !== "custom" ? (
+          <div className="flex items-center gap-2">
+            <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => setAnchor(navigatePeriod(periodMode, anchor, -1))}>
+              <ChevronLeft className="h-4 w-4" />
+            </Button>
+            <span className="min-w-[180px] text-center text-sm font-medium capitalize">
+              {getPeriodLabel(periodMode, anchor)}
+            </span>
+            <Button variant="outline" size="icon" className="h-8 w-8" disabled={!canGoForward} onClick={() => setAnchor(navigatePeriod(periodMode, anchor, 1))}>
+              <ChevronRight className="h-4 w-4" />
+            </Button>
+            <Button variant="ghost" size="sm" className="text-xs" onClick={() => setAnchor(new Date())}>Hoje</Button>
+          </div>
+        ) : (
+          <div className="flex items-center gap-2 flex-wrap">
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button variant="outline" size="sm" className="text-xs gap-1.5">
+                  <CalendarDays className="h-3.5 w-3.5" />
+                  {customStart ? format(customStart, "dd/MM/yyyy") : "Início"}
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-auto p-0" align="start">
+                <Calendar
+                  mode="single"
+                  selected={customStart}
+                  onSelect={(d) => d && setCustomStart(d)}
+                  disabled={(d) => d > new Date() || (customEnd ? d > customEnd : false)}
+                  locale={ptBR}
+                  initialFocus
+                />
+              </PopoverContent>
+            </Popover>
+            <span className="text-sm text-muted-foreground">até</span>
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button variant="outline" size="sm" className="text-xs gap-1.5">
+                  <CalendarDays className="h-3.5 w-3.5" />
+                  {customEnd ? format(customEnd, "dd/MM/yyyy") : "Fim"}
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-auto p-0" align="start">
+                <Calendar
+                  mode="single"
+                  selected={customEnd}
+                  onSelect={(d) => d && setCustomEnd(d)}
+                  disabled={(d) => d > new Date() || (customStart ? d < customStart : false)}
+                  locale={ptBR}
+                  initialFocus
+                />
+              </PopoverContent>
+            </Popover>
+          </div>
+        )}
       </div>
 
       {/* KPI Cards */}
