@@ -428,6 +428,8 @@ const RestaurantDetailModal = ({
                 </CardContent>
               </Card>
             </div>
+
+            <ReservationHeatmap reservations={res30d} />
           </section>
 
           <Separator />
