@@ -28,7 +28,7 @@ import ReservationHeatmap from "@/components/superadmin/ReservationHeatmap";
 import type { Tables } from "@/integrations/supabase/types";
 
 type ReservationRow = Tables<"reservations">;
-type PeriodMode = "daily" | "weekly" | "monthly";
+type PeriodMode = "daily" | "weekly" | "monthly" | "custom";
 
 const dayLabels: Record<string, string> = {
   "0": "Dom", "1": "Seg", "2": "Ter", "3": "Qua", "4": "Qui", "5": "Sex", "6": "Sáb",
