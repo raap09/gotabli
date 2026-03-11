@@ -53,7 +53,7 @@ const getPeriodRange = (mode: PeriodMode, anchor: Date, customRange?: { start: D
   }
 };
 
-const getPeriodLabel = (mode: PeriodMode, anchor: Date): string => {
+const getPeriodLabel = (mode: PeriodMode, anchor: Date, customRange?: { start: Date; end: Date }): string => {
   switch (mode) {
     case "daily":
       return format(anchor, "EEEE, dd 'de' MMMM", { locale: ptBR });
@@ -63,6 +63,9 @@ const getPeriodLabel = (mode: PeriodMode, anchor: Date): string => {
     }
     case "monthly":
       return format(anchor, "MMMM 'de' yyyy", { locale: ptBR });
+    case "custom":
+      if (customRange) return `${format(customRange.start, "dd/MM/yyyy")} — ${format(customRange.end, "dd/MM/yyyy")}`;
+      return "Selecione um período";
   }
 };
 
