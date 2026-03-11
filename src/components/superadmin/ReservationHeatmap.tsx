@@ -61,7 +61,7 @@ const ReservationHeatmap = ({ reservations }: Props) => {
 
             {/* Data rows */}
             {dayLabels.map((dayLabel, dayIdx) => (
-              <>
+              <Fragment key={dayIdx}>
                 <div key={`label-${dayIdx}`} className="text-[10px] font-medium text-muted-foreground pr-1 flex items-center">
                   {dayLabel}
                 </div>
