@@ -159,7 +159,15 @@ const RestaurantAnalytics = () => {
 
   const handlePeriodChange = useCallback((mode: PeriodMode) => {
     setPeriodMode(mode);
-    setAnchor(new Date());
+    if (mode !== "custom") {
+      setAnchor(new Date());
+      setCustomStart(undefined);
+      setCustomEnd(undefined);
+    } else {
+      // Default custom range: last 30 days
+      setCustomStart(subDays(new Date(), 30));
+      setCustomEnd(new Date());
+    }
   }, []);
 
   const canGoForward = !isAfter(startDate, new Date());
