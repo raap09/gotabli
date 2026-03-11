@@ -209,46 +209,6 @@ const AbraselLanding = () => {
             ))}
           </div>
 
-          <div className="mt-12 text-center">
-            <Button onClick={() => scrollTo("demo")} className="rounded-full px-8 font-semibold" style={{ background: "#e85d3f", color: "#fff" }}>
-              Quero ver o sistema
-            </Button>
-          </div>
-        </div>
-      </section>
-
-      {/* ───────── 5. DEMONSTRAÇÃO VISUAL ───────── */}
-      <section id="demo" className="bg-secondary/20 py-20 md:py-28">
-        <div className="container">
-          <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} variants={fadeUp} className="text-center">
-            <h2 className="font-serif text-[32px] font-bold md:text-[42px]">Veja como funciona na prática</h2>
-            <p className="mt-3 text-muted-foreground">Tudo em um único sistema simples para a equipe usar</p>
-          </motion.div>
-
-          <div className="mt-14 grid gap-8 md:grid-cols-3">
-            {[
-              { icon: "📊", title: "Painel de Reservas", text: "Visualize todas as reservas do dia de forma clara e organizada", gradient: "linear-gradient(135deg, #e0e7ff, #c7d2fe)" },
-              { icon: "🗺️", title: "Mapa de Mesas", text: "Veja ocupação em tempo real e otimize distribuição de clientes", gradient: "linear-gradient(135deg, #d1fae5, #a7f3d0)" },
-              { icon: "⏱️", title: "Lista de Espera", text: "Gerencie fila de forma profissional e reduza tempo de espera", gradient: "linear-gradient(135deg, #fef3c7, #fde68a)" },
-            ].map((d, i) => (
-              <motion.div
-                key={i}
-                initial="hidden"
-                whileInView="visible"
-                viewport={{ once: true }}
-                variants={{ ...fadeUp, visible: { ...fadeUp.visible, transition: { duration: 0.5, delay: i * 0.12 } } }}
-                className="overflow-hidden rounded-2xl bg-card shadow-sm"
-              >
-                <div className="flex h-60 items-center justify-center text-6xl" style={{ background: d.gradient }}>
-                  {d.icon}
-                </div>
-                <div className="p-6">
-                  <h3 className="font-serif text-lg font-bold">{d.title}</h3>
-                  <p className="mt-1 text-sm text-muted-foreground">{d.text}</p>
-                </div>
-              </motion.div>
-            ))}
-          </div>
         </div>
       </section>
 
