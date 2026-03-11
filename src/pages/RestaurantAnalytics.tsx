@@ -180,10 +180,23 @@ const RestaurantAnalytics = () => {
   };
 
   // Charts
+  const activeRes = reservations.filter((r) => r.status !== "cancelled");
+
   const dayData = Object.keys(dayLabels).map((d) => ({
     name: dayLabels[d],
-    reservas: reservations.filter((r) => new Date(r.date + "T00:00:00").getDay().toString() === d && r.status !== "cancelled").length,
+    reservas: activeRes.filter((r) => new Date(r.date + "T00:00:00").getDay().toString() === d).length,
   }));
+
+  const hourData = useMemo(() => {
+    const counts: Record<string, number> = {};
+    activeRes.forEach((r) => {
+      const hour = r.time_slot?.split(":")[0] ?? "?";
+      counts[hour] = (counts[hour] ?? 0) + 1;
+    });
+    return Object.entries(counts)
+      .map(([hour, count]) => ({ hour: `${hour}h`, count }))
+      .sort((a, b) => a.hour.localeCompare(b.hour));
+  }, [reservations, startDate]);
 
   const dailyTrend = eachDayOfInterval({ start: startDate, end: endDate }).map((day) => {
     const key = format(day, "yyyy-MM-dd");
