@@ -88,12 +88,23 @@ const RestaurantAnalytics = () => {
   const [loading, setLoading] = useState(true);
   const [periodMode, setPeriodMode] = useState<PeriodMode>("monthly");
   const [anchor, setAnchor] = useState<Date>(new Date());
+  const [customStart, setCustomStart] = useState<Date | undefined>(undefined);
+  const [customEnd, setCustomEnd] = useState<Date | undefined>(undefined);
 
-  const { start: startDate, end: endDate } = useMemo(() => getPeriodRange(periodMode, anchor), [periodMode, anchor]);
+  const customRange = useMemo(() => {
+    if (customStart && customEnd) return { start: startOfDay(customStart), end: endOfDay(customEnd) };
+    return undefined;
+  }, [customStart, customEnd]);
+
+  const { start: startDate, end: endDate } = useMemo(() => getPeriodRange(periodMode, anchor, customRange), [periodMode, anchor, customRange]);
   const prevRange = useMemo(() => {
+    if (periodMode === "custom" && customRange) {
+      const diff = Math.ceil((customRange.end.getTime() - customRange.start.getTime()) / (1000 * 60 * 60 * 24));
+      return { start: subDays(customRange.start, diff), end: subDays(customRange.start, 1) };
+    }
     const prevAnchor = navigatePeriod(periodMode, anchor, -1);
     return getPeriodRange(periodMode, prevAnchor);
-  }, [periodMode, anchor]);
+  }, [periodMode, anchor, customRange]);
 
   useEffect(() => {
     if (!user) return;
