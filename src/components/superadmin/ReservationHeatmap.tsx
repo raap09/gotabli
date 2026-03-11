@@ -86,7 +86,7 @@ const ReservationHeatmap = ({ reservations }: Props) => {
                     </Tooltip>
                   );
                 })}
-              </>
+              </Fragment>
             ))}
           </div>
         </TooltipProvider>
