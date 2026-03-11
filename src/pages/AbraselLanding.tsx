@@ -309,7 +309,7 @@ const AbraselLanding = () => {
               </div>
               <p className="mt-2 text-[15px] font-bold" style={{ color: "#10b981" }}>15% de desconto por 12 meses</p>
               <ul className="mt-6 space-y-3">
-                {["Desconto garantido no primeiro ano", "Setup gratuito (economize R$ 497)", "Suporte prioritário Abrasel", "Treinamento completo da equipe", "Migração de dados sem custo", "Confirmações automáticas ilimitadas", "Relatórios de ocupação e performance", "Integrações com redes sociais"].map((f) => (
+                {["Desconto garantido no primeiro ano", "Setup gratuito", "Suporte prioritário Abrasel", "Confirmações automáticas ilimitadas", "Relatórios de ocupação e performance"].map((f) => (
                   <li key={f} className="flex items-start gap-2 text-sm">
                     <Check className="mt-0.5 h-4 w-4 shrink-0" style={{ color: "#10b981" }} />
                     <span>{f}</span>
