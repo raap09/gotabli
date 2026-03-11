@@ -272,27 +272,73 @@ const RestaurantAnalytics = () => {
         </div>
       </div>
 
-      {/* Period selector */}
+       {/* Period selector */}
       <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <Tabs value={periodMode} onValueChange={(v) => handlePeriodChange(v as PeriodMode)}>
           <TabsList>
             <TabsTrigger value="daily">Diário</TabsTrigger>
             <TabsTrigger value="weekly">Semanal</TabsTrigger>
             <TabsTrigger value="monthly">Mensal</TabsTrigger>
+            <TabsTrigger value="custom" className="gap-1">
+              <Filter className="h-3 w-3" /> Personalizado
+            </TabsTrigger>
           </TabsList>
         </Tabs>
-        <div className="flex items-center gap-2">
-          <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => setAnchor(navigatePeriod(periodMode, anchor, -1))}>
-            <ChevronLeft className="h-4 w-4" />
-          </Button>
-          <span className="min-w-[180px] text-center text-sm font-medium capitalize">
-            {getPeriodLabel(periodMode, anchor)}
-          </span>
-          <Button variant="outline" size="icon" className="h-8 w-8" disabled={!canGoForward} onClick={() => setAnchor(navigatePeriod(periodMode, anchor, 1))}>
-            <ChevronRight className="h-4 w-4" />
-          </Button>
-          <Button variant="ghost" size="sm" className="text-xs" onClick={() => setAnchor(new Date())}>Hoje</Button>
-        </div>
+
+        {periodMode !== "custom" ? (
+          <div className="flex items-center gap-2">
+            <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => setAnchor(navigatePeriod(periodMode, anchor, -1))}>
+              <ChevronLeft className="h-4 w-4" />
+            </Button>
+            <span className="min-w-[180px] text-center text-sm font-medium capitalize">
+              {getPeriodLabel(periodMode, anchor)}
+            </span>
+            <Button variant="outline" size="icon" className="h-8 w-8" disabled={!canGoForward} onClick={() => setAnchor(navigatePeriod(periodMode, anchor, 1))}>
+              <ChevronRight className="h-4 w-4" />
+            </Button>
+            <Button variant="ghost" size="sm" className="text-xs" onClick={() => setAnchor(new Date())}>Hoje</Button>
+          </div>
+        ) : (
+          <div className="flex items-center gap-2 flex-wrap">
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button variant="outline" size="sm" className="text-xs gap-1.5">
+                  <CalendarDays className="h-3.5 w-3.5" />
+                  {customStart ? format(customStart, "dd/MM/yyyy") : "Início"}
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-auto p-0" align="start">
+                <Calendar
+                  mode="single"
+                  selected={customStart}
+                  onSelect={(d) => d && setCustomStart(d)}
+                  disabled={(d) => d > new Date() || (customEnd ? d > customEnd : false)}
+                  locale={ptBR}
+                  initialFocus
+                />
+              </PopoverContent>
+            </Popover>
+            <span className="text-sm text-muted-foreground">até</span>
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button variant="outline" size="sm" className="text-xs gap-1.5">
+                  <CalendarDays className="h-3.5 w-3.5" />
+                  {customEnd ? format(customEnd, "dd/MM/yyyy") : "Fim"}
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-auto p-0" align="start">
+                <Calendar
+                  mode="single"
+                  selected={customEnd}
+                  onSelect={(d) => d && setCustomEnd(d)}
+                  disabled={(d) => d > new Date() || (customStart ? d < customStart : false)}
+                  locale={ptBR}
+                  initialFocus
+                />
+              </PopoverContent>
+            </Popover>
+          </div>
+        )}
       </div>
 
       {/* KPI Cards */}
