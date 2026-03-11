@@ -59,6 +59,7 @@ const App = () => (
               <Route path="/superadmin" element={<ProtectedRoute requiredRole="superadmin"><SuperAdminDashboard /></ProtectedRoute>} />
               <Route path="/superadmin/communications" element={<ProtectedRoute requiredRole="superadmin"><SuperAdminCommunications /></ProtectedRoute>} />
             </Route>
+            <Route path="/abrasel" element={<AbraselLanding />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </AuthProvider>
