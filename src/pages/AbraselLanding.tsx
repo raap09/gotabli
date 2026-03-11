@@ -209,46 +209,6 @@ const AbraselLanding = () => {
             ))}
           </div>
 
-          <div className="mt-12 text-center">
-            <Button onClick={() => scrollTo("demo")} className="rounded-full px-8 font-semibold" style={{ background: "#e85d3f", color: "#fff" }}>
-              Quero ver o sistema
-            </Button>
-          </div>
-        </div>
-      </section>
-
-      {/* ───────── 5. DEMONSTRAÇÃO VISUAL ───────── */}
-      <section id="demo" className="bg-secondary/20 py-20 md:py-28">
-        <div className="container">
-          <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} variants={fadeUp} className="text-center">
-            <h2 className="font-serif text-[32px] font-bold md:text-[42px]">Veja como funciona na prática</h2>
-            <p className="mt-3 text-muted-foreground">Tudo em um único sistema simples para a equipe usar</p>
-          </motion.div>
-
-          <div className="mt-14 grid gap-8 md:grid-cols-3">
-            {[
-              { icon: "📊", title: "Painel de Reservas", text: "Visualize todas as reservas do dia de forma clara e organizada", gradient: "linear-gradient(135deg, #e0e7ff, #c7d2fe)" },
-              { icon: "🗺️", title: "Mapa de Mesas", text: "Veja ocupação em tempo real e otimize distribuição de clientes", gradient: "linear-gradient(135deg, #d1fae5, #a7f3d0)" },
-              { icon: "⏱️", title: "Lista de Espera", text: "Gerencie fila de forma profissional e reduza tempo de espera", gradient: "linear-gradient(135deg, #fef3c7, #fde68a)" },
-            ].map((d, i) => (
-              <motion.div
-                key={i}
-                initial="hidden"
-                whileInView="visible"
-                viewport={{ once: true }}
-                variants={{ ...fadeUp, visible: { ...fadeUp.visible, transition: { duration: 0.5, delay: i * 0.12 } } }}
-                className="overflow-hidden rounded-2xl bg-card shadow-sm"
-              >
-                <div className="flex h-60 items-center justify-center text-6xl" style={{ background: d.gradient }}>
-                  {d.icon}
-                </div>
-                <div className="p-6">
-                  <h3 className="font-serif text-lg font-bold">{d.title}</h3>
-                  <p className="mt-1 text-sm text-muted-foreground">{d.text}</p>
-                </div>
-              </motion.div>
-            ))}
-          </div>
         </div>
       </section>
 
@@ -310,7 +270,7 @@ const AbraselLanding = () => {
               </div>
               <p className="mt-2 text-[15px] font-bold" style={{ color: "#10b981" }}>40% de desconto vitalício</p>
               <ul className="mt-6 space-y-3">
-                {["Desconto permanente para sempre", "Setup gratuito e personalizado", "Onboarding prioritário dedicado", "Suporte VIP via WhatsApp", "Badge \"Founder Restaurant\"", "Acesso antecipado a novos recursos", "Análises e relatórios avançados", "Integração prioritária com outros sistemas"].map((f) => (
+                {["Desconto permanente para sempre", "Setup gratuito e personalizado", "Onboarding prioritário dedicado", "Suporte prioritário via WhatsApp", "Acesso antecipado a novos recursos", "Análises e relatórios avançados", "Integração prioritária com outros sistemas"].map((f) => (
                   <li key={f} className="flex items-start gap-2 text-sm">
                     <Check className="mt-0.5 h-4 w-4 shrink-0" style={{ color: "#10b981" }} />
                     <span>{f}</span>
@@ -349,7 +309,7 @@ const AbraselLanding = () => {
               </div>
               <p className="mt-2 text-[15px] font-bold" style={{ color: "#10b981" }}>15% de desconto por 12 meses</p>
               <ul className="mt-6 space-y-3">
-                {["Desconto garantido no primeiro ano", "Setup gratuito (economize R$ 497)", "Suporte prioritário Abrasel", "Treinamento completo da equipe", "Migração de dados sem custo", "Confirmações automáticas ilimitadas", "Relatórios de ocupação e performance", "Integrações com redes sociais"].map((f) => (
+                {["Desconto garantido no primeiro ano", "Setup gratuito", "Suporte prioritário Abrasel", "Confirmações automáticas ilimitadas", "Relatórios de ocupação e performance"].map((f) => (
                   <li key={f} className="flex items-start gap-2 text-sm">
                     <Check className="mt-0.5 h-4 w-4 shrink-0" style={{ color: "#10b981" }} />
                     <span>{f}</span>
@@ -402,8 +362,8 @@ const AbraselLanding = () => {
 
           <div className="mt-14 grid gap-10 md:grid-cols-3">
             {[
-              { step: "1", title: "Agende uma demonstração", text: "Mostramos como o GoTabli funciona no seu restaurante em 15 minutos" },
-              { step: "2", title: "Configuramos seu restaurante", text: "Nossa equipe te acompanha em todo o setup, em poucos minutos tudo pronto" },
+              { step: "1", title: "Agende uma demonstração", text: "Mostramos como o GoTabli funciona no seu restaurante em 15 minutos. Ou, se preferir, entre em contato direto pelo WhatsApp." },
+              { step: "2", title: "Configure seu restaurante", text: "Você mesmo pode cadastrar seu restaurante diretamente no site, ou nossa equipe te acompanha em todo o setup." },
               { step: "3", title: "Comece a receber reservas", text: "Sua equipe já pode começar a usar no mesmo dia, com treinamento incluído" },
             ].map((s, i) => (
               <motion.div
@@ -434,7 +394,7 @@ const AbraselLanding = () => {
           <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} variants={fadeUp} className="mx-auto max-w-[700px] text-center">
             <h2 className="font-serif text-[32px] font-bold md:text-[42px]">⏰ Programa Abrasel por tempo limitado</h2>
             <p className="mt-4 text-lg text-muted-foreground">
-              As condições especiais estão disponíveis apenas para associados da Abrasel e podem ser encerradas a qualquer momento. Garanta sua vaga agora.
+              As condições especiais estão disponíveis apenas para associados da Abrasel. Garanta sua vaga agora.
             </p>
             <Button
               onClick={() => openModal()}

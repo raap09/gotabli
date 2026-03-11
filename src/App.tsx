@@ -47,7 +47,6 @@ const App = () => (
               <Route path="/restaurants" element={<Restaurants />} />
               <Route path="/r/:slug" element={<RestaurantPublic />} />
               <Route path="/r/:slug/fila" element={<WaitlistPublic />} />
-              <Route path="/abrasel" element={<AbraselLanding />} />
               <Route path="/restaurants/:id" element={<RestaurantDetail />} />
               <Route path="/my-reservations" element={<MyReservations />} />
               <Route path="/admin" element={<ProtectedRoute><AdminDashboard /></ProtectedRoute>} />
@@ -60,6 +59,7 @@ const App = () => (
               <Route path="/superadmin" element={<ProtectedRoute requiredRole="superadmin"><SuperAdminDashboard /></ProtectedRoute>} />
               <Route path="/superadmin/communications" element={<ProtectedRoute requiredRole="superadmin"><SuperAdminCommunications /></ProtectedRoute>} />
             </Route>
+            <Route path="/abrasel" element={<AbraselLanding />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </AuthProvider>
