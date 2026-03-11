@@ -74,6 +74,7 @@ const navigatePeriod = (mode: PeriodMode, anchor: Date, direction: -1 | 1): Date
     case "daily": return direction === -1 ? subDays(anchor, 1) : addDays(anchor, 1);
     case "weekly": return direction === -1 ? subWeeks(anchor, 1) : addWeeks(anchor, 1);
     case "monthly": return direction === -1 ? subMonths(anchor, 1) : addMonths(anchor, 1);
+    case "custom": return anchor; // no navigation for custom
   }
 };
 
