@@ -17,6 +17,7 @@ import { format, subDays, differenceInDays, getDay, getHours, parseISO } from "d
 import { ptBR } from "date-fns/locale";
 import type { Tables } from "@/integrations/supabase/types";
 import type { RestaurantIntel, AnalyticsEvent } from "@/hooks/useSuperAdminIntelligence";
+import ReservationHeatmap from "./ReservationHeatmap";
 
 type Restaurant = Tables<"restaurants">;
 type Reservation = Tables<"reservations">;
