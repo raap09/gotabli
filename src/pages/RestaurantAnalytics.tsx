@@ -24,6 +24,7 @@ import {
 import { ptBR } from "date-fns/locale";
 import { useOccupancyAnalytics } from "@/hooks/useOccupancyAnalytics";
 import GuaranteeFinancialReport from "@/components/GuaranteeFinancialReport";
+import ReservationHeatmap from "@/components/superadmin/ReservationHeatmap";
 import type { Tables } from "@/integrations/supabase/types";
 
 type ReservationRow = Tables<"reservations">;
