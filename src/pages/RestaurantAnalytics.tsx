@@ -40,7 +40,7 @@ const MODE_LABELS: Record<string, { label: string; description: string }> = {
   establishment: { label: "Controle global", description: "Ocupação medida pelo limite total por horário." },
 };
 
-const getPeriodRange = (mode: PeriodMode, anchor: Date): { start: Date; end: Date } => {
+const getPeriodRange = (mode: PeriodMode, anchor: Date, customRange?: { start: Date; end: Date }): { start: Date; end: Date } => {
   switch (mode) {
     case "daily":
       return { start: startOfDay(anchor), end: endOfDay(anchor) };
@@ -48,6 +48,8 @@ const getPeriodRange = (mode: PeriodMode, anchor: Date): { start: Date; end: Dat
       return { start: startOfWeek(anchor, { weekStartsOn: 1 }), end: endOfWeek(anchor, { weekStartsOn: 1 }) };
     case "monthly":
       return { start: startOfMonth(anchor), end: endOfMonth(anchor) };
+    case "custom":
+      return customRange ?? { start: startOfDay(anchor), end: endOfDay(anchor) };
   }
 };
 
