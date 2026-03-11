@@ -228,7 +228,7 @@ const RestaurantAnalytics = () => {
   const dailyTrend = eachDayOfInterval({ start: startDate, end: endDate }).map((day) => {
     const key = format(day, "yyyy-MM-dd");
     const count = reservations.filter((r) => r.date === key && r.status !== "cancelled").length;
-    return { name: periodMode === "monthly" ? format(day, "dd") : format(day, "EEE dd", { locale: ptBR }), reservas: count };
+    return { name: (periodMode === "monthly" || periodMode === "custom") ? format(day, "dd/MM") : format(day, "EEE dd", { locale: ptBR }), reservas: count };
   });
 
   const statusData = [
