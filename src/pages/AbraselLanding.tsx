@@ -394,7 +394,7 @@ const AbraselLanding = () => {
           <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} variants={fadeUp} className="mx-auto max-w-[700px] text-center">
             <h2 className="font-serif text-[32px] font-bold md:text-[42px]">⏰ Programa Abrasel por tempo limitado</h2>
             <p className="mt-4 text-lg text-muted-foreground">
-              As condições especiais estão disponíveis apenas para associados da Abrasel e podem ser encerradas a qualquer momento. Garanta sua vaga agora.
+              As condições especiais estão disponíveis apenas para associados da Abrasel. Garanta sua vaga agora.
             </p>
             <Button
               onClick={() => openModal()}
