@@ -1,10 +1,20 @@
 import { useState, useEffect, useRef } from "react";
+import { useNavigate } from "react-router-dom";
 import { motion, useInView } from "framer-motion";
 import { X, Check, ChevronDown, ChevronUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
+
+/* ─── Abrasel Stripe Price IDs ─── */
+const ABRASEL_PRICES = {
+  founder: { price_id: "price_1TA0TAGr089CMKwl0luAS7Ql", product_id: "prod_U8H1JHSQVyK4ir" },
+  member: { price_id: "price_1TA0TdGr089CMKwlWVLgkFD3", product_id: "prod_U8H1B5UyciZYHi" },
+  trial: { price_id: "price_1T1XR3Gr089CMKwl1qngt7Fv", product_id: "prod_TzWUt9QqsY6Wsj" }, // core plan with 60-day trial
+};
 
 /* ─── types ─── */
 type ModalVariant = "default" | "founder" | "member" | "trial";
@@ -40,6 +50,7 @@ const FounderProgress = () => {
 
 /* ─── main component ─── */
 const AbraselLanding = () => {
+  const navigate = useNavigate();
   const [modalOpen, setModalOpen] = useState(false);
   const [modalVariant, setModalVariant] = useState<ModalVariant>("default");
   const [submitted, setSubmitted] = useState(false);
@@ -51,15 +62,27 @@ const AbraselLanding = () => {
     setSubmitted(false);
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    console.log("Lead Abrasel:", { ...form, variant: modalVariant });
-    setSubmitted(true);
-    setTimeout(() => {
-      setModalOpen(false);
-      setForm({ name: "", restaurant: "", whatsapp: "", city: "" });
-      setSubmitted(false);
-    }, 2500);
+    try {
+      const { error } = await supabase.from("abrasel_leads" as any).insert({
+        name: form.name,
+        restaurant_name: form.restaurant,
+        whatsapp: form.whatsapp,
+        city: form.city,
+        plan_variant: modalVariant,
+      } as any);
+      if (error) throw error;
+      setSubmitted(true);
+      setTimeout(() => {
+        setModalOpen(false);
+        setForm({ name: "", restaurant: "", whatsapp: "", city: "" });
+        setSubmitted(false);
+      }, 2500);
+    } catch (err) {
+      console.error("Error saving lead:", err);
+      toast.error("Erro ao enviar. Tente novamente.");
+    }
   };
 
   const scrollTo = (id: string) => {
@@ -80,7 +103,7 @@ const AbraselLanding = () => {
       {/* ───────── 1. HEADER (STICKY) ───────── */}
       <header className="sticky top-0 z-50 bg-white/95 backdrop-blur shadow-sm">
         <div className="container flex items-center justify-between py-3">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 cursor-pointer" onClick={() => navigate("/")}>
             <span className="font-serif text-xl font-bold tracking-tight" style={{ color: "#1a3a52" }}>
               GoTabli
             </span>
