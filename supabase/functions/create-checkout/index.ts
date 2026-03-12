@@ -8,8 +8,9 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
-const CORE_PRICE_ID = "price_1T1XR3Gr089CMKwl1qngt7Fv";
-const CORE_YEARLY_PRICE_ID = "price_1T4k5vGr089CMKwl3G6y2quB";
+// Price IDs are now passed from the frontend (sourced from the products table)
+// Fallback defaults kept for backwards compatibility
+let FALLBACK_CORE_PRICE_ID = "price_1T1XR3Gr089CMKwl1qngt7Fv";
 
 const logStep = (step: string, details?: unknown) => {
   console.log(`[CREATE-CHECKOUT] ${step}${details ? ` - ${JSON.stringify(details)}` : ""}`);
