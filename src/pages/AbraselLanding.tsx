@@ -50,6 +50,7 @@ const FounderProgress = () => {
 
 /* ─── main component ─── */
 const AbraselLanding = () => {
+  const navigate = useNavigate();
   const [modalOpen, setModalOpen] = useState(false);
   const [modalVariant, setModalVariant] = useState<ModalVariant>("default");
   const [submitted, setSubmitted] = useState(false);
