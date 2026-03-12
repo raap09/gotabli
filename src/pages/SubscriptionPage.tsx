@@ -61,7 +61,7 @@ const SubscriptionPage = () => {
     getTrialDaysRemaining, getMonthlyTotal, checkStripeStatus,
   } = useSubscription(restaurantId);
 
-  if (loading) {
+  if (loading || productsLoading) {
     return <div className="container py-12"><div className="h-64 animate-pulse rounded-xl bg-muted" /></div>;
   }
 
