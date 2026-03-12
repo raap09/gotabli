@@ -103,7 +103,7 @@ const AbraselLanding = () => {
       {/* ───────── 1. HEADER (STICKY) ───────── */}
       <header className="sticky top-0 z-50 bg-white/95 backdrop-blur shadow-sm">
         <div className="container flex items-center justify-between py-3">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 cursor-pointer" onClick={() => navigate("/")}>
             <span className="font-serif text-xl font-bold tracking-tight" style={{ color: "#1a3a52" }}>
               GoTabli
             </span>
