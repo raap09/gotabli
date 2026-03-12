@@ -70,10 +70,11 @@ serve(async (req) => {
       },
     };
 
-    // For subscriptions, allow trial if it's the core plan
-    if (mode === "subscription" && selectedPriceId === CORE_PRICE_ID) {
+    // For subscriptions, allow trial if trial_days is specified or if it's the default core plan
+    const effectiveTrialDays = trial_days ?? (selectedPriceId === FALLBACK_CORE_PRICE_ID ? 7 : 0);
+    if (mode === "subscription" && effectiveTrialDays > 0) {
       sessionParams.subscription_data = {
-        trial_period_days: 7,
+        trial_period_days: effectiveTrialDays,
         metadata: { restaurant_id: restaurant_id || "", user_id: user.id },
       };
     }
