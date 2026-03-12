@@ -40,9 +40,9 @@ serve(async (req) => {
     if (!user?.email) throw new Error("User not authenticated");
     logStep("User authenticated", { email: user.email });
 
-    const { price_id, mode = "subscription", restaurant_id } = await req.json();
-    const selectedPriceId = price_id || CORE_PRICE_ID;
-    logStep("Checkout request", { price_id: selectedPriceId, mode, restaurant_id });
+    const { price_id, mode = "subscription", restaurant_id, trial_days } = await req.json();
+    const selectedPriceId = price_id || FALLBACK_CORE_PRICE_ID;
+    logStep("Checkout request", { price_id: selectedPriceId, mode, restaurant_id, trial_days });
 
     const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY") || "", {
       apiVersion: "2025-08-27.basil",
