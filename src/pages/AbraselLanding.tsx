@@ -62,15 +62,27 @@ const AbraselLanding = () => {
     setSubmitted(false);
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    console.log("Lead Abrasel:", { ...form, variant: modalVariant });
-    setSubmitted(true);
-    setTimeout(() => {
-      setModalOpen(false);
-      setForm({ name: "", restaurant: "", whatsapp: "", city: "" });
-      setSubmitted(false);
-    }, 2500);
+    try {
+      const { error } = await supabase.from("abrasel_leads" as any).insert({
+        name: form.name,
+        restaurant_name: form.restaurant,
+        whatsapp: form.whatsapp,
+        city: form.city,
+        plan_variant: modalVariant,
+      } as any);
+      if (error) throw error;
+      setSubmitted(true);
+      setTimeout(() => {
+        setModalOpen(false);
+        setForm({ name: "", restaurant: "", whatsapp: "", city: "" });
+        setSubmitted(false);
+      }, 2500);
+    } catch (err) {
+      console.error("Error saving lead:", err);
+      toast.error("Erro ao enviar. Tente novamente.");
+    }
   };
 
   const scrollTo = (id: string) => {
