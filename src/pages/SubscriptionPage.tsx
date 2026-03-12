@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { useSubscription } from "@/hooks/useSubscription";
+import { useProducts } from "@/hooks/useProducts";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -13,9 +14,6 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 const iconMap: Record<string, React.ElementType> = {
   Bot, TrendingUp, Megaphone, DollarSign, Plug, Building2, Sparkles, Zap,
 };
-
-const CORE_MONTHLY_PRICE_ID = "price_1T1XR3Gr089CMKwl1qngt7Fv";
-const CORE_YEARLY_PRICE_ID = "price_1T4k5vGr089CMKwl3G6y2quB";
 
 const statusConfig: Record<string, { label: string; variant: "default" | "secondary" | "destructive" | "outline"; color: string }> = {
   trial: { label: "Trial", variant: "secondary", color: "text-blue-600" },

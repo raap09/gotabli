@@ -8,6 +8,7 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
+// Core product ID kept as fallback; frontend should use the products table
 const CORE_PRODUCT_ID = "prod_TzWUt9QqsY6Wsj";
 
 const logStep = (step: string, details?: unknown) => {
