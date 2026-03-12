@@ -30,6 +30,7 @@ const SubscriptionPage = () => {
   const [searchParams] = useSearchParams();
   const [restaurantId, setRestaurantId] = useState<string | null>(null);
   const [billingPeriod, setBillingPeriod] = useState<"monthly" | "yearly">("monthly");
+  const { getStripePriceId, loading: productsLoading } = useProducts();
 
   useEffect(() => {
     if (!user) return;
