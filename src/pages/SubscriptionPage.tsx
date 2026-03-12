@@ -118,7 +118,10 @@ const SubscriptionPage = () => {
 
   const handleActivateSubscription = async (period: "monthly" | "yearly" = billingPeriod) => {
     try {
-      const priceId = period === "yearly" ? CORE_YEARLY_PRICE_ID : CORE_MONTHLY_PRICE_ID;
+      const priceId = period === "yearly"
+        ? getStripePriceId("core-yearly")
+        : getStripePriceId("core-monthly");
+      if (!priceId) { toast.error("Produto não encontrado"); return; }
       await createCheckout(priceId);
       toast.info("Redirecionando para o checkout...");
     } catch {
