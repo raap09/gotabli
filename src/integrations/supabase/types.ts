@@ -14,6 +14,45 @@ export type Database = {
   }
   public: {
     Tables: {
+      abrasel_leads: {
+        Row: {
+          city: string
+          created_at: string
+          id: string
+          name: string
+          notes: string | null
+          plan_variant: string
+          restaurant_name: string
+          status: string
+          updated_at: string
+          whatsapp: string
+        }
+        Insert: {
+          city: string
+          created_at?: string
+          id?: string
+          name: string
+          notes?: string | null
+          plan_variant?: string
+          restaurant_name: string
+          status?: string
+          updated_at?: string
+          whatsapp: string
+        }
+        Update: {
+          city?: string
+          created_at?: string
+          id?: string
+          name?: string
+          notes?: string | null
+          plan_variant?: string
+          restaurant_name?: string
+          status?: string
+          updated_at?: string
+          whatsapp?: string
+        }
+        Relationships: []
+      }
       addon_definitions: {
         Row: {
           created_at: string
