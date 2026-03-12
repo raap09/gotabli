@@ -1,10 +1,20 @@
 import { useState, useEffect, useRef } from "react";
+import { useNavigate } from "react-router-dom";
 import { motion, useInView } from "framer-motion";
 import { X, Check, ChevronDown, ChevronUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
+
+/* ─── Abrasel Stripe Price IDs ─── */
+const ABRASEL_PRICES = {
+  founder: { price_id: "price_1TA0TAGr089CMKwl0luAS7Ql", product_id: "prod_U8H1JHSQVyK4ir" },
+  member: { price_id: "price_1TA0TdGr089CMKwlWVLgkFD3", product_id: "prod_U8H1B5UyciZYHi" },
+  trial: { price_id: "price_1T1XR3Gr089CMKwl1qngt7Fv", product_id: "prod_TzWUt9QqsY6Wsj" }, // core plan with 60-day trial
+};
 
 /* ─── types ─── */
 type ModalVariant = "default" | "founder" | "member" | "trial";
