@@ -8,8 +8,9 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
-const CORE_PRICE_ID = "price_1T1XR3Gr089CMKwl1qngt7Fv";
-const CORE_YEARLY_PRICE_ID = "price_1T4k5vGr089CMKwl3G6y2quB";
+// Price IDs are now passed from the frontend (sourced from the products table)
+// Fallback defaults kept for backwards compatibility
+let FALLBACK_CORE_PRICE_ID = "price_1T1XR3Gr089CMKwl1qngt7Fv";
 
 const logStep = (step: string, details?: unknown) => {
   console.log(`[CREATE-CHECKOUT] ${step}${details ? ` - ${JSON.stringify(details)}` : ""}`);
@@ -39,9 +40,9 @@ serve(async (req) => {
     if (!user?.email) throw new Error("User not authenticated");
     logStep("User authenticated", { email: user.email });
 
-    const { price_id, mode = "subscription", restaurant_id } = await req.json();
-    const selectedPriceId = price_id || CORE_PRICE_ID;
-    logStep("Checkout request", { price_id: selectedPriceId, mode, restaurant_id });
+    const { price_id, mode = "subscription", restaurant_id, trial_days } = await req.json();
+    const selectedPriceId = price_id || FALLBACK_CORE_PRICE_ID;
+    logStep("Checkout request", { price_id: selectedPriceId, mode, restaurant_id, trial_days });
 
     const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY") || "", {
       apiVersion: "2025-08-27.basil",
@@ -69,10 +70,11 @@ serve(async (req) => {
       },
     };
 
-    // For subscriptions, allow trial if it's the core plan
-    if (mode === "subscription" && selectedPriceId === CORE_PRICE_ID) {
+    // For subscriptions, allow trial if trial_days is specified or if it's the default core plan
+    const effectiveTrialDays = trial_days ?? (selectedPriceId === FALLBACK_CORE_PRICE_ID ? 7 : 0);
+    if (mode === "subscription" && effectiveTrialDays > 0) {
       sessionParams.subscription_data = {
-        trial_period_days: 7,
+        trial_period_days: effectiveTrialDays,
         metadata: { restaurant_id: restaurant_id || "", user_id: user.id },
       };
     }
