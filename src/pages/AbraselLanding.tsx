@@ -62,7 +62,7 @@ const AbraselLanding = () => {
         name: form.name,
         restaurant_name: form.restaurant,
         whatsapp: form.whatsapp,
-        city: "",
+        email: form.email,
         plan_variant: modalVariant,
       } as any);
       if (error) throw error;
