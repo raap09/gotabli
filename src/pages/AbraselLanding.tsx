@@ -47,7 +47,7 @@ const AbraselLanding = () => {
   const [modalOpen, setModalOpen] = useState(false);
   const [modalVariant, setModalVariant] = useState<ModalVariant>("default");
   const [submitted, setSubmitted] = useState(false);
-  const [form, setForm] = useState({ name: "", restaurant: "", whatsapp: "", city: "" });
+  const [form, setForm] = useState({ name: "", restaurant: "", whatsapp: "", email: "" });
 
   const openModal = (variant: ModalVariant = "default") => {
     setModalVariant(variant);
@@ -62,14 +62,14 @@ const AbraselLanding = () => {
         name: form.name,
         restaurant_name: form.restaurant,
         whatsapp: form.whatsapp,
-        city: form.city,
+        city: "",
         plan_variant: modalVariant,
       } as any);
       if (error) throw error;
       setSubmitted(true);
       setTimeout(() => {
         setModalOpen(false);
-        setForm({ name: "", restaurant: "", whatsapp: "", city: "" });
+        setForm({ name: "", restaurant: "", whatsapp: "", email: "" });
         setSubmitted(false);
       }, 2500);
     } catch (err) {
@@ -511,31 +511,44 @@ const AbraselLanding = () => {
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="mt-4 space-y-4">
-              <Input
-                placeholder="Ex: João Silva"
-                value={form.name}
-                onChange={(e) => setForm({ ...form, name: e.target.value })}
-                required
-              />
-              <Input
-                placeholder="Ex: Restaurante Sabor & Arte"
-                value={form.restaurant}
-                onChange={(e) => setForm({ ...form, restaurant: e.target.value })}
-                required
-              />
-              <Input
-                type="tel"
-                placeholder="Ex: (11) 99999-9999"
-                value={form.whatsapp}
-                onChange={(e) => setForm({ ...form, whatsapp: e.target.value })}
-                required
-              />
-              <Input
-                placeholder="Ex: São Paulo"
-                value={form.city}
-                onChange={(e) => setForm({ ...form, city: e.target.value })}
-                required
-              />
+              <div className="space-y-1.5">
+                <label className="text-sm font-medium text-foreground">Seu nome</label>
+                <Input
+                  placeholder="Ex: João Silva"
+                  value={form.name}
+                  onChange={(e) => setForm({ ...form, name: e.target.value })}
+                  required
+                />
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-sm font-medium text-foreground">Nome do restaurante</label>
+                <Input
+                  placeholder="Ex: Restaurante Sabor & Arte"
+                  value={form.restaurant}
+                  onChange={(e) => setForm({ ...form, restaurant: e.target.value })}
+                  required
+                />
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-sm font-medium text-foreground">WhatsApp</label>
+                <Input
+                  type="tel"
+                  placeholder="Ex: (11) 99999-9999"
+                  value={form.whatsapp}
+                  onChange={(e) => setForm({ ...form, whatsapp: e.target.value })}
+                  required
+                />
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-sm font-medium text-foreground">E-mail</label>
+                <Input
+                  type="email"
+                  placeholder="Ex: joao@restaurante.com.br"
+                  value={form.email}
+                  onChange={(e) => setForm({ ...form, email: e.target.value })}
+                  required
+                />
+              </div>
               <Button
                 type="submit"
                 className="w-full rounded-full py-3 text-base font-semibold text-white"
