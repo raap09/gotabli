@@ -16,8 +16,9 @@ export type Database = {
     Tables: {
       abrasel_leads: {
         Row: {
-          city: string
+          city: string | null
           created_at: string
+          email: string | null
           id: string
           name: string
           notes: string | null
@@ -28,8 +29,9 @@ export type Database = {
           whatsapp: string
         }
         Insert: {
-          city: string
+          city?: string | null
           created_at?: string
+          email?: string | null
           id?: string
           name: string
           notes?: string | null
@@ -40,8 +42,9 @@ export type Database = {
           whatsapp: string
         }
         Update: {
-          city?: string
+          city?: string | null
           created_at?: string
+          email?: string | null
           id?: string
           name?: string
           notes?: string | null
