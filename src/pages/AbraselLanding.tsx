@@ -47,7 +47,7 @@ const AbraselLanding = () => {
   const [modalOpen, setModalOpen] = useState(false);
   const [modalVariant, setModalVariant] = useState<ModalVariant>("default");
   const [submitted, setSubmitted] = useState(false);
-  const [form, setForm] = useState({ name: "", restaurant: "", whatsapp: "", city: "" });
+  const [form, setForm] = useState({ name: "", restaurant: "", whatsapp: "", email: "" });
 
   const openModal = (variant: ModalVariant = "default") => {
     setModalVariant(variant);
