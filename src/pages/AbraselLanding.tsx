@@ -69,7 +69,7 @@ const AbraselLanding = () => {
       setSubmitted(true);
       setTimeout(() => {
         setModalOpen(false);
-        setForm({ name: "", restaurant: "", whatsapp: "", city: "" });
+        setForm({ name: "", restaurant: "", whatsapp: "", email: "" });
         setSubmitted(false);
       }, 2500);
     } catch (err) {
