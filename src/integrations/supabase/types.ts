@@ -603,6 +603,36 @@ export type Database = {
           },
         ]
       }
+      lead_sources: {
+        Row: {
+          created_at: string
+          description: string | null
+          id: string
+          is_active: boolean
+          name: string
+          slug: string
+          sort_order: number
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          is_active?: boolean
+          name: string
+          slug: string
+          sort_order?: number
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          is_active?: boolean
+          name?: string
+          slug?: string
+          sort_order?: number
+        }
+        Relationships: []
+      }
       notification_channels: {
         Row: {
           created_at: string
@@ -1004,6 +1034,7 @@ export type Database = {
           id: string
           images: string[] | null
           is_founder: boolean
+          lead_source_id: string | null
           location: string
           max_capacity_per_slot: number | null
           max_people_per_reservation: number | null
@@ -1031,6 +1062,7 @@ export type Database = {
           id?: string
           images?: string[] | null
           is_founder?: boolean
+          lead_source_id?: string | null
           location?: string
           max_capacity_per_slot?: number | null
           max_people_per_reservation?: number | null
@@ -1058,6 +1090,7 @@ export type Database = {
           id?: string
           images?: string[] | null
           is_founder?: boolean
+          lead_source_id?: string | null
           location?: string
           max_capacity_per_slot?: number | null
           max_people_per_reservation?: number | null
@@ -1072,7 +1105,15 @@ export type Database = {
           updated_at?: string
           waitlist_priority_mode?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "restaurants_lead_source_id_fkey"
+            columns: ["lead_source_id"]
+            isOneToOne: false
+            referencedRelation: "lead_sources"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       reviews: {
         Row: {
