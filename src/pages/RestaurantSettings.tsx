@@ -320,6 +320,7 @@ const RestaurantSettings = () => {
           <TabsTrigger value="blocks">Bloqueios</TabsTrigger>
           <TabsTrigger value="communication" className="gap-1"><Bell className="h-3.5 w-3.5" />Comunicação</TabsTrigger>
           <TabsTrigger value="guarantee" className="gap-1"><Shield className="h-3.5 w-3.5" />Garantia</TabsTrigger>
+          <TabsTrigger value="digital-menu" className="gap-1"><QrCode className="h-3.5 w-3.5" />Menu Digital</TabsTrigger>
         </TabsList>
 
         {/* General */}
