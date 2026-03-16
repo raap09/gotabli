@@ -336,6 +336,220 @@ export type Database = {
           },
         ]
       }
+      digital_menu_analytics: {
+        Row: {
+          created_at: string
+          event_source: string
+          event_type: string
+          id: string
+          item_id: string | null
+          menu_id: string
+          metadata: Json
+          reservation_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          event_source?: string
+          event_type: string
+          id?: string
+          item_id?: string | null
+          menu_id: string
+          metadata?: Json
+          reservation_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          event_source?: string
+          event_type?: string
+          id?: string
+          item_id?: string | null
+          menu_id?: string
+          metadata?: Json
+          reservation_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "digital_menu_analytics_item_id_fkey"
+            columns: ["item_id"]
+            isOneToOne: false
+            referencedRelation: "digital_menu_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "digital_menu_analytics_menu_id_fkey"
+            columns: ["menu_id"]
+            isOneToOne: false
+            referencedRelation: "digital_menus"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "digital_menu_analytics_reservation_id_fkey"
+            columns: ["reservation_id"]
+            isOneToOne: false
+            referencedRelation: "reservations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      digital_menu_categories: {
+        Row: {
+          created_at: string
+          description: string
+          id: string
+          is_active: boolean
+          menu_id: string
+          name: string
+          sort_order: number
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string
+          id?: string
+          is_active?: boolean
+          menu_id: string
+          name: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string
+          id?: string
+          is_active?: boolean
+          menu_id?: string
+          name?: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "digital_menu_categories_menu_id_fkey"
+            columns: ["menu_id"]
+            isOneToOne: false
+            referencedRelation: "digital_menus"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      digital_menu_items: {
+        Row: {
+          badge: string
+          category_id: string
+          created_at: string
+          description: string
+          id: string
+          image_url: string | null
+          is_active: boolean
+          is_best_seller: boolean
+          is_featured: boolean
+          name: string
+          pairing_suggestion: string
+          price_cents: number | null
+          sort_order: number
+          updated_at: string
+          upsell_text: string
+        }
+        Insert: {
+          badge?: string
+          category_id: string
+          created_at?: string
+          description?: string
+          id?: string
+          image_url?: string | null
+          is_active?: boolean
+          is_best_seller?: boolean
+          is_featured?: boolean
+          name: string
+          pairing_suggestion?: string
+          price_cents?: number | null
+          sort_order?: number
+          updated_at?: string
+          upsell_text?: string
+        }
+        Update: {
+          badge?: string
+          category_id?: string
+          created_at?: string
+          description?: string
+          id?: string
+          image_url?: string | null
+          is_active?: boolean
+          is_best_seller?: boolean
+          is_featured?: boolean
+          name?: string
+          pairing_suggestion?: string
+          price_cents?: number | null
+          sort_order?: number
+          updated_at?: string
+          upsell_text?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "digital_menu_items_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "digital_menu_categories"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      digital_menus: {
+        Row: {
+          cover_image_url: string | null
+          created_at: string
+          description: string
+          enable_preorder: boolean
+          id: string
+          is_active: boolean
+          pdf_url: string | null
+          restaurant_id: string
+          show_prices: boolean
+          slug: string
+          subtitle: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          cover_image_url?: string | null
+          created_at?: string
+          description?: string
+          enable_preorder?: boolean
+          id?: string
+          is_active?: boolean
+          pdf_url?: string | null
+          restaurant_id: string
+          show_prices?: boolean
+          slug: string
+          subtitle?: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          cover_image_url?: string | null
+          created_at?: string
+          description?: string
+          enable_preorder?: boolean
+          id?: string
+          is_active?: boolean
+          pdf_url?: string | null
+          restaurant_id?: string
+          show_prices?: boolean
+          slug?: string
+          subtitle?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "digital_menus_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: true
+            referencedRelation: "restaurants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       environments: {
         Row: {
           created_at: string
