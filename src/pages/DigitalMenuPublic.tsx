@@ -56,34 +56,38 @@ const DigitalMenuPublic = () => {
 
   useEffect(() => {
     if (!slug) return;
+
     const fetchMenu = async () => {
       const { data: menuData } = await supabase.from("digital_menus" as any).select("*").eq("slug", slug).eq("is_active", true).maybeSingle();
-      if (!menuData) {
+      const safeMenu = (menuData as unknown as MenuRow | null) ?? null;
+
+      if (!safeMenu) {
         setMenu(null);
         setLoading(false);
         return;
       }
 
       const [categoriesRes, itemsRes] = await Promise.all([
-        supabase.from("digital_menu_categories" as any).select("*").eq("menu_id", menuData.id).eq("is_active", true).order("sort_order"),
+        supabase.from("digital_menu_categories" as any).select("*").eq("menu_id", safeMenu.id).eq("is_active", true).order("sort_order"),
         supabase.from("digital_menu_items" as any).select("*").eq("is_active", true).order("sort_order"),
       ]);
 
-      setMenu(menuData as MenuRow);
-      const categoriesData = (categoriesRes.data ?? []) as CategoryRow[];
+      const categoriesData = (categoriesRes.data as unknown as CategoryRow[]) ?? [];
+      const itemsData = ((itemsRes.data as unknown as ItemRow[]) ?? []).filter((item) => categoriesData.some((category) => category.id === item.category_id));
+      setMenu(safeMenu);
       setCategories(categoriesData);
-      setItems(((itemsRes.data ?? []) as ItemRow[]).filter((item) => categoriesData.some((category) => category.id === item.category_id)));
+      setItems(itemsData);
       setLoading(false);
 
       await supabase.from("digital_menu_analytics" as any).insert({
-        menu_id: menuData.id,
+        menu_id: safeMenu.id,
         event_type: "menu_view",
         event_source: "public_link",
         metadata: { slug },
       });
     };
 
-    fetchMenu();
+    void fetchMenu();
   }, [slug]);
 
   const groupedCategories = useMemo(() => categories.map((category) => ({
@@ -102,13 +106,8 @@ const DigitalMenuPublic = () => {
     });
   };
 
-  if (loading) {
-    return <div className="container py-12"><div className="h-64 animate-pulse rounded-xl bg-muted" /></div>;
-  }
-
-  if (!menu) {
-    return <div className="container py-20 text-center text-muted-foreground">Menu digital não encontrado.</div>;
-  }
+  if (loading) return <div className="container py-12"><div className="h-64 animate-pulse rounded-xl bg-muted" /></div>;
+  if (!menu) return <div className="container py-20 text-center text-muted-foreground">Menu digital não encontrado.</div>;
 
   return (
     <main className="min-h-screen bg-background">
@@ -127,11 +126,7 @@ const DigitalMenuPublic = () => {
               </div>
             </div>
             <div className="overflow-hidden rounded-3xl border bg-muted/40 shadow-sm">
-              {menu.cover_image_url ? (
-                <img src={menu.cover_image_url} alt={menu.title} className="h-full max-h-[320px] w-full object-cover" loading="lazy" />
-              ) : (
-                <div className="flex min-h-[260px] items-center justify-center text-muted-foreground">Sem capa</div>
-              )}
+              {menu.cover_image_url ? <img src={menu.cover_image_url} alt={menu.title} className="h-full max-h-[320px] w-full object-cover" loading="lazy" /> : <div className="flex min-h-[260px] items-center justify-center text-muted-foreground">Sem capa</div>}
             </div>
           </div>
         </div>
@@ -139,9 +134,7 @@ const DigitalMenuPublic = () => {
 
       <section className="container py-8 sm:py-10">
         <div className="mb-6 flex gap-2 overflow-x-auto pb-2">
-          {groupedCategories.map((category) => (
-            <a key={category.id} href={`#${category.id}`} className="whitespace-nowrap rounded-full border bg-card px-4 py-2 text-sm text-foreground">{category.name}</a>
-          ))}
+          {groupedCategories.map((category) => <a key={category.id} href={`#${category.id}`} className="whitespace-nowrap rounded-full border bg-card px-4 py-2 text-sm text-foreground">{category.name}</a>)}
         </div>
 
         <div className="space-y-10">
@@ -156,11 +149,7 @@ const DigitalMenuPublic = () => {
                   <Card key={item.id} className="overflow-hidden" onMouseEnter={() => void trackItem(item, "item_view")}>
                     <CardContent className="grid gap-4 p-4 sm:grid-cols-[120px_1fr] sm:p-5">
                       <div className="overflow-hidden rounded-2xl bg-muted">
-                        {item.image_url ? (
-                          <img src={item.image_url} alt={item.name} className="h-28 w-full object-cover sm:h-full" loading="lazy" />
-                        ) : (
-                          <div className="flex h-28 items-center justify-center text-muted-foreground"><Sparkles className="h-5 w-5" /></div>
-                        )}
+                        {item.image_url ? <img src={item.image_url} alt={item.name} className="h-28 w-full object-cover sm:h-full" loading="lazy" /> : <div className="flex h-28 items-center justify-center text-muted-foreground"><Sparkles className="h-5 w-5" /></div>}
                       </div>
                       <div>
                         <div className="flex flex-wrap items-start justify-between gap-3">
@@ -175,15 +164,11 @@ const DigitalMenuPublic = () => {
                           </div>
                           {menu.show_prices && item.price_cents !== null && <p className="text-base font-semibold text-primary">{formatPrice(item.price_cents)}</p>}
                         </div>
-
                         {(item.pairing_suggestion || item.upsell_text) && <div className="mt-4 grid gap-2 sm:grid-cols-2">
                           {item.pairing_suggestion && <div className="rounded-xl border bg-muted/50 p-3 text-sm"><p className="mb-1 flex items-center gap-2 font-medium"><Wine className="h-4 w-4 text-accent" />Harmonização</p><p className="text-muted-foreground">{item.pairing_suggestion}</p></div>}
                           {item.upsell_text && <button type="button" onClick={() => { void trackItem(item, "upsell_click"); toast.success("Upsell registrado no analytics"); }} className="rounded-xl border bg-primary/5 p-3 text-left text-sm transition-colors hover:bg-primary/10"><p className="mb-1 flex items-center gap-2 font-medium text-primary"><ExternalLink className="h-4 w-4" />Sugestão da casa</p><p className="text-muted-foreground">{item.upsell_text}</p></button>}
                         </div>}
-
-                        <div className="mt-4">
-                          <Button variant="outline" size="sm" className="gap-2" onClick={() => void trackItem(item, "item_click")}>Ver interesse</Button>
-                        </div>
+                        <div className="mt-4"><Button variant="outline" size="sm" className="gap-2" onClick={() => void trackItem(item, "item_click")}>Ver interesse</Button></div>
                       </div>
                     </CardContent>
                   </Card>

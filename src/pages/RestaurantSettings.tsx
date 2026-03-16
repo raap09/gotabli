@@ -357,6 +357,17 @@ const RestaurantSettings = () => {
                 <Label>Descrição</Label>
                 <Textarea value={form.description} onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))} rows={3} />
               </div>
+              <div className="rounded-lg border border-primary/20 bg-primary/5 p-3">
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <p className="text-sm font-medium">Menu Digital</p>
+                    <p className="text-xs text-muted-foreground">Edite o cardápio estruturado, PDF, link público e QR code.</p>
+                  </div>
+                  <Button type="button" variant="outline" size="sm" onClick={() => navigate("/admin/menu-digital")} className="gap-2">
+                    <QrCode className="h-4 w-4" />Abrir
+                  </Button>
+                </div>
+              </div>
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-2">
                   <Label>Endereço</Label>
