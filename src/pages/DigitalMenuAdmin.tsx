@@ -96,11 +96,14 @@ const DigitalMenuAdmin = () => {
     const fetchData = async () => {
       setLoading(true);
 
-      const menuResponse = await (supabase.from("digital_menus" as never).select("*") as any)
-        .eq("restaurant_id", restaurant.id)
-        .maybeSingle();
-      const addonsResponse = await (supabase.from("restaurant_addons" as never).select("status, addon_definitions(slug)") as any)
-        .eq("restaurant_id", restaurant.id);
+      const menusTable: any = supabase.from("digital_menus" as any);
+      const addonsTable: any = supabase.from("restaurant_addons" as any);
+      const categoriesTable: any = supabase.from("digital_menu_categories" as any);
+      const itemsTable: any = supabase.from("digital_menu_items" as any);
+      const analyticsTable: any = supabase.from("digital_menu_analytics" as any);
+
+      const menuResponse = await menusTable.select("*").eq("restaurant_id", restaurant.id).maybeSingle();
+      const addonsResponse = await addonsTable.select("status, addon_definitions(slug)").eq("restaurant_id", restaurant.id);
 
       const menuData = (menuResponse.data ?? null) as MenuRow | null;
       const addonRows = (addonsResponse.data ?? []) as Array<{ status: string; addon_definitions?: { slug?: string } | null }>;
@@ -126,13 +129,9 @@ const DigitalMenuAdmin = () => {
         return;
       }
 
-      const categoriesResponse = await (supabase.from("digital_menu_categories" as never).select("*") as any)
-        .eq("menu_id", menuData.id)
-        .order("sort_order");
-      const itemsResponse = await (supabase.from("digital_menu_items" as never).select("*") as any)
-        .order("sort_order");
-      const analyticsResponse = await (supabase.from("digital_menu_analytics" as never).select("event_type, item_id") as any)
-        .eq("menu_id", menuData.id);
+      const categoriesResponse = await categoriesTable.select("*").eq("menu_id", menuData.id).order("sort_order");
+      const itemsResponse = await itemsTable.select("*").order("sort_order");
+      const analyticsResponse = await analyticsTable.select("event_type, item_id").eq("menu_id", menuData.id);
 
       const categoriesData = (categoriesResponse.data ?? []) as CategoryRow[];
       const itemsData = ((itemsResponse.data ?? []) as ItemRow[]).filter((item) => categoriesData.some((category) => category.id === item.category_id));
@@ -191,9 +190,10 @@ const DigitalMenuAdmin = () => {
       enable_preorder: nextData?.enable_preorder ?? form.enable_preorder,
     };
 
+    const table: any = supabase.from("digital_menus" as any);
     const response = menu
-      ? await (supabase.from("digital_menus" as never).update(payload) as any).eq("id", menu.id).select("*").single()
-      : await (supabase.from("digital_menus" as never).insert(payload) as any).select("*").single();
+      ? await table.update(payload).eq("id", menu.id).select("*").single()
+      : await table.insert(payload).select("*").single();
 
     if (response.error) {
       toast.error("Erro ao salvar menu digital");
@@ -227,13 +227,14 @@ const DigitalMenuAdmin = () => {
     const currentMenu = menu ?? await persistMenu();
     if (!currentMenu) return;
 
-    const response = await (supabase.from("digital_menu_categories" as never).insert({
+    const table: any = supabase.from("digital_menu_categories" as any);
+    const response = await table.insert({
       menu_id: currentMenu.id,
       name: `Categoria ${categories.length + 1}`,
       description: "",
       sort_order: categories.length + 1,
       is_active: true,
-    }) as any).select("*").single();
+    }).select("*").single();
 
     if (response.error) return toast.error("Erro ao criar categoria");
     setCategories((prev) => [...prev, response.data as CategoryRow]);
@@ -241,11 +242,13 @@ const DigitalMenuAdmin = () => {
 
   const updateCategory = async (categoryId: string, patch: Partial<CategoryRow>) => {
     setCategories((prev) => prev.map((category) => (category.id === categoryId ? { ...category, ...patch } : category)));
-    await (supabase.from("digital_menu_categories" as never).update(patch) as any).eq("id", categoryId);
+    const table: any = supabase.from("digital_menu_categories" as any);
+    await table.update(patch).eq("id", categoryId);
   };
 
   const removeCategory = async (categoryId: string) => {
-    const response = await (supabase.from("digital_menu_categories" as never).delete() as any).eq("id", categoryId);
+    const table: any = supabase.from("digital_menu_categories" as any);
+    const response = await table.delete().eq("id", categoryId);
     if (response.error) return toast.error("Erro ao remover categoria");
     setCategories((prev) => prev.filter((category) => category.id !== categoryId));
     setItems((prev) => prev.filter((item) => item.category_id !== categoryId));
@@ -253,7 +256,8 @@ const DigitalMenuAdmin = () => {
 
   const addItem = async (categoryId: string) => {
     const categoryItems = items.filter((item) => item.category_id === categoryId);
-    const response = await (supabase.from("digital_menu_items" as never).insert({
+    const table: any = supabase.from("digital_menu_items" as any);
+    const response = await table.insert({
       category_id: categoryId,
       name: `Novo item ${categoryItems.length + 1}`,
       description: "",
@@ -265,7 +269,7 @@ const DigitalMenuAdmin = () => {
       is_best_seller: false,
       is_active: true,
       sort_order: categoryItems.length + 1,
-    }) as any).select("*").single();
+    }).select("*").single();
 
     if (response.error) return toast.error("Erro ao criar item");
     setItems((prev) => [...prev, response.data as ItemRow]);
@@ -273,11 +277,13 @@ const DigitalMenuAdmin = () => {
 
   const updateItem = async (itemId: string, patch: Partial<ItemRow>) => {
     setItems((prev) => prev.map((item) => (item.id === itemId ? { ...item, ...patch } : item)));
-    await (supabase.from("digital_menu_items" as never).update(patch) as any).eq("id", itemId);
+    const table: any = supabase.from("digital_menu_items" as any);
+    await table.update(patch).eq("id", itemId);
   };
 
   const removeItem = async (itemId: string) => {
-    const response = await (supabase.from("digital_menu_items" as never).delete() as any).eq("id", itemId);
+    const table: any = supabase.from("digital_menu_items" as any);
+    const response = await table.delete().eq("id", itemId);
     if (response.error) return toast.error("Erro ao remover item");
     setItems((prev) => prev.filter((item) => item.id !== itemId));
   };
