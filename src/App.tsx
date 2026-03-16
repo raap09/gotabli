@@ -25,6 +25,8 @@ import SuperAdminCommunications from "./pages/SuperAdminCommunications";
 import SubscriptionPage from "./pages/SubscriptionPage";
 import WaitlistPage from "./pages/WaitlistPage";
 import WaitlistPublic from "./pages/WaitlistPublic";
+import DigitalMenuAdmin from "./pages/DigitalMenuAdmin";
+import DigitalMenuPublic from "./pages/DigitalMenuPublic";
 import AbraselLanding from "./pages/AbraselLanding";
 import NotFound from "./pages/NotFound";
 
