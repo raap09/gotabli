@@ -67,6 +67,21 @@ const parsePrice = (value: string) => {
   return Number.isFinite(parsed) ? Math.round(parsed * 100) : null;
 };
 
+const PriceInput = ({ priceCents, onCommit, placeholder }: { priceCents: number | null; onCommit: (v: number | null) => void; placeholder?: string }) => {
+  const [local, setLocal] = React.useState(() => priceCents ? (priceCents / 100).toFixed(2).replace(".", ",") : "");
+  React.useEffect(() => {
+    setLocal(priceCents ? (priceCents / 100).toFixed(2).replace(".", ",") : "");
+  }, [priceCents]);
+  return (
+    <Input
+      value={local}
+      onChange={(e) => setLocal(e.target.value)}
+      onBlur={() => onCommit(parsePrice(local))}
+      placeholder={placeholder ?? "Preço"}
+    />
+  );
+};
+
 const DigitalMenuAdmin = () => {
   const navigate = useNavigate();
   const { restaurant, loading: restaurantLoading } = useUserRestaurant();
