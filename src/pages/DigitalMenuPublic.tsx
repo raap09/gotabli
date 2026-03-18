@@ -58,7 +58,9 @@ const DigitalMenuPublic = () => {
     if (!slug) return;
 
     const fetchMenu = async () => {
-      const { data: menuData } = await supabase.from("digital_menus" as any).select("*").eq("slug", slug).eq("is_active", true).maybeSingle();
+      // First try without is_active filter — RLS already enforces visibility for public users
+      // For authenticated owners, the ALL policy lets them preview their own menu
+      const { data: menuData } = await supabase.from("digital_menus" as any).select("*").eq("slug", slug).maybeSingle();
       const safeMenu = (menuData as unknown as MenuRow | null) ?? null;
 
       if (!safeMenu) {
@@ -68,7 +70,7 @@ const DigitalMenuPublic = () => {
       }
 
       const [categoriesRes, itemsRes] = await Promise.all([
-        supabase.from("digital_menu_categories" as any).select("*").eq("menu_id", safeMenu.id).eq("is_active", true).order("sort_order"),
+        supabase.from("digital_menu_categories" as any).select("*").eq("menu_id", safeMenu.id).order("sort_order"),
         supabase.from("digital_menu_items" as any).select("*").eq("is_active", true).order("sort_order"),
       ]);
 
@@ -84,7 +86,7 @@ const DigitalMenuPublic = () => {
         event_type: "menu_view",
         event_source: "public_link",
         metadata: { slug },
-      });
+      }).then(() => {});
     };
 
     void fetchMenu();
