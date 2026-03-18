@@ -577,9 +577,9 @@ const DigitalMenuAdmin = () => {
                                 onChange={(e) => void updateItem(item.id, { name: e.target.value })}
                                 placeholder="Nome"
                               />
-                              <Input
-                                value={item.price_cents ? (item.price_cents / 100).toFixed(2).replace(".", ",") : ""}
-                                onChange={(e) => void updateItem(item.id, { price_cents: parsePrice(e.target.value) })}
+                              <PriceInput
+                                priceCents={item.price_cents}
+                                onCommit={(v) => void updateItem(item.id, { price_cents: v })}
                                 placeholder="Preço"
                               />
                               <Textarea
