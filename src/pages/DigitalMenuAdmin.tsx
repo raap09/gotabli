@@ -68,8 +68,8 @@ const parsePrice = (value: string) => {
 };
 
 const PriceInput = ({ priceCents, onCommit, placeholder }: { priceCents: number | null; onCommit: (v: number | null) => void; placeholder?: string }) => {
-  const [local, setLocal] = React.useState(() => priceCents ? (priceCents / 100).toFixed(2).replace(".", ",") : "");
-  React.useEffect(() => {
+  const [local, setLocal] = useState(() => priceCents ? (priceCents / 100).toFixed(2).replace(".", ",") : "");
+  useEffect(() => {
     setLocal(priceCents ? (priceCents / 100).toFixed(2).replace(".", ",") : "");
   }, [priceCents]);
   return (
