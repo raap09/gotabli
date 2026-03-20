@@ -1,13 +1,21 @@
 import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion, useInView } from "framer-motion";
-import { X, Check, ChevronDown, ChevronUp } from "lucide-react";
+import { X, Check, ChevronDown, ChevronUp, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { useProducts } from "@/hooks/useProducts";
+
+/* ─── plan config ─── */
+const PLAN_CONFIG: Record<string, { slug: string; trialDays?: number }> = {
+  founder: { slug: "abrasel-founder" },
+  member: { slug: "abrasel-member" },
+  trial: { slug: "core-monthly", trialDays: 60 },
+};
 
 /* ─── types ─── */
 type ModalVariant = "default" | "founder" | "member" | "trial";
