@@ -280,7 +280,7 @@ const AbraselLanding = () => {
                 Quero ser Founder
               </Button>
               <p className="mt-3 text-center text-xs text-muted-foreground">Sem fidelidade. Cancele quando quiser.</p>
-              <span className="mt-4 mx-auto flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-bold uppercase tracking-wider" style={{ background: "rgba(232,93,63,0.1)", color: "#e85d3f" }}>🔥 Oferta por tempo limitado</span>
+              <p className="mt-4 text-center text-[12px] font-semibold text-muted-foreground">Encerra ao atingir 100 restaurantes — sem exceções.</p>
             </motion.div>
 
             {/* MEMBER ABRASEL - FEATURED */}
