@@ -1,6 +1,6 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { motion, useInView } from "framer-motion";
+import { motion } from "framer-motion";
 import { X, Check, ChevronDown, ChevronUp, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -19,27 +19,6 @@ const modalTitles: Record<ModalVariant, string> = {
   trial: "Começar teste grátis",
 };
 
-/* ─── progress bar component ─── */
-const FounderProgress = () => {
-  const ref = useRef<HTMLDivElement>(null);
-  const inView = useInView(ref, { once: true });
-  return (
-    <div ref={ref} className="mt-6">
-      <p className="text-[13px] font-semibold text-muted-foreground text-center">
-        10 de 100 vagas preenchidas
-      </p>
-      <div className="mt-2 h-1.5 rounded-full bg-secondary overflow-hidden">
-        <motion.div
-          className="h-full rounded-full"
-          style={{ background: "linear-gradient(90deg, #e85d3f, #ff7659)" }}
-          initial={{ width: 0 }}
-          animate={inView ? { width: "10%" } : {}}
-          transition={{ duration: 1.2, ease: "easeOut" }}
-        />
-      </div>
-    </div>
-  );
-};
 
 /* ─── main component ─── */
 const AbraselLanding = () => {
@@ -286,7 +265,7 @@ const AbraselLanding = () => {
               </div>
               <p className="mt-2 text-[15px] font-bold" style={{ color: "#10b981" }}>40% de desconto vitalício</p>
               <ul className="mt-6 space-y-3">
-                {["Desconto permanente para sempre", "Setup gratuito e personalizado", "Onboarding prioritário dedicado", "Suporte prioritário via WhatsApp", "Acesso antecipado a novos recursos", "Cancelamento grátis a qualquer momento"].map((f) => (
+                {["Desconto permanente para sempre", "Setup gratuito e personalizado", "Onboarding prioritário dedicado", "Suporte prioritário via WhatsApp", "Acesso antecipado a novos recursos"].map((f) => (
                   <li key={f} className="flex items-start gap-2 text-sm">
                     <Check className="mt-0.5 h-4 w-4 shrink-0" style={{ color: "#10b981" }} />
                     <span>{f}</span>
@@ -300,7 +279,8 @@ const AbraselLanding = () => {
               >
                 Quero ser Founder
               </Button>
-              <FounderProgress />
+              <p className="mt-3 text-center text-xs text-muted-foreground">Sem fidelidade. Cancele quando quiser.</p>
+              <p className="mt-4 text-center text-[13px] font-semibold text-muted-foreground">Oferta por tempo limitado</p>
             </motion.div>
 
             {/* MEMBER ABRASEL - FEATURED */}
