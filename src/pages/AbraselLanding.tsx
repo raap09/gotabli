@@ -350,7 +350,7 @@ const AbraselLanding = () => {
               </div>
               <p className="mt-2 text-[15px] font-bold" style={{ color: "#10b981" }}>Depois R$ 197/mês · cancele quando quiser</p>
               <ul className="mt-6 space-y-3">
-                {["2 meses completamente grátis", "Setup gratuito e rápido", "Cartão cadastrado no início", "Cobrança automática após 2 meses", "Cancelamento grátis a qualquer momento", "Acesso total ao sistema", "Suporte completo incluído"].map((f) => (
+                {["2 meses completamente grátis", "Setup gratuito e rápido", "Cobrança automática após 2 meses", "Cancelamento grátis a qualquer momento", "Acesso total ao sistema", "Suporte completo incluído"].map((f) => (
                   <li key={f} className="flex items-start gap-2 text-sm">
                     <Check className="mt-0.5 h-4 w-4 shrink-0" style={{ color: "#10b981" }} />
                     <span>{f}</span>
