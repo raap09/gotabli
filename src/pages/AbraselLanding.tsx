@@ -265,7 +265,7 @@ const AbraselLanding = () => {
               </div>
               <p className="mt-2 text-[15px] font-bold" style={{ color: "#10b981" }}>40% de desconto vitalício</p>
               <ul className="mt-6 space-y-3">
-                {["Desconto permanente para sempre", "Setup gratuito e personalizado", "Onboarding prioritário dedicado", "Suporte prioritário via WhatsApp", "Acesso antecipado a novos recursos", "Cancelamento grátis a qualquer momento"].map((f) => (
+                {["Desconto permanente para sempre", "Setup gratuito e personalizado", "Onboarding prioritário dedicado", "Suporte prioritário via WhatsApp", "Acesso antecipado a novos recursos"].map((f) => (
                   <li key={f} className="flex items-start gap-2 text-sm">
                     <Check className="mt-0.5 h-4 w-4 shrink-0" style={{ color: "#10b981" }} />
                     <span>{f}</span>
@@ -279,7 +279,8 @@ const AbraselLanding = () => {
               >
                 Quero ser Founder
               </Button>
-              <FounderProgress />
+              <p className="mt-3 text-center text-xs text-muted-foreground">Sem fidelidade. Cancele quando quiser.</p>
+              <p className="mt-4 text-center text-[13px] font-semibold text-muted-foreground">Oferta por tempo limitado</p>
             </motion.div>
 
             {/* MEMBER ABRASEL - FEATURED */}
