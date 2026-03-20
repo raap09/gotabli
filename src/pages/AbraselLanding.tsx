@@ -26,7 +26,7 @@ const FounderProgress = () => {
   return (
     <div ref={ref} className="mt-6">
       <p className="text-[13px] font-semibold text-muted-foreground text-center">
-        42 de 100 vagas preenchidas
+        10 de 100 vagas preenchidas
       </p>
       <div className="mt-2 h-1.5 rounded-full bg-secondary overflow-hidden">
         <motion.div
