@@ -33,7 +33,7 @@ const FounderProgress = () => {
           className="h-full rounded-full"
           style={{ background: "linear-gradient(90deg, #e85d3f, #ff7659)" }}
           initial={{ width: 0 }}
-          animate={inView ? { width: "42%" } : {}}
+          animate={inView ? { width: "10%" } : {}}
           transition={{ duration: 1.2, ease: "easeOut" }}
         />
       </div>
