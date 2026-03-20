@@ -348,9 +348,9 @@ const AbraselLanding = () => {
                 <span className="text-5xl font-bold" style={{ color: "#0f2238", fontFamily: "DM Sans" }}>R$ 0</span>
                 <span className="ml-1 text-lg text-muted-foreground">/primeiros 2 meses</span>
               </div>
-              <p className="mt-2 text-[15px] font-bold" style={{ color: "#10b981" }}>Teste sem compromisso</p>
+              <p className="mt-2 text-[15px] font-bold" style={{ color: "#10b981" }}>Depois R$ 197/mês · cancele quando quiser</p>
               <ul className="mt-6 space-y-3">
-                {["2 meses completamente grátis", "Setup gratuito e rápido", "Sem cartão de crédito para começar", "Cancele a qualquer momento", "Acesso total ao sistema", "Suporte completo incluído", "Exportação de dados garantida"].map((f) => (
+                {["2 meses completamente grátis", "Setup gratuito e rápido", "Cartão cadastrado no início", "Cobrança automática após 2 meses", "Cancelamento grátis a qualquer momento", "Acesso total ao sistema", "Suporte completo incluído"].map((f) => (
                   <li key={f} className="flex items-start gap-2 text-sm">
                     <Check className="mt-0.5 h-4 w-4 shrink-0" style={{ color: "#10b981" }} />
                     <span>{f}</span>
@@ -362,7 +362,7 @@ const AbraselLanding = () => {
                 className="mt-8 w-full rounded-full py-3 font-semibold text-white"
                 style={{ background: "#1a3a52" }}
               >
-                Quero testar grátis
+                Começar 2 meses grátis
               </Button>
             </motion.div>
           </div>
