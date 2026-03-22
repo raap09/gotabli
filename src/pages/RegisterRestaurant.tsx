@@ -37,8 +37,8 @@ const RegisterRestaurant = () => {
     cancellation_hours: 2,
     environment_required: false,
   });
-  const [days, setDays] = useState<Record<string, { enabled: boolean; open: string; close: string }>>(
-    Object.fromEntries(DAYS.map((d) => [d.key, { enabled: false, open: "11:00", close: "23:00" }]))
+  const [days, setDays] = useState<Record<string, { enabled: boolean; open: string; close: string; open2: string; close2: string; hasPeriod2: boolean }>>(
+    Object.fromEntries(DAYS.map((d) => [d.key, { enabled: false, open: "11:00", close: "23:00", open2: "19:00", close2: "23:00", hasPeriod2: false }]))
   );
 
   const handleSubmit = async (e: React.FormEvent) => {

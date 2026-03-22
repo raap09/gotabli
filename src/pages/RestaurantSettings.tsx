@@ -469,14 +469,35 @@ const RestaurantSettings = () => {
             </CardHeader>
             <CardContent className="space-y-3">
               {DAYS.map((d) => (
-                <div key={d.key} className="flex items-center gap-3 rounded-lg border p-3">
-                  <Switch checked={days[d.key].enabled} onCheckedChange={(v) => setDays((prev) => ({ ...prev, [d.key]: { ...prev[d.key], enabled: v } }))} />
-                  <span className="w-20 text-sm font-medium">{d.label}</span>
+                <div key={d.key} className="rounded-lg border p-3 space-y-2">
+                  <div className="flex items-center gap-3">
+                    <Switch checked={days[d.key].enabled} onCheckedChange={(v) => setDays((prev) => ({ ...prev, [d.key]: { ...prev[d.key], enabled: v } }))} />
+                    <span className="w-20 text-sm font-medium">{d.label}</span>
+                    {days[d.key].enabled && (
+                      <div className="flex items-center gap-2 text-sm">
+                        <Input type="time" value={days[d.key].open} onChange={(e) => setDays((prev) => ({ ...prev, [d.key]: { ...prev[d.key], open: e.target.value } }))} className="w-28" />
+                        <span className="text-muted-foreground">até</span>
+                        <Input type="time" value={days[d.key].close} onChange={(e) => setDays((prev) => ({ ...prev, [d.key]: { ...prev[d.key], close: e.target.value } }))} className="w-28" />
+                      </div>
+                    )}
+                  </div>
                   {days[d.key].enabled && (
-                    <div className="flex items-center gap-2 text-sm">
-                      <Input type="time" value={days[d.key].open} onChange={(e) => setDays((prev) => ({ ...prev, [d.key]: { ...prev[d.key], open: e.target.value } }))} className="w-28" />
-                      <span className="text-muted-foreground">até</span>
-                      <Input type="time" value={days[d.key].close} onChange={(e) => setDays((prev) => ({ ...prev, [d.key]: { ...prev[d.key], close: e.target.value } }))} className="w-28" />
+                    <div className="ml-[calc(2.25rem+0.75rem)] space-y-2">
+                      {days[d.key].hasPeriod2 ? (
+                        <div className="flex items-center gap-2 text-sm">
+                          <span className="text-xs text-muted-foreground w-16">2º período</span>
+                          <Input type="time" value={days[d.key].open2} onChange={(e) => setDays((prev) => ({ ...prev, [d.key]: { ...prev[d.key], open2: e.target.value } }))} className="w-28" />
+                          <span className="text-muted-foreground">até</span>
+                          <Input type="time" value={days[d.key].close2} onChange={(e) => setDays((prev) => ({ ...prev, [d.key]: { ...prev[d.key], close2: e.target.value } }))} className="w-28" />
+                          <Button type="button" variant="ghost" size="sm" className="text-xs text-destructive" onClick={() => setDays((prev) => ({ ...prev, [d.key]: { ...prev[d.key], hasPeriod2: false } }))}>
+                            Remover
+                          </Button>
+                        </div>
+                      ) : (
+                        <Button type="button" variant="ghost" size="sm" className="text-xs text-muted-foreground" onClick={() => setDays((prev) => ({ ...prev, [d.key]: { ...prev[d.key], hasPeriod2: true } }))}>
+                          + Adicionar 2º período (ex: jantar)
+                        </Button>
+                      )}
                     </div>
                   )}
                 </div>
