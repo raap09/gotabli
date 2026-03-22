@@ -117,13 +117,20 @@ const RestaurantSettings = () => {
         max_people_per_reservation: (r as any).max_people_per_reservation ?? null,
       });
 
-      const opDays = (r.operating_days ?? {}) as Record<string, { open: string; close: string }>;
-      const daysState: Record<string, { enabled: boolean; open: string; close: string }> = {};
+      const opDays = (r.operating_days ?? {}) as import("@/lib/operating-hours").OperatingDays;
+      const daysState: Record<string, { enabled: boolean; open: string; close: string; open2: string; close2: string; hasPeriod2: boolean }> = {};
       for (const d of DAYS) {
         if (opDays[d.key]) {
-          daysState[d.key] = { enabled: true, open: opDays[d.key].open, close: opDays[d.key].close };
+          daysState[d.key] = {
+            enabled: true,
+            open: opDays[d.key].open,
+            close: opDays[d.key].close,
+            open2: opDays[d.key].open2 ?? "19:00",
+            close2: opDays[d.key].close2 ?? "23:00",
+            hasPeriod2: !!(opDays[d.key].open2 && opDays[d.key].close2),
+          };
         } else {
-          daysState[d.key] = { enabled: false, open: "11:00", close: "23:00" };
+          daysState[d.key] = { enabled: false, open: "11:00", close: "23:00", open2: "19:00", close2: "23:00", hasPeriod2: false };
         }
       }
       setDays(daysState);
