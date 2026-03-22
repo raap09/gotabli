@@ -45,9 +45,16 @@ const RegisterRestaurant = () => {
     e.preventDefault();
     if (!user) return;
 
-    const operatingDays: Record<string, { open: string; close: string }> = {};
+    const operatingDays: import("@/lib/operating-hours").OperatingDays = {};
     for (const [key, val] of Object.entries(days)) {
-      if (val.enabled) operatingDays[key] = { open: val.open, close: val.close };
+      if (val.enabled) {
+        const period: import("@/lib/operating-hours").DayPeriod = { open: val.open, close: val.close };
+        if (val.hasPeriod2) {
+          period.open2 = val.open2;
+          period.close2 = val.close2;
+        }
+        operatingDays[key] = period;
+      }
     }
 
     if (Object.keys(operatingDays).length === 0) {
