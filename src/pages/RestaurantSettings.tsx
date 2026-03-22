@@ -74,8 +74,8 @@ const RestaurantSettings = () => {
     waitlist_priority_mode: "balanced" as string,
     max_people_per_reservation: null as number | null,
   });
-  const [days, setDays] = useState<Record<string, { enabled: boolean; open: string; close: string }>>(
-    Object.fromEntries(DAYS.map((d) => [d.key, { enabled: false, open: "11:00", close: "23:00" }]))
+  const [days, setDays] = useState<Record<string, { enabled: boolean; open: string; close: string; open2: string; close2: string; hasPeriod2: boolean }>>(
+    Object.fromEntries(DAYS.map((d) => [d.key, { enabled: false, open: "11:00", close: "23:00", open2: "19:00", close2: "23:00", hasPeriod2: false }]))
   );
 
   const [newTable, setNewTable] = useState({ table_number: "", capacity: 4, min_capacity: 1, environment_id: "" });
