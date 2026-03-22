@@ -1,4 +1,5 @@
-type OperatingDays = Record<string, { open: string; close: string }>;
+export type DayPeriod = { open: string; close: string; open2?: string; close2?: string };
+export type OperatingDays = Record<string, DayPeriod>;
 
 const DAY_MAP: Record<number, string> = {
   0: "sunday",
@@ -18,22 +19,20 @@ export const getDayKeyFromDate = (dateStr: string): string => {
 export const getOperatingHoursForDay = (
   operatingDays: OperatingDays,
   dateStr: string
-): { open: string; close: string } | null => {
+): DayPeriod | null => {
   const dayKey = getDayKeyFromDate(dateStr);
   return operatingDays[dayKey] ?? null;
 };
 
-export const generateTimeSlotsForDay = (
-  operatingDays: OperatingDays,
-  dateStr: string,
-  intervalMinutes = 30
+/** Generate time slots for a single period */
+const generateSlotsForPeriod = (
+  openTime: string,
+  closeTime: string,
+  intervalMinutes: number
 ): string[] => {
-  const hours = getOperatingHoursForDay(operatingDays, dateStr);
-  if (!hours) return [];
-
   const slots: string[] = [];
-  const [openH, openM] = hours.open.split(":").map(Number);
-  const [closeH, closeM] = hours.close.split(":").map(Number);
+  const [openH, openM] = openTime.split(":").map(Number);
+  const [closeH, closeM] = closeTime.split(":").map(Number);
   const startMin = openH * 60 + openM;
   let endMin = closeH * 60 + closeM;
 
@@ -51,6 +50,40 @@ export const generateTimeSlotsForDay = (
   return slots;
 };
 
+export const generateTimeSlotsForDay = (
+  operatingDays: OperatingDays,
+  dateStr: string,
+  intervalMinutes = 30
+): string[] => {
+  const hours = getOperatingHoursForDay(operatingDays, dateStr);
+  if (!hours) return [];
+
+  const slots = generateSlotsForPeriod(hours.open, hours.close, intervalMinutes);
+
+  // Add second period if defined
+  if (hours.open2 && hours.close2) {
+    const slots2 = generateSlotsForPeriod(hours.open2, hours.close2, intervalMinutes);
+    // Merge and deduplicate, maintaining order
+    const slotSet = new Set(slots);
+    for (const s of slots2) {
+      if (!slotSet.has(s)) {
+        slots.push(s);
+      }
+    }
+  }
+
+  return slots;
+};
+
 export const isOperatingDay = (operatingDays: OperatingDays, dateStr: string): boolean => {
   return getOperatingHoursForDay(operatingDays, dateStr) !== null;
+};
+
+/** Format operating hours for display, e.g. "12:00–15:00 • 19:00–23:00" */
+export const formatOperatingHours = (period: DayPeriod): string => {
+  let text = `${period.open}–${period.close}`;
+  if (period.open2 && period.close2) {
+    text += ` • ${period.open2}–${period.close2}`;
+  }
+  return text;
 };

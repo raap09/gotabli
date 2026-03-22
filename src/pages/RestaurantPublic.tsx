@@ -71,7 +71,7 @@ const RestaurantPublic = () => {
   const [profilePhone, setProfilePhone] = useState("");
   const [profileLoaded, setProfileLoaded] = useState(false);
 
-  const operatingDays = (restaurant?.operating_days ?? {}) as Record<string, { open: string; close: string }>;
+  const operatingDays = (restaurant?.operating_days ?? {}) as import("@/lib/operating-hours").OperatingDays;
 
   const {
     mode,

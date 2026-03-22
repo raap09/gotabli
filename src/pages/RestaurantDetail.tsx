@@ -43,7 +43,7 @@ const RestaurantDetail = () => {
   const [submitting, setSubmitting] = useState(false);
   const [confirmed, setConfirmed] = useState(false);
 
-  const operatingDays = (restaurant?.operating_days ?? {}) as Record<string, { open: string; close: string }>;
+  const operatingDays = (restaurant?.operating_days ?? {}) as import("@/lib/operating-hours").OperatingDays;
 
   const {
     mode,

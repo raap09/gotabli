@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { generateTimeSlotsForDay, isOperatingDay } from "@/lib/operating-hours";
+import type { OperatingDays } from "@/lib/operating-hours";
 import type { Tables } from "@/integrations/supabase/types";
 
 export type AvailabilityMode = "tables" | "environments" | "establishment";
@@ -9,7 +10,7 @@ interface UseAvailabilityParams {
   restaurantId: string;
   date: string;
   peopleCount: number;
-  operatingDays: Record<string, { open: string; close: string }>;
+  operatingDays: OperatingDays;
   tableDurationMinutes: number;
   maxCapacityPerSlot: number | null;
 }

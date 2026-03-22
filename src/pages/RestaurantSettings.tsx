@@ -74,8 +74,8 @@ const RestaurantSettings = () => {
     waitlist_priority_mode: "balanced" as string,
     max_people_per_reservation: null as number | null,
   });
-  const [days, setDays] = useState<Record<string, { enabled: boolean; open: string; close: string }>>(
-    Object.fromEntries(DAYS.map((d) => [d.key, { enabled: false, open: "11:00", close: "23:00" }]))
+  const [days, setDays] = useState<Record<string, { enabled: boolean; open: string; close: string; open2: string; close2: string; hasPeriod2: boolean }>>(
+    Object.fromEntries(DAYS.map((d) => [d.key, { enabled: false, open: "11:00", close: "23:00", open2: "19:00", close2: "23:00", hasPeriod2: false }]))
   );
 
   const [newTable, setNewTable] = useState({ table_number: "", capacity: 4, min_capacity: 1, environment_id: "" });
@@ -117,13 +117,20 @@ const RestaurantSettings = () => {
         max_people_per_reservation: (r as any).max_people_per_reservation ?? null,
       });
 
-      const opDays = (r.operating_days ?? {}) as Record<string, { open: string; close: string }>;
-      const daysState: Record<string, { enabled: boolean; open: string; close: string }> = {};
+      const opDays = (r.operating_days ?? {}) as import("@/lib/operating-hours").OperatingDays;
+      const daysState: Record<string, { enabled: boolean; open: string; close: string; open2: string; close2: string; hasPeriod2: boolean }> = {};
       for (const d of DAYS) {
         if (opDays[d.key]) {
-          daysState[d.key] = { enabled: true, open: opDays[d.key].open, close: opDays[d.key].close };
+          daysState[d.key] = {
+            enabled: true,
+            open: opDays[d.key].open,
+            close: opDays[d.key].close,
+            open2: opDays[d.key].open2 ?? "19:00",
+            close2: opDays[d.key].close2 ?? "23:00",
+            hasPeriod2: !!(opDays[d.key].open2 && opDays[d.key].close2),
+          };
         } else {
-          daysState[d.key] = { enabled: false, open: "11:00", close: "23:00" };
+          daysState[d.key] = { enabled: false, open: "11:00", close: "23:00", open2: "19:00", close2: "23:00", hasPeriod2: false };
         }
       }
       setDays(daysState);
@@ -150,9 +157,16 @@ const RestaurantSettings = () => {
 
   const handleSaveSettings = async () => {
     if (!restaurant) return;
-    const operatingDays: Record<string, { open: string; close: string }> = {};
+    const operatingDays: import("@/lib/operating-hours").OperatingDays = {};
     for (const [key, val] of Object.entries(days)) {
-      if (val.enabled) operatingDays[key] = { open: val.open, close: val.close };
+      if (val.enabled) {
+        const period: import("@/lib/operating-hours").DayPeriod = { open: val.open, close: val.close };
+        if (val.hasPeriod2) {
+          period.open2 = val.open2;
+          period.close2 = val.close2;
+        }
+        operatingDays[key] = period;
+      }
     }
 
     if (Object.keys(operatingDays).length === 0) {
@@ -455,14 +469,35 @@ const RestaurantSettings = () => {
             </CardHeader>
             <CardContent className="space-y-3">
               {DAYS.map((d) => (
-                <div key={d.key} className="flex items-center gap-3 rounded-lg border p-3">
-                  <Switch checked={days[d.key].enabled} onCheckedChange={(v) => setDays((prev) => ({ ...prev, [d.key]: { ...prev[d.key], enabled: v } }))} />
-                  <span className="w-20 text-sm font-medium">{d.label}</span>
+                <div key={d.key} className="rounded-lg border p-3 space-y-2">
+                  <div className="flex items-center gap-3">
+                    <Switch checked={days[d.key].enabled} onCheckedChange={(v) => setDays((prev) => ({ ...prev, [d.key]: { ...prev[d.key], enabled: v } }))} />
+                    <span className="w-20 text-sm font-medium">{d.label}</span>
+                    {days[d.key].enabled && (
+                      <div className="flex items-center gap-2 text-sm">
+                        <Input type="time" value={days[d.key].open} onChange={(e) => setDays((prev) => ({ ...prev, [d.key]: { ...prev[d.key], open: e.target.value } }))} className="w-28" />
+                        <span className="text-muted-foreground">até</span>
+                        <Input type="time" value={days[d.key].close} onChange={(e) => setDays((prev) => ({ ...prev, [d.key]: { ...prev[d.key], close: e.target.value } }))} className="w-28" />
+                      </div>
+                    )}
+                  </div>
                   {days[d.key].enabled && (
-                    <div className="flex items-center gap-2 text-sm">
-                      <Input type="time" value={days[d.key].open} onChange={(e) => setDays((prev) => ({ ...prev, [d.key]: { ...prev[d.key], open: e.target.value } }))} className="w-28" />
-                      <span className="text-muted-foreground">até</span>
-                      <Input type="time" value={days[d.key].close} onChange={(e) => setDays((prev) => ({ ...prev, [d.key]: { ...prev[d.key], close: e.target.value } }))} className="w-28" />
+                    <div className="ml-[calc(2.25rem+0.75rem)] space-y-2">
+                      {days[d.key].hasPeriod2 ? (
+                        <div className="flex items-center gap-2 text-sm">
+                          <span className="text-xs text-muted-foreground w-16">2º período</span>
+                          <Input type="time" value={days[d.key].open2} onChange={(e) => setDays((prev) => ({ ...prev, [d.key]: { ...prev[d.key], open2: e.target.value } }))} className="w-28" />
+                          <span className="text-muted-foreground">até</span>
+                          <Input type="time" value={days[d.key].close2} onChange={(e) => setDays((prev) => ({ ...prev, [d.key]: { ...prev[d.key], close2: e.target.value } }))} className="w-28" />
+                          <Button type="button" variant="ghost" size="sm" className="text-xs text-destructive" onClick={() => setDays((prev) => ({ ...prev, [d.key]: { ...prev[d.key], hasPeriod2: false } }))}>
+                            Remover
+                          </Button>
+                        </div>
+                      ) : (
+                        <Button type="button" variant="ghost" size="sm" className="text-xs text-muted-foreground" onClick={() => setDays((prev) => ({ ...prev, [d.key]: { ...prev[d.key], hasPeriod2: true } }))}>
+                          + Adicionar 2º período (ex: jantar)
+                        </Button>
+                      )}
                     </div>
                   )}
                 </div>
