@@ -14,6 +14,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Calendar } from "@/components/ui/calendar";
 import ExperienceSelector from "@/components/ExperienceSelector";
+import ExperienceCatalog from "@/components/ExperienceCatalog";
 import { Users, ChevronLeft, CheckCircle2, CalendarDays, Clock, Loader2, Shield, Sparkles, UtensilsCrossed, ListOrdered, Star } from "lucide-react";
 import { toast } from "sonner";
 
