@@ -931,6 +931,19 @@ const RestaurantPublic = () => {
             </div>
           </div>
 
+          {/* Experience summary in identification step */}
+          {isExperienceFlow && selectedExperience && (
+            <div className="flex items-center gap-3 rounded-xl border border-primary/20 bg-primary/5 px-4 py-3">
+              <Sparkles className="h-4 w-4 text-primary shrink-0" />
+              <div className="text-sm">
+                <span className="font-semibold">{selectedExperience.name}</span>
+                <span className="text-muted-foreground ml-2">
+                  {formatGuaranteeCents(experienceTotalCents || selectedExperience.price_cents * parseInt(peopleCount))}
+                </span>
+              </div>
+            </div>
+          )}
+
           {/* Form */}
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-2">
