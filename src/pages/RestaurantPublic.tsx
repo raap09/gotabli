@@ -64,6 +64,7 @@ const RestaurantPublic = () => {
   const [notes, setNotes] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [guaranteeAccepted, setGuaranteeAccepted] = useState(false);
+  const [selectedExperienceIds, setSelectedExperienceIds] = useState<string[]>([]);
 
   // Guarantee
   const [guaranteePolicy, setGuaranteePolicy] = useState<GuaranteePolicy | null>(null);
