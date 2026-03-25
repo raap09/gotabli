@@ -23,6 +23,7 @@ export interface Experience {
   available_dates: string[];
   min_group_size: number;
   max_group_size: number | null;
+  requires_prepayment: boolean;
   sort_order: number;
   created_at: string;
   updated_at: string;

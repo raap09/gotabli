@@ -84,6 +84,9 @@ const ExperienceSelector = ({ experiences, selectedIds, onToggle, peopleCount }:
                     </span>
                   )}
                 </span>
+                {exp.requires_prepayment === false && (
+                  <Badge variant="outline" className="text-[10px] ml-1">Pago no local</Badge>
+                )}
               </div>
             </div>
             <div className={`mt-1 flex h-5 w-5 items-center justify-center rounded-full border-2 shrink-0 transition-colors ${

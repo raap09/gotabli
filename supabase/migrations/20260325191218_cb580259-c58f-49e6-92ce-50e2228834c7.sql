@@ -1,0 +1,1 @@
+ALTER TABLE public.experiences ADD COLUMN requires_prepayment boolean NOT NULL DEFAULT true;

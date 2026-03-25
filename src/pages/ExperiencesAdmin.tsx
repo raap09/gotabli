@@ -87,13 +87,14 @@ const ExperiencesAdmin = () => {
   const [minGroup, setMinGroup] = useState("1");
   const [maxGroup, setMaxGroup] = useState("");
   const [selectedEnvIds, setSelectedEnvIds] = useState<string[]>([]);
+  const [requiresPrepayment, setRequiresPrepayment] = useState(true);
 
   const resetForm = () => {
     setName(""); setDescription(""); setImageUrl(""); setType("addon");
     setPricingType("per_person"); setPriceValue(""); setMaxParticipants("");
     setDurationMinutes("120"); setCancellationHours("24"); setSelectedDays([]);
     setMinGroup("1"); setMaxGroup(""); setSelectedEnvIds([]);
-    setEditing(null);
+    setRequiresPrepayment(true); setEditing(null);
   };
 
   const openCreate = () => { resetForm(); setDialogOpen(true); };
@@ -113,6 +114,7 @@ const ExperiencesAdmin = () => {
     setMinGroup((exp.min_group_size || 1).toString());
     setMaxGroup(exp.max_group_size?.toString() || "");
     setSelectedEnvIds(exp.available_environment_ids || []);
+    setRequiresPrepayment(exp.requires_prepayment !== false);
     setDialogOpen(true);
   };
 
@@ -148,6 +150,7 @@ const ExperiencesAdmin = () => {
       min_group_size: parseInt(minGroup) || 1,
       max_group_size: maxGroup ? parseInt(maxGroup) : null,
       sort_order: editing ? editing.sort_order : experiences.length,
+      requires_prepayment: requiresPrepayment,
     };
 
     let ok = false;
@@ -262,6 +265,9 @@ const ExperiencesAdmin = () => {
                       <Badge variant={exp.type === "closed" ? "default" : "secondary"}>
                         {exp.type === "closed" ? "Experiência fechada" : "Add-on"}
                       </Badge>
+                      {exp.requires_prepayment === false && (
+                        <Badge variant="outline" className="text-[10px]">Sem pré-pagamento</Badge>
+                      )}
                       {!exp.is_active && <Badge variant="outline">Inativo</Badge>}
                     </div>
                   </div>
@@ -426,7 +432,19 @@ const ExperiencesAdmin = () => {
                     <SelectItem value="per_reservation">Por reserva</SelectItem>
                   </SelectContent>
                 </Select>
+            </div>
+
+            <div className="flex items-center justify-between rounded-lg border p-3">
+              <div className="space-y-0.5">
+                <Label>Pré-pagamento obrigatório</Label>
+                <p className="text-xs text-muted-foreground">
+                  {requiresPrepayment
+                    ? "O cliente deve pagar antes de confirmar"
+                    : "Experiência sem cobrança antecipada (apenas informativa)"}
+                </p>
               </div>
+              <Switch checked={requiresPrepayment} onCheckedChange={setRequiresPrepayment} />
+            </div>
             </div>
 
             <div className="grid grid-cols-2 gap-4">
