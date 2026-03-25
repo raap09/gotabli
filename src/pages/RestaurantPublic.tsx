@@ -637,6 +637,16 @@ const RestaurantPublic = () => {
       {/* ─── STEP 1: SELECTION ─────────────────────── */}
       {step === "selection" && (
         <div className="space-y-5">
+          {/* Back to decision */}
+          {!flowParam && (
+            <button
+              type="button"
+              onClick={() => setStep("decision")}
+              className="flex items-center gap-1 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+            >
+              <ChevronLeft className="h-4 w-4" /> Voltar
+            </button>
+          )}
           {/* People count */}
           <div className="space-y-2">
             <Label className="text-sm font-semibold">Quantas pessoas?</Label>
