@@ -582,6 +582,11 @@ const RestaurantAnalytics = () => {
         </>
       )}
 
+      {/* Experience Analytics */}
+      <div className="mt-6">
+        <ExperienceAnalytics restaurantId={restaurant.id} />
+      </div>
+
       {/* Guarantee Financial Report */}
       <div className="mt-6">
         <GuaranteeFinancialReport restaurantId={restaurant.id} />
