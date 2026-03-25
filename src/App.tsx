@@ -27,6 +27,7 @@ import WaitlistPage from "./pages/WaitlistPage";
 import WaitlistPublic from "./pages/WaitlistPublic";
 import DigitalMenuAdmin from "./pages/DigitalMenuAdmin";
 import DigitalMenuPublic from "./pages/DigitalMenuPublic";
+import ExperiencesAdmin from "./pages/ExperiencesAdmin";
 import AbraselLanding from "./pages/AbraselLanding";
 import NotFound from "./pages/NotFound";
 
@@ -59,6 +60,7 @@ const App = () => (
               <Route path="/admin/subscription" element={<ProtectedRoute><SubscriptionPage /></ProtectedRoute>} />
               <Route path="/admin/waitlist" element={<ProtectedRoute><WaitlistPage /></ProtectedRoute>} />
               <Route path="/admin/menu-digital" element={<ProtectedRoute><DigitalMenuAdmin /></ProtectedRoute>} />
+              <Route path="/admin/experiences" element={<ProtectedRoute><ExperiencesAdmin /></ProtectedRoute>} />
               <Route path="/register-restaurant" element={<ProtectedRoute><RegisterRestaurant /></ProtectedRoute>} />
               <Route path="/superadmin" element={<ProtectedRoute requiredRole="superadmin"><SuperAdminDashboard /></ProtectedRoute>} />
               <Route path="/superadmin/communications" element={<ProtectedRoute requiredRole="superadmin"><SuperAdminCommunications /></ProtectedRoute>} />

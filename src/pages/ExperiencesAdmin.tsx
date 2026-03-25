@@ -1,0 +1,426 @@
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/contexts/AuthContext";
+import { useExperiences, type Experience, type ExperienceInsert } from "@/hooks/useExperiences";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
+import { Badge } from "@/components/ui/badge";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  ArrowLeft, Plus, Pencil, Trash2, Star, Users, Clock, DollarSign,
+  Calendar, Sparkles, Eye, EyeOff,
+} from "lucide-react";
+import { toast } from "sonner";
+import type { Tables } from "@/integrations/supabase/types";
+
+const DAYS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
+
+const formatCents = (cents: number) =>
+  `R$ ${(cents / 100).toFixed(2).replace(".", ",")}`;
+
+const ExperiencesAdmin = () => {
+  const { user, userRole } = useAuth();
+  const [restaurant, setRestaurant] = useState<Tables<"restaurants"> | null>(null);
+  const [environments, setEnvironments] = useState<Tables<"environments">[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    if (!user) return;
+    const fetch = async () => {
+      const q = userRole === "superadmin"
+        ? supabase.from("restaurants").select("*").limit(1).maybeSingle()
+        : supabase.from("restaurants").select("*").eq("owner_user_id", user.id).maybeSingle();
+      const { data } = await q;
+      setRestaurant(data);
+      if (data) {
+        const { data: envs } = await supabase
+          .from("environments").select("*").eq("restaurant_id", data.id).eq("is_active", true);
+        setEnvironments(envs ?? []);
+      }
+      setLoading(false);
+    };
+    fetch();
+  }, [user, userRole]);
+
+  const { experiences, loading: expsLoading, create, update, remove, toggleActive } = useExperiences(restaurant?.id ?? null);
+
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [editing, setEditing] = useState<Experience | null>(null);
+
+  // Form state
+  const [name, setName] = useState("");
+  const [description, setDescription] = useState("");
+  const [imageUrl, setImageUrl] = useState("");
+  const [type, setType] = useState<"closed" | "addon">("addon");
+  const [pricingType, setPricingType] = useState<"per_person" | "per_reservation">("per_person");
+  const [priceValue, setPriceValue] = useState("");
+  const [maxParticipants, setMaxParticipants] = useState("");
+  const [durationMinutes, setDurationMinutes] = useState("120");
+  const [cancellationHours, setCancellationHours] = useState("24");
+  const [selectedDays, setSelectedDays] = useState<number[]>([]);
+  const [minGroup, setMinGroup] = useState("1");
+  const [maxGroup, setMaxGroup] = useState("");
+  const [selectedEnvIds, setSelectedEnvIds] = useState<string[]>([]);
+
+  const resetForm = () => {
+    setName(""); setDescription(""); setImageUrl(""); setType("addon");
+    setPricingType("per_person"); setPriceValue(""); setMaxParticipants("");
+    setDurationMinutes("120"); setCancellationHours("24"); setSelectedDays([]);
+    setMinGroup("1"); setMaxGroup(""); setSelectedEnvIds([]);
+    setEditing(null);
+  };
+
+  const openCreate = () => { resetForm(); setDialogOpen(true); };
+
+  const openEdit = (exp: Experience) => {
+    setEditing(exp);
+    setName(exp.name);
+    setDescription(exp.description);
+    setImageUrl(exp.image_url || "");
+    setType(exp.type);
+    setPricingType(exp.pricing_type);
+    setPriceValue((exp.price_cents / 100).toFixed(2).replace(".", ","));
+    setMaxParticipants(exp.max_participants?.toString() || "");
+    setDurationMinutes(exp.duration_minutes.toString());
+    setCancellationHours(exp.cancellation_hours.toString());
+    setSelectedDays(exp.available_days || []);
+    setMinGroup((exp.min_group_size || 1).toString());
+    setMaxGroup(exp.max_group_size?.toString() || "");
+    setSelectedEnvIds(exp.available_environment_ids || []);
+    setDialogOpen(true);
+  };
+
+  const parsePriceCents = (val: string): number => {
+    const cleaned = val.replace(/[^\d,\.]/g, "").replace(",", ".");
+    return Math.round((parseFloat(cleaned) || 0) * 100);
+  };
+
+  const handleSave = async () => {
+    if (!name.trim()) { toast.error("Informe o nome da experiência."); return; }
+    if (!restaurant) return;
+
+    const priceCents = parsePriceCents(priceValue);
+
+    const payload: ExperienceInsert = {
+      restaurant_id: restaurant.id,
+      name: name.trim(),
+      description: description.trim(),
+      image_url: imageUrl.trim() || null,
+      type,
+      pricing_type: pricingType,
+      price_cents: priceCents,
+      max_participants: maxParticipants ? parseInt(maxParticipants) : null,
+      duration_minutes: parseInt(durationMinutes) || 120,
+      cancellation_hours: parseInt(cancellationHours) || 24,
+      refund_policy: "full",
+      no_show_policy: "charge",
+      is_active: true,
+      available_days: selectedDays,
+      available_time_slots: [],
+      available_environment_ids: selectedEnvIds,
+      available_dates: [],
+      min_group_size: parseInt(minGroup) || 1,
+      max_group_size: maxGroup ? parseInt(maxGroup) : null,
+      sort_order: editing ? editing.sort_order : experiences.length,
+    };
+
+    let ok = false;
+    if (editing) {
+      ok = await update(editing.id, payload);
+    } else {
+      ok = await create(payload);
+    }
+    if (ok) {
+      setDialogOpen(false);
+      resetForm();
+    }
+  };
+
+  const toggleDay = (day: number) => {
+    setSelectedDays((prev) =>
+      prev.includes(day) ? prev.filter((d) => d !== day) : [...prev, day]
+    );
+  };
+
+  const toggleEnv = (envId: string) => {
+    setSelectedEnvIds((prev) =>
+      prev.includes(envId) ? prev.filter((e) => e !== envId) : [...prev, envId]
+    );
+  };
+
+  if (loading || expsLoading) {
+    return (
+      <div className="container py-12">
+        <div className="h-64 animate-pulse rounded-xl bg-muted" />
+      </div>
+    );
+  }
+
+  if (!restaurant) {
+    return (
+      <div className="container py-20 text-center text-muted-foreground">
+        Nenhum restaurante encontrado. <Link to="/register-restaurant" className="text-primary underline">Cadastre um restaurante</Link>.
+      </div>
+    );
+  }
+
+  return (
+    <div className="container py-8 space-y-6">
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          <Link to="/admin">
+            <Button variant="ghost" size="icon"><ArrowLeft className="h-5 w-5" /></Button>
+          </Link>
+          <div>
+            <h1 className="font-serif text-2xl font-bold flex items-center gap-2">
+              <Sparkles className="h-6 w-6 text-primary" />
+              Experiências
+            </h1>
+            <p className="text-sm text-muted-foreground">
+              Crie experiências exclusivas e monetize suas reservas
+            </p>
+          </div>
+        </div>
+        <Button onClick={openCreate}>
+          <Plus className="mr-2 h-4 w-4" /> Nova Experiência
+        </Button>
+      </div>
+
+      {/* List */}
+      {experiences.length === 0 ? (
+        <Card className="border-dashed">
+          <CardContent className="flex flex-col items-center justify-center py-16 text-center">
+            <Sparkles className="h-12 w-12 text-muted-foreground/30 mb-4" />
+            <h3 className="text-lg font-semibold">Nenhuma experiência cadastrada</h3>
+            <p className="text-sm text-muted-foreground mt-1 max-w-sm">
+              Crie experiências exclusivas como degustações, chef's table ou menus especiais para monetizar suas reservas.
+            </p>
+            <Button className="mt-6" onClick={openCreate}>
+              <Plus className="mr-2 h-4 w-4" /> Criar primeira experiência
+            </Button>
+          </CardContent>
+        </Card>
+      ) : (
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          {experiences.map((exp) => (
+            <Card key={exp.id} className={`relative overflow-hidden ${!exp.is_active ? "opacity-60" : ""}`}>
+              {exp.image_url && (
+                <div className="aspect-video overflow-hidden">
+                  <img src={exp.image_url} alt={exp.name} className="h-full w-full object-cover" />
+                </div>
+              )}
+              <CardHeader className="pb-2">
+                <div className="flex items-start justify-between">
+                  <div>
+                    <CardTitle className="text-base">{exp.name}</CardTitle>
+                    <div className="flex items-center gap-2 mt-1">
+                      <Badge variant={exp.type === "closed" ? "default" : "secondary"}>
+                        {exp.type === "closed" ? "Experiência fechada" : "Add-on"}
+                      </Badge>
+                      {!exp.is_active && <Badge variant="outline">Inativo</Badge>}
+                    </div>
+                  </div>
+                  <span className="font-semibold text-primary whitespace-nowrap">
+                    {formatCents(exp.price_cents)}
+                    <span className="text-xs font-normal text-muted-foreground ml-1">
+                      /{exp.pricing_type === "per_person" ? "pessoa" : "reserva"}
+                    </span>
+                  </span>
+                </div>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <p className="text-sm text-muted-foreground line-clamp-2">{exp.description}</p>
+                <div className="flex flex-wrap gap-3 text-xs text-muted-foreground">
+                  <span className="flex items-center gap-1"><Clock className="h-3 w-3" />{exp.duration_minutes}min</span>
+                  {exp.max_participants && (
+                    <span className="flex items-center gap-1"><Users className="h-3 w-3" />Máx. {exp.max_participants}</span>
+                  )}
+                  {exp.available_days?.length > 0 && (
+                    <span className="flex items-center gap-1">
+                      <Calendar className="h-3 w-3" />
+                      {exp.available_days.map((d) => DAYS[d]).join(", ")}
+                    </span>
+                  )}
+                </div>
+                <div className="flex items-center gap-2 pt-2 border-t">
+                  <Button variant="ghost" size="sm" onClick={() => openEdit(exp)}>
+                    <Pencil className="h-3.5 w-3.5 mr-1" /> Editar
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => toggleActive(exp.id, !exp.is_active)}
+                  >
+                    {exp.is_active ? <EyeOff className="h-3.5 w-3.5 mr-1" /> : <Eye className="h-3.5 w-3.5 mr-1" />}
+                    {exp.is_active ? "Desativar" : "Ativar"}
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="text-destructive hover:text-destructive ml-auto"
+                    onClick={() => {
+                      if (confirm("Remover esta experiência?")) remove(exp.id);
+                    }}
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      )}
+
+      {/* Create/Edit Dialog */}
+      <Dialog open={dialogOpen} onOpenChange={(o) => { if (!o) { setDialogOpen(false); resetForm(); } else setDialogOpen(true); }}>
+        <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>{editing ? "Editar Experiência" : "Nova Experiência"}</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <Label>Nome <span className="text-destructive">*</span></Label>
+              <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Ex: Degustação de Vinhos" />
+            </div>
+
+            <div className="space-y-2">
+              <Label>Descrição</Label>
+              <Textarea value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Descreva a experiência, o que está incluído..." rows={3} />
+            </div>
+
+            <div className="space-y-2">
+              <Label>URL da Imagem</Label>
+              <Input value={imageUrl} onChange={(e) => setImageUrl(e.target.value)} placeholder="https://..." />
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label>Tipo</Label>
+                <Select value={type} onValueChange={(v: "closed" | "addon") => setType(v)}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="closed">Experiência fechada</SelectItem>
+                    <SelectItem value="addon">Add-on (upgrade)</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label>Cobrança</Label>
+                <Select value={pricingType} onValueChange={(v: "per_person" | "per_reservation") => setPricingType(v)}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="per_person">Por pessoa</SelectItem>
+                    <SelectItem value="per_reservation">Por reserva</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label>Preço (R$)</Label>
+                <Input
+                  value={priceValue}
+                  onChange={(e) => setPriceValue(e.target.value)}
+                  onBlur={() => {
+                    const cents = parsePriceCents(priceValue);
+                    setPriceValue((cents / 100).toFixed(2).replace(".", ","));
+                  }}
+                  placeholder="0,00"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>Máx. participantes</Label>
+                <Input type="number" value={maxParticipants} onChange={(e) => setMaxParticipants(e.target.value)} placeholder="Ilimitado" />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label>Duração (min)</Label>
+                <Input type="number" value={durationMinutes} onChange={(e) => setDurationMinutes(e.target.value)} />
+              </div>
+              <div className="space-y-2">
+                <Label>Cancel. grátis (horas)</Label>
+                <Input type="number" value={cancellationHours} onChange={(e) => setCancellationHours(e.target.value)} />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label>Grupo mín.</Label>
+                <Input type="number" value={minGroup} onChange={(e) => setMinGroup(e.target.value)} />
+              </div>
+              <div className="space-y-2">
+                <Label>Grupo máx.</Label>
+                <Input type="number" value={maxGroup} onChange={(e) => setMaxGroup(e.target.value)} placeholder="Sem limite" />
+              </div>
+            </div>
+
+            {/* Day availability */}
+            <div className="space-y-2">
+              <Label>Dias disponíveis <span className="text-xs text-muted-foreground">(vazio = todos)</span></Label>
+              <div className="flex gap-1.5">
+                {DAYS.map((label, i) => (
+                  <button
+                    key={i}
+                    type="button"
+                    onClick={() => toggleDay(i)}
+                    className={`rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors ${
+                      selectedDays.includes(i)
+                        ? "bg-primary text-primary-foreground border-primary"
+                        : "bg-background text-muted-foreground hover:bg-muted"
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Environment filter */}
+            {environments.length > 0 && (
+              <div className="space-y-2">
+                <Label>Ambientes <span className="text-xs text-muted-foreground">(vazio = todos)</span></Label>
+                <div className="flex flex-wrap gap-1.5">
+                  {environments.map((env) => (
+                    <button
+                      key={env.id}
+                      type="button"
+                      onClick={() => toggleEnv(env.id)}
+                      className={`rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors ${
+                        selectedEnvIds.includes(env.id)
+                          ? "bg-primary text-primary-foreground border-primary"
+                          : "bg-background text-muted-foreground hover:bg-muted"
+                      }`}
+                    >
+                      {env.name}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div className="flex justify-end gap-2 pt-4 border-t">
+              <Button variant="outline" onClick={() => { setDialogOpen(false); resetForm(); }}>
+                Cancelar
+              </Button>
+              <Button onClick={handleSave}>
+                {editing ? "Salvar alterações" : "Criar experiência"}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+};
+
+export default ExperiencesAdmin;

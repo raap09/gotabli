@@ -3,6 +3,7 @@ import { useParams, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { useAvailability } from "@/hooks/useAvailability";
+import { usePublicExperiences } from "@/hooks/useExperiences";
 import { isOperatingDay } from "@/lib/operating-hours";
 import { sendReservationEmail, sendReservationEmailByLookup, notifyAdminNewReservation } from "@/lib/email";
 import { Button } from "@/components/ui/button";
@@ -12,7 +13,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Calendar } from "@/components/ui/calendar";
-import { Users, ChevronLeft, CheckCircle2, CalendarDays, Clock, Loader2, Shield } from "lucide-react";
+import ExperienceSelector from "@/components/ExperienceSelector";
+import { Users, ChevronLeft, CheckCircle2, CalendarDays, Clock, Loader2, Shield, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
@@ -62,6 +64,7 @@ const RestaurantPublic = () => {
   const [notes, setNotes] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [guaranteeAccepted, setGuaranteeAccepted] = useState(false);
+  const [selectedExperienceIds, setSelectedExperienceIds] = useState<string[]>([]);
 
   // Guarantee
   const [guaranteePolicy, setGuaranteePolicy] = useState<GuaranteePolicy | null>(null);
@@ -90,6 +93,25 @@ const RestaurantPublic = () => {
     tableDurationMinutes: restaurant?.table_duration_minutes ?? 120,
     maxCapacityPerSlot: restaurant?.max_capacity_per_slot ?? null,
   });
+
+  const { experiences: availableExperiences } = usePublicExperiences(
+    restaurant?.id ?? null, date, parseInt(peopleCount)
+  );
+
+  const toggleExperience = useCallback((id: string) => {
+    setSelectedExperienceIds((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
+    );
+  }, []);
+
+  const experienceTotalCents = useMemo(() => {
+    return availableExperiences
+      .filter((e) => selectedExperienceIds.includes(e.id))
+      .reduce((sum, e) => {
+        const qty = e.pricing_type === "per_person" ? parseInt(peopleCount) : 1;
+        return sum + e.price_cents * qty;
+      }, 0);
+  }, [availableExperiences, selectedExperienceIds, peopleCount]);
 
   // Fetch restaurant by slug
   useEffect(() => {
@@ -241,8 +263,6 @@ const RestaurantPublic = () => {
       toast.error("Você precisa aceitar a política de garantia para continuar.");
       return;
     }
-
-
     let tableId: string | null = null;
     if (mode === "tables") {
       const table = findBestTable(timeSlot, environmentId || null);
@@ -364,6 +384,29 @@ const RestaurantPublic = () => {
       } catch (err) {
         console.error("Guarantee hold error:", err);
         toast.error("Erro ao processar garantia. Sua reserva foi criada sem garantia.");
+      }
+    }
+
+    // If experiences selected with payment, redirect to Stripe checkout
+    if (selectedExperienceIds.length > 0 && experienceTotalCents > 0) {
+      try {
+        const { data: expData, error: expError } = await supabase.functions.invoke("create-experience-checkout", {
+          body: {
+            experience_ids: selectedExperienceIds,
+            reservation_id: reservationId,
+            restaurant_id: restaurant.id,
+            people_count: parseInt(peopleCount),
+            guest_name: guestName.trim(),
+            guest_email: guestEmail.trim(),
+          },
+        });
+        if (expError) throw expError;
+        if (expData?.url) {
+          window.open(expData.url, "_blank");
+        }
+      } catch (err) {
+        console.error("Experience checkout error:", err);
+        toast.error("Erro ao processar pagamento da experiência. Sua reserva foi criada normalmente.");
       }
     }
 
@@ -702,6 +745,26 @@ const RestaurantPublic = () => {
                 rows={2}
               />
             </div>
+
+            {/* Experience selector */}
+            {availableExperiences.length > 0 && (
+              <div className="space-y-2 rounded-xl border border-border bg-card p-4">
+                <ExperienceSelector
+                  experiences={availableExperiences}
+                  selectedIds={selectedExperienceIds}
+                  onToggle={toggleExperience}
+                  peopleCount={parseInt(peopleCount)}
+                />
+                {experienceTotalCents > 0 && (
+                  <div className="flex items-center justify-between border-t pt-3 mt-3">
+                    <span className="text-sm font-medium">Total experiências</span>
+                    <span className="text-sm font-bold text-primary">
+                      {formatGuaranteeCents(experienceTotalCents)}
+                    </span>
+                  </div>
+                )}
+              </div>
+            )}
 
             {/* Guarantee CDC section (Step 2) */}
             {guaranteeApplies && guaranteePolicy && (
