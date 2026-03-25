@@ -521,9 +521,17 @@ const RestaurantPublic = () => {
       });
 
       if (choice === "reserve") {
+        setIsExperienceFlow(false);
+        setSelectedExperience(null);
+        setSelectedExperienceIds([]);
         setStep("selection");
       } else if (choice === "experiences") {
-        setStep("selection");
+        trackEvent({
+          eventType: "experience_catalog_view",
+          category: "interaction",
+          restaurantId: restaurant.id,
+        });
+        setStep("experience_browse");
       } else if (choice === "waitlist") {
         navigate(`/r/${slug}/fila`);
       }
