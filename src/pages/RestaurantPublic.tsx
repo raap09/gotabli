@@ -742,7 +742,13 @@ const RestaurantPublic = () => {
               {[1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 15, 20]
                 .filter((n) => {
                   const max = (restaurant as any).max_people_per_reservation;
-                  return max == null || n <= max;
+                  if (max != null && n > max) return false;
+                  // Experience constraints
+                  if (selectedExperience) {
+                    if (selectedExperience.min_group_size && n < selectedExperience.min_group_size) return false;
+                    if (selectedExperience.max_group_size && n > selectedExperience.max_group_size) return false;
+                  }
+                  return true;
                 })
                 .map((n) => (
                 <button
