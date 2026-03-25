@@ -105,6 +105,11 @@ const RestaurantPublic = () => {
     restaurant?.id ?? null, date, parseInt(peopleCount)
   );
 
+  // Fetch all active experiences (regardless of date) for decision page
+  const { experiences: allExperiences } = usePublicExperiences(restaurant?.id ?? null);
+
+  const hasActiveExperiences = allExperiences.length > 0;
+
   const toggleExperience = useCallback((id: string) => {
     setSelectedExperienceIds((prev) =>
       prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
