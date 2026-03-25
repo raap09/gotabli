@@ -1,5 +1,5 @@
 import { useEffect, useState, useMemo, useCallback } from "react";
-import { useParams, useSearchParams } from "react-router-dom";
+import { useParams, useSearchParams, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { useAvailability } from "@/hooks/useAvailability";
@@ -14,8 +14,10 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Calendar } from "@/components/ui/calendar";
 import ExperienceSelector from "@/components/ExperienceSelector";
-import { Users, ChevronLeft, CheckCircle2, CalendarDays, Clock, Loader2, Shield, Sparkles } from "lucide-react";
+import { Users, ChevronLeft, CheckCircle2, CalendarDays, Clock, Loader2, Shield, Sparkles, UtensilsCrossed, ListOrdered, Star } from "lucide-react";
 import { toast } from "sonner";
+
+import { trackEvent } from "@/lib/analytics";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import type { Tables } from "@/integrations/supabase/types";
@@ -39,17 +41,22 @@ interface GuaranteePolicy {
 
 const formatGuaranteeCents = (cents: number) => `R$ ${(cents / 100).toFixed(2).replace(".", ",")}`;
 
-type Step = "selection" | "identification" | "confirmed";
+type Step = "decision" | "selection" | "identification" | "confirmed";
 
 const RestaurantPublic = () => {
   const { slug } = useParams<{ slug: string }>();
+  const [searchParams] = useSearchParams();
   const { user } = useAuth();
+  const navigate = useNavigate();
 
   const [restaurant, setRestaurant] = useState<Tables<"restaurants"> | null>(null);
   const [loading, setLoading] = useState(true);
 
+  // Allow skipping decision page via ?flow=reserve or ?flow=waitlist
+  const flowParam = searchParams.get("flow");
+
   // Step
-  const [step, setStep] = useState<Step>("selection");
+  const [step, setStep] = useState<Step>(flowParam === "reserve" ? "selection" : "decision");
 
   // Step 1 — Selection
   const [date, setDate] = useState("");
@@ -97,6 +104,11 @@ const RestaurantPublic = () => {
   const { experiences: availableExperiences } = usePublicExperiences(
     restaurant?.id ?? null, date, parseInt(peopleCount)
   );
+
+  // Fetch all active experiences (regardless of date) for decision page
+  const { experiences: allExperiences } = usePublicExperiences(restaurant?.id ?? null);
+
+  const hasActiveExperiences = allExperiences.length > 0;
 
   const toggleExperience = useCallback((id: string) => {
     setSelectedExperienceIds((prev) =>
@@ -495,6 +507,98 @@ const RestaurantPublic = () => {
     );
   }
 
+  // ─── DECISION PAGE ─────────────────────────────────
+  if (step === "decision") {
+    const handleDecision = (choice: "reserve" | "experiences" | "waitlist") => {
+      trackEvent({
+        eventType: "decision_page_choice",
+        category: "navigation",
+        restaurantId: restaurant.id,
+        metadata: { choice, hasExperiences: hasActiveExperiences },
+      });
+
+      if (choice === "reserve") {
+        setStep("selection");
+      } else if (choice === "experiences") {
+        setStep("selection");
+      } else if (choice === "waitlist") {
+        navigate(`/r/${slug}/fila`);
+      }
+    };
+
+    return (
+      <div className="mx-auto flex min-h-[70vh] max-w-md flex-col px-4 pb-10 pt-6">
+        {/* Restaurant header */}
+        <div className="mb-8 text-center">
+          {restaurant.images && restaurant.images.length > 0 ? (
+            <div className="mx-auto mb-4 h-20 w-20 overflow-hidden rounded-full border-2 border-border shadow-sm">
+              <img src={restaurant.images[0]} alt={restaurant.name} className="h-full w-full object-cover" />
+            </div>
+          ) : (
+            <div className="mx-auto mb-4 flex h-20 w-20 items-center justify-center rounded-full bg-primary/10 text-2xl font-bold text-primary">
+              {restaurant.name.charAt(0)}
+            </div>
+          )}
+          <h1 className="font-serif text-2xl font-bold">{restaurant.name}</h1>
+          {restaurant.location && (
+            <p className="mt-1 text-sm text-muted-foreground">{restaurant.location}</p>
+          )}
+          <p className="mt-3 text-sm text-muted-foreground">Como podemos ajudar?</p>
+        </div>
+
+        {/* Decision cards */}
+        <div className="flex flex-col gap-3">
+          {/* Reserve table — always shown, primary */}
+          <button
+            onClick={() => handleDecision("reserve")}
+            className="group relative flex items-start gap-4 rounded-2xl border-2 border-primary bg-card p-5 text-left shadow-sm transition-all hover:shadow-md hover:border-primary/80 active:scale-[0.98]"
+          >
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary transition-colors group-hover:bg-primary/20">
+              <UtensilsCrossed className="h-6 w-6" />
+            </div>
+            <div className="min-w-0">
+              <h2 className="text-base font-bold">Reservar mesa</h2>
+              <p className="mt-0.5 text-sm text-muted-foreground">Garanta seu horário em poucos segundos</p>
+            </div>
+          </button>
+
+          {/* Experiences — only if active */}
+          {hasActiveExperiences && (
+            <button
+              onClick={() => handleDecision("experiences")}
+              className="group relative flex items-start gap-4 rounded-2xl border border-border bg-card p-5 text-left shadow-sm transition-all hover:shadow-md hover:border-primary/50 active:scale-[0.98]"
+            >
+              <div className="absolute -top-2.5 right-3 rounded-full bg-primary px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-primary-foreground">
+                Exclusivo
+              </div>
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-accent/10 text-accent transition-colors group-hover:bg-accent/20">
+                <Star className="h-6 w-6" />
+              </div>
+              <div className="min-w-0">
+                <h2 className="text-base font-bold">Experiências exclusivas</h2>
+                <p className="mt-0.5 text-sm text-muted-foreground">Menus especiais e experiências únicas</p>
+              </div>
+            </button>
+          )}
+
+          {/* Waitlist */}
+          <button
+            onClick={() => handleDecision("waitlist")}
+            className="group flex items-start gap-4 rounded-2xl border border-border bg-card p-5 text-left shadow-sm transition-all hover:shadow-md hover:border-primary/50 active:scale-[0.98]"
+          >
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-muted text-muted-foreground transition-colors group-hover:bg-muted/80">
+              <ListOrdered className="h-6 w-6" />
+            </div>
+            <div className="min-w-0">
+              <h2 className="text-base font-bold">Entrar na fila</h2>
+              <p className="mt-0.5 text-sm text-muted-foreground">Seja avisado quando liberar uma mesa</p>
+            </div>
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   // ─── MAIN LAYOUT ──────────────────────────────────
   return (
     <div className="mx-auto max-w-md px-4 pb-10 pt-6">
@@ -533,6 +637,16 @@ const RestaurantPublic = () => {
       {/* ─── STEP 1: SELECTION ─────────────────────── */}
       {step === "selection" && (
         <div className="space-y-5">
+          {/* Back to decision */}
+          {!flowParam && (
+            <button
+              type="button"
+              onClick={() => setStep("decision")}
+              className="flex items-center gap-1 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+            >
+              <ChevronLeft className="h-4 w-4" /> Voltar
+            </button>
+          )}
           {/* People count */}
           <div className="space-y-2">
             <Label className="text-sm font-semibold">Quantas pessoas?</Label>
