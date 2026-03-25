@@ -50,6 +50,7 @@ const App = () => (
               <Route path="/reset-password" element={<ResetPassword />} />
               <Route path="/restaurants" element={<Restaurants />} />
               <Route path="/r/:slug" element={<RestaurantPublic />} />
+              <Route path="/r/experience-success" element={<ExperienceSuccess />} />
               <Route path="/r/:slug/fila" element={<WaitlistPublic />} />
               <Route path="/menu/:slug" element={<DigitalMenuPublic />} />
               <Route path="/restaurants/:id" element={<RestaurantDetail />} />
