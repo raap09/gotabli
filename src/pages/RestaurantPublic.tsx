@@ -42,7 +42,7 @@ interface GuaranteePolicy {
 
 const formatGuaranteeCents = (cents: number) => `R$ ${(cents / 100).toFixed(2).replace(".", ",")}`;
 
-type Step = "decision" | "selection" | "identification" | "confirmed";
+type Step = "decision" | "experience_browse" | "selection" | "identification" | "confirmed";
 
 const RestaurantPublic = () => {
   const { slug } = useParams<{ slug: string }>();
