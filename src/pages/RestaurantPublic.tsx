@@ -14,6 +14,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Calendar } from "@/components/ui/calendar";
 import ExperienceSelector from "@/components/ExperienceSelector";
+import ExperienceCatalog from "@/components/ExperienceCatalog";
 import { Users, ChevronLeft, CheckCircle2, CalendarDays, Clock, Loader2, Shield, Sparkles, UtensilsCrossed, ListOrdered, Star } from "lucide-react";
 import { toast } from "sonner";
 
@@ -41,7 +42,7 @@ interface GuaranteePolicy {
 
 const formatGuaranteeCents = (cents: number) => `R$ ${(cents / 100).toFixed(2).replace(".", ",")}`;
 
-type Step = "decision" | "selection" | "identification" | "confirmed";
+type Step = "decision" | "experience_browse" | "selection" | "identification" | "confirmed";
 
 const RestaurantPublic = () => {
   const { slug } = useParams<{ slug: string }>();
@@ -72,6 +73,8 @@ const RestaurantPublic = () => {
   const [submitting, setSubmitting] = useState(false);
   const [guaranteeAccepted, setGuaranteeAccepted] = useState(false);
   const [selectedExperienceIds, setSelectedExperienceIds] = useState<string[]>([]);
+  const [selectedExperience, setSelectedExperience] = useState<import("@/hooks/useExperiences").Experience | null>(null);
+  const [isExperienceFlow, setIsExperienceFlow] = useState(false);
 
   // Guarantee
   const [guaranteePolicy, setGuaranteePolicy] = useState<GuaranteePolicy | null>(null);
@@ -216,9 +219,20 @@ const RestaurantPublic = () => {
     return (day: Date) => {
       if (day < new Date(new Date().toDateString())) return true;
       const dateStr = format(day, "yyyy-MM-dd");
-      return !isOperatingDay(operatingDays, dateStr);
+      if (!isOperatingDay(operatingDays, dateStr)) return true;
+      // Experience constraints
+      if (selectedExperience) {
+        const dayOfWeek = day.getDay();
+        if (selectedExperience.available_days && selectedExperience.available_days.length > 0) {
+          if (!selectedExperience.available_days.includes(dayOfWeek)) return true;
+        }
+        if (selectedExperience.available_dates && selectedExperience.available_dates.length > 0) {
+          if (!selectedExperience.available_dates.includes(dateStr)) return true;
+        }
+      }
+      return false;
     };
-  }, [operatingDays]);
+  }, [operatingDays, selectedExperience]);
 
   const canContinue = !!date && dateIsOperating && !!timeSlot && parseInt(peopleCount) > 0 &&
     (mode !== "environments" || !restaurant?.environment_required || !!environmentId);
@@ -518,9 +532,17 @@ const RestaurantPublic = () => {
       });
 
       if (choice === "reserve") {
+        setIsExperienceFlow(false);
+        setSelectedExperience(null);
+        setSelectedExperienceIds([]);
         setStep("selection");
       } else if (choice === "experiences") {
-        setStep("selection");
+        trackEvent({
+          eventType: "experience_catalog_view",
+          category: "interaction",
+          restaurantId: restaurant.id,
+        });
+        setStep("experience_browse");
       } else if (choice === "waitlist") {
         navigate(`/r/${slug}/fila`);
       }
@@ -598,8 +620,61 @@ const RestaurantPublic = () => {
       </div>
     );
   }
+  // ─── EXPERIENCE BROWSE ─────────────────────────────
+  if (step === "experience_browse") {
+    const handleExperienceSelect = (exp: import("@/hooks/useExperiences").Experience) => {
+      trackEvent({
+        eventType: "experience_selected",
+        category: "interaction",
+        restaurantId: restaurant.id,
+        metadata: { experienceId: exp.id, experienceName: exp.name, priceCents: exp.price_cents },
+      });
+      setSelectedExperience(exp);
+      setSelectedExperienceIds([exp.id]);
+      setIsExperienceFlow(true);
+      // Reset selection fields
+      setDate("");
+      setTimeSlot("");
+      // Auto-set environment if experience specifies exactly one
+      if (exp.available_environment_ids?.length === 1) {
+        setEnvironmentId(exp.available_environment_ids[0]);
+      } else {
+        setEnvironmentId("");
+      }
+      // Set people count to min group size if defined
+      if (exp.min_group_size && exp.min_group_size > 1) {
+        setPeopleCount(exp.min_group_size.toString());
+      }
+      setStep("selection");
+    };
 
-  // ─── MAIN LAYOUT ──────────────────────────────────
+    return (
+      <div className="mx-auto max-w-md px-4 pb-10 pt-6">
+        {/* Restaurant mini header */}
+        <div className="mb-6 text-center">
+          {restaurant.images && restaurant.images.length > 0 ? (
+            <div className="mx-auto mb-4 h-16 w-16 overflow-hidden rounded-full border-2 border-border shadow-sm">
+              <img src={restaurant.images[0]} alt={restaurant.name} className="h-full w-full object-cover" />
+            </div>
+          ) : (
+            <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-primary/10 text-lg font-bold text-primary">
+              {restaurant.name.charAt(0)}
+            </div>
+          )}
+          <h1 className="font-serif text-xl font-bold">{restaurant.name}</h1>
+        </div>
+
+        <ExperienceCatalog
+          experiences={allExperiences}
+          onSelect={handleExperienceSelect}
+          onBack={() => setStep("decision")}
+          restaurantName={restaurant.name}
+        />
+      </div>
+    );
+  }
+
+
   return (
     <div className="mx-auto max-w-md px-4 pb-10 pt-6">
       {/* Restaurant mini header */}
@@ -637,15 +712,44 @@ const RestaurantPublic = () => {
       {/* ─── STEP 1: SELECTION ─────────────────────── */}
       {step === "selection" && (
         <div className="space-y-5">
-          {/* Back to decision */}
+          {/* Back to decision or experience browse */}
           {!flowParam && (
             <button
               type="button"
-              onClick={() => setStep("decision")}
+              onClick={() => {
+                if (isExperienceFlow) {
+                  setSelectedExperience(null);
+                  setSelectedExperienceIds([]);
+                  setIsExperienceFlow(false);
+                  setStep("experience_browse");
+                } else {
+                  setStep("decision");
+                }
+              }}
               className="flex items-center gap-1 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
             >
               <ChevronLeft className="h-4 w-4" /> Voltar
             </button>
+          )}
+
+          {/* Experience selected banner */}
+          {isExperienceFlow && selectedExperience && (
+            <div className="flex items-start gap-3 rounded-xl border border-primary/20 bg-primary/5 p-4">
+              {selectedExperience.image_url ? (
+                <img src={selectedExperience.image_url} alt={selectedExperience.name} className="h-14 w-14 rounded-lg object-cover shrink-0" />
+              ) : (
+                <div className="h-14 w-14 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
+                  <Sparkles className="h-6 w-6 text-primary" />
+                </div>
+              )}
+              <div className="min-w-0">
+                <p className="text-sm font-bold">{selectedExperience.name}</p>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  {selectedExperience.duration_minutes}min · {formatGuaranteeCents(selectedExperience.price_cents)}
+                  {selectedExperience.pricing_type === "per_person" ? "/pessoa" : "/reserva"}
+                </p>
+              </div>
+            </div>
           )}
           {/* People count */}
           <div className="space-y-2">
@@ -654,7 +758,13 @@ const RestaurantPublic = () => {
               {[1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 15, 20]
                 .filter((n) => {
                   const max = (restaurant as any).max_people_per_reservation;
-                  return max == null || n <= max;
+                  if (max != null && n > max) return false;
+                  // Experience constraints
+                  if (selectedExperience) {
+                    if (selectedExperience.min_group_size && n < selectedExperience.min_group_size) return false;
+                    if (selectedExperience.max_group_size && n > selectedExperience.max_group_size) return false;
+                  }
+                  return true;
                 })
                 .map((n) => (
                 <button
@@ -693,8 +803,8 @@ const RestaurantPublic = () => {
             </div>
           </div>
 
-          {/* Environment picker */}
-          {showEnvironmentPicker && date && dateIsOperating && (
+          {/* Environment picker — hide if experience pre-selects environment */}
+          {showEnvironmentPicker && date && dateIsOperating && !(selectedExperience?.available_environment_ids?.length === 1) && (
             <div className="space-y-2">
               <Label className="text-sm font-semibold">
                 Ambiente {mode === "environments" && restaurant?.environment_required ? <span className="text-destructive">*</span> : ""}
@@ -703,7 +813,10 @@ const RestaurantPublic = () => {
                 <SelectTrigger><SelectValue placeholder={mode === "environments" ? "Selecione o ambiente" : "Sem preferência"} /></SelectTrigger>
                 <SelectContent>
                   {mode === "tables" && <SelectItem value="__any">Sem preferência</SelectItem>}
-                  {slotEnvironments.map((env) => (
+                  {(selectedExperience?.available_environment_ids?.length
+                    ? slotEnvironments.filter((env) => selectedExperience.available_environment_ids.includes(env.id))
+                    : slotEnvironments
+                  ).map((env) => (
                     <SelectItem key={env.id} value={env.id}>{env.name}</SelectItem>
                   ))}
                 </SelectContent>
@@ -719,38 +832,45 @@ const RestaurantPublic = () => {
                 <div className="flex items-center justify-center py-6">
                   <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
                 </div>
-              ) : availableSlots.length > 0 ? (
-                <div className="grid grid-cols-4 gap-2">
-                  {availableSlots.map((s) => {
-                    const remaining = getRemainingCapacity(s, environmentId || null);
-                    return (
-                      <button
-                        key={s}
-                        type="button"
-                        onClick={() => setTimeSlot(s)}
-                        className={`relative rounded-lg border px-2 py-2.5 text-sm font-medium transition-all ${
-                          timeSlot === s
-                            ? "border-primary bg-primary text-primary-foreground shadow-md"
-                            : "border-border bg-card text-foreground hover:border-primary/50"
-                        }`}
-                      >
-                        {s}
-                        {remaining !== null && (
-                          <span className={`block text-[10px] font-normal ${
-                            timeSlot === s ? "text-primary-foreground/70" : "text-muted-foreground"
-                          }`}>
-                            {remaining} {remaining === 1 ? "vaga" : "vagas"}
-                          </span>
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
-              ) : (
-                <p className="py-4 text-center text-sm text-muted-foreground">
-                  Sem horários disponíveis para {peopleCount} {parseInt(peopleCount) === 1 ? "pessoa" : "pessoas"}
-                </p>
-              )}
+              ) : (() => {
+                const filteredSlots = selectedExperience?.available_time_slots?.length
+                  ? availableSlots.filter((s) => selectedExperience.available_time_slots.includes(s))
+                  : availableSlots;
+                return filteredSlots.length > 0 ? (
+                  <div className="grid grid-cols-4 gap-2">
+                    {filteredSlots.map((s) => {
+                      const remaining = getRemainingCapacity(s, environmentId || null);
+                      return (
+                        <button
+                          key={s}
+                          type="button"
+                          onClick={() => setTimeSlot(s)}
+                          className={`relative rounded-lg border px-2 py-2.5 text-sm font-medium transition-all ${
+                            timeSlot === s
+                              ? "border-primary bg-primary text-primary-foreground shadow-md"
+                              : "border-border bg-card text-foreground hover:border-primary/50"
+                          }`}
+                        >
+                          {s}
+                          {remaining !== null && (
+                            <span className={`block text-[10px] font-normal ${
+                              timeSlot === s ? "text-primary-foreground/70" : "text-muted-foreground"
+                            }`}>
+                              {remaining} {remaining === 1 ? "vaga" : "vagas"}
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <p className="py-4 text-center text-sm text-muted-foreground">
+                    {isExperienceFlow
+                      ? "Sem disponibilidade para essa experiência nesta data"
+                      : `Sem horários disponíveis para ${peopleCount} ${parseInt(peopleCount) === 1 ? "pessoa" : "pessoas"}`}
+                  </p>
+                );
+              })()}
             </div>
           )}
 
@@ -816,6 +936,19 @@ const RestaurantPublic = () => {
             </div>
           </div>
 
+          {/* Experience summary in identification step */}
+          {isExperienceFlow && selectedExperience && (
+            <div className="flex items-center gap-3 rounded-xl border border-primary/20 bg-primary/5 px-4 py-3">
+              <Sparkles className="h-4 w-4 text-primary shrink-0" />
+              <div className="text-sm">
+                <span className="font-semibold">{selectedExperience.name}</span>
+                <span className="text-muted-foreground ml-2">
+                  {formatGuaranteeCents(experienceTotalCents || selectedExperience.price_cents * parseInt(peopleCount))}
+                </span>
+              </div>
+            </div>
+          )}
+
           {/* Form */}
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-2">
@@ -860,8 +993,8 @@ const RestaurantPublic = () => {
               />
             </div>
 
-            {/* Experience selector */}
-            {availableExperiences.length > 0 && (
+            {/* Experience selector — only for normal flow, not experience-first */}
+            {!isExperienceFlow && availableExperiences.length > 0 && (
               <div className="space-y-2 rounded-xl border border-border bg-card p-4">
                 <ExperienceSelector
                   experiences={availableExperiences}
