@@ -284,7 +284,7 @@ const ExperiencesAdmin = () => {
                 <div className="flex flex-wrap gap-3 text-xs text-muted-foreground">
                   <span className="flex items-center gap-1"><Clock className="h-3 w-3" />{exp.duration_minutes}min</span>
                   {exp.max_participants && (
-                    <span className="flex items-center gap-1"><Users className="h-3 w-3" />Máx. {exp.max_participants}</span>
+                    <span className="flex items-center gap-1"><Users className="h-3 w-3" />{exp.max_participants} lugares</span>
                   )}
                   {exp.available_days?.length > 0 && (
                     <span className="flex items-center gap-1">
@@ -461,8 +461,9 @@ const ExperiencesAdmin = () => {
                 />
               </div>
               <div className="space-y-2">
-                <Label>Máx. participantes</Label>
+                <Label>Lugares totais da experiência</Label>
                 <Input type="number" value={maxParticipants} onChange={(e) => setMaxParticipants(e.target.value)} placeholder="Ilimitado" />
+                <p className="text-[11px] text-muted-foreground">Total de vagas disponíveis para esta experiência</p>
               </div>
             </div>
 
@@ -479,11 +480,11 @@ const ExperiencesAdmin = () => {
 
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label>Grupo mín.</Label>
+                <Label>Mín. por reserva</Label>
                 <Input type="number" value={minGroup} onChange={(e) => setMinGroup(e.target.value)} />
               </div>
               <div className="space-y-2">
-                <Label>Grupo máx.</Label>
+                <Label>Máx. por reserva</Label>
                 <Input type="number" value={maxGroup} onChange={(e) => setMaxGroup(e.target.value)} placeholder="Sem limite" />
               </div>
             </div>
