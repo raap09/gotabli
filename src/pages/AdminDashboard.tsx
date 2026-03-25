@@ -260,6 +260,12 @@ const AdminDashboard = () => {
           <p className="text-sm text-muted-foreground">Painel operacional</p>
         </div>
         <div className="flex gap-2">
+          <Link to="/admin/experiences">
+            <Button variant="outline" size="sm" className="gap-1.5">
+              <Sparkles className="h-4 w-4" />
+              <span className="hidden sm:inline">Experiências</span>
+            </Button>
+          </Link>
           <Link to="/admin/menu-digital">
             <Button variant="outline" size="sm" className="gap-1.5">
               <QrCode className="h-4 w-4" />
