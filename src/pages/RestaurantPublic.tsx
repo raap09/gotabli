@@ -696,15 +696,44 @@ const RestaurantPublic = () => {
       {/* ─── STEP 1: SELECTION ─────────────────────── */}
       {step === "selection" && (
         <div className="space-y-5">
-          {/* Back to decision */}
+          {/* Back to decision or experience browse */}
           {!flowParam && (
             <button
               type="button"
-              onClick={() => setStep("decision")}
+              onClick={() => {
+                if (isExperienceFlow) {
+                  setSelectedExperience(null);
+                  setSelectedExperienceIds([]);
+                  setIsExperienceFlow(false);
+                  setStep("experience_browse");
+                } else {
+                  setStep("decision");
+                }
+              }}
               className="flex items-center gap-1 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
             >
               <ChevronLeft className="h-4 w-4" /> Voltar
             </button>
+          )}
+
+          {/* Experience selected banner */}
+          {isExperienceFlow && selectedExperience && (
+            <div className="flex items-start gap-3 rounded-xl border border-primary/20 bg-primary/5 p-4">
+              {selectedExperience.image_url ? (
+                <img src={selectedExperience.image_url} alt={selectedExperience.name} className="h-14 w-14 rounded-lg object-cover shrink-0" />
+              ) : (
+                <div className="h-14 w-14 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
+                  <Sparkles className="h-6 w-6 text-primary" />
+                </div>
+              )}
+              <div className="min-w-0">
+                <p className="text-sm font-bold">{selectedExperience.name}</p>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  {selectedExperience.duration_minutes}min · {formatGuaranteeCents(selectedExperience.price_cents)}
+                  {selectedExperience.pricing_type === "per_person" ? "/pessoa" : "/reserva"}
+                </p>
+              </div>
+            </div>
           )}
           {/* People count */}
           <div className="space-y-2">
