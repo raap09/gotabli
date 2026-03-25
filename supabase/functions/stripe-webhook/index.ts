@@ -154,6 +154,29 @@ serve(async (req) => {
         break;
       }
 
+      case "checkout.session.completed": {
+        const session = event.data.object as Stripe.Checkout.Session;
+        logStep("Processing checkout.session.completed", { sessionId: session.id, metadata: session.metadata });
+
+        if (session.metadata?.type === "experience_prepaid" && session.payment_status === "paid") {
+          const { error: updateErr } = await supabase
+            .from("experience_bookings")
+            .update({
+              status: "paid",
+              paid_at: new Date().toISOString(),
+              stripe_payment_intent_id: session.payment_intent as string || null,
+            })
+            .eq("stripe_checkout_session_id", session.id);
+
+          if (updateErr) {
+            logStep("ERROR updating experience bookings", { error: updateErr.message });
+          } else {
+            logStep("Experience bookings marked as paid", { sessionId: session.id });
+          }
+        }
+        break;
+      }
+
       case "customer.subscription.deleted": {
         const subscription = event.data.object as Stripe.Subscription;
         logStep("Processing subscription.deleted", { subId: subscription.id });

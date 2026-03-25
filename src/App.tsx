@@ -28,6 +28,7 @@ import WaitlistPublic from "./pages/WaitlistPublic";
 import DigitalMenuAdmin from "./pages/DigitalMenuAdmin";
 import DigitalMenuPublic from "./pages/DigitalMenuPublic";
 import ExperiencesAdmin from "./pages/ExperiencesAdmin";
+import ExperienceSuccess from "./pages/ExperienceSuccess";
 import AbraselLanding from "./pages/AbraselLanding";
 import NotFound from "./pages/NotFound";
 
@@ -48,6 +49,7 @@ const App = () => (
               <Route path="/forgot-password" element={<ForgotPassword />} />
               <Route path="/reset-password" element={<ResetPassword />} />
               <Route path="/restaurants" element={<Restaurants />} />
+              <Route path="/r/experience-success" element={<ExperienceSuccess />} />
               <Route path="/r/:slug" element={<RestaurantPublic />} />
               <Route path="/r/:slug/fila" element={<WaitlistPublic />} />
               <Route path="/menu/:slug" element={<DigitalMenuPublic />} />
