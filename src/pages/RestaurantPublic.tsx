@@ -387,6 +387,29 @@ const RestaurantPublic = () => {
       }
     }
 
+    // If experiences selected with payment, redirect to Stripe checkout
+    if (selectedExperienceIds.length > 0 && experienceTotalCents > 0) {
+      try {
+        const { data: expData, error: expError } = await supabase.functions.invoke("create-experience-checkout", {
+          body: {
+            experience_ids: selectedExperienceIds,
+            reservation_id: reservationId,
+            restaurant_id: restaurant.id,
+            people_count: parseInt(peopleCount),
+            guest_name: guestName.trim(),
+            guest_email: guestEmail.trim(),
+          },
+        });
+        if (expError) throw expError;
+        if (expData?.url) {
+          window.open(expData.url, "_blank");
+        }
+      } catch (err) {
+        console.error("Experience checkout error:", err);
+        toast.error("Erro ao processar pagamento da experiência. Sua reserva foi criada normalmente.");
+      }
+    }
+
     setSubmitting(false);
     setStep("confirmed");
     toast.success("Reserva criada com sucesso!");
