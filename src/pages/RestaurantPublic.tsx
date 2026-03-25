@@ -723,6 +723,26 @@ const RestaurantPublic = () => {
               />
             </div>
 
+            {/* Experience selector */}
+            {availableExperiences.length > 0 && (
+              <div className="space-y-2 rounded-xl border border-border bg-card p-4">
+                <ExperienceSelector
+                  experiences={availableExperiences}
+                  selectedIds={selectedExperienceIds}
+                  onToggle={toggleExperience}
+                  peopleCount={parseInt(peopleCount)}
+                />
+                {experienceTotalCents > 0 && (
+                  <div className="flex items-center justify-between border-t pt-3 mt-3">
+                    <span className="text-sm font-medium">Total experiências</span>
+                    <span className="text-sm font-bold text-primary">
+                      {formatGuaranteeCents(experienceTotalCents)}
+                    </span>
+                  </div>
+                )}
+              </div>
+            )}
+
             {/* Guarantee CDC section (Step 2) */}
             {guaranteeApplies && guaranteePolicy && (
               <div className="space-y-3 rounded-xl border border-primary/20 bg-primary/5 p-4">
