@@ -865,8 +865,7 @@ const RestaurantPublic = () => {
                       : `Sem horários disponíveis para ${peopleCount} ${parseInt(peopleCount) === 1 ? "pessoa" : "pessoas"}`}
                   </p>
                 );
-              })()
-              )}
+              })()}
             </div>
           )}
 
