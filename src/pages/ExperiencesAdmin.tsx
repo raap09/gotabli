@@ -265,6 +265,9 @@ const ExperiencesAdmin = () => {
                       <Badge variant={exp.type === "closed" ? "default" : "secondary"}>
                         {exp.type === "closed" ? "Experiência fechada" : "Add-on"}
                       </Badge>
+                      {exp.requires_prepayment === false && (
+                        <Badge variant="outline" className="text-[10px]">Sem pré-pagamento</Badge>
+                      )}
                       {!exp.is_active && <Badge variant="outline">Inativo</Badge>}
                     </div>
                   </div>
@@ -429,7 +432,19 @@ const ExperiencesAdmin = () => {
                     <SelectItem value="per_reservation">Por reserva</SelectItem>
                   </SelectContent>
                 </Select>
+            </div>
+
+            <div className="flex items-center justify-between rounded-lg border p-3">
+              <div className="space-y-0.5">
+                <Label>Pré-pagamento obrigatório</Label>
+                <p className="text-xs text-muted-foreground">
+                  {requiresPrepayment
+                    ? "O cliente deve pagar antes de confirmar"
+                    : "Experiência sem cobrança antecipada (apenas informativa)"}
+                </p>
               </div>
+              <Switch checked={requiresPrepayment} onCheckedChange={setRequiresPrepayment} />
+            </div>
             </div>
 
             <div className="grid grid-cols-2 gap-4">
