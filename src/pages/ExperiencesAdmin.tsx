@@ -300,8 +300,13 @@ const ExperiencesAdmin = () => {
             </div>
 
             <div className="space-y-2">
-              <Label>URL da Imagem</Label>
-              <Input value={imageUrl} onChange={(e) => setImageUrl(e.target.value)} placeholder="https://..." />
+              <Label>Imagem</Label>
+              <ImageUpload
+                images={imageUrl ? [imageUrl] : []}
+                onChange={(imgs) => setImageUrl(imgs[0] || "")}
+                folder={`experiences/${restaurant?.id || "tmp"}`}
+                maxImages={1}
+              />
             </div>
 
             <div className="grid grid-cols-2 gap-4">
