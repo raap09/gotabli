@@ -988,8 +988,8 @@ const RestaurantPublic = () => {
               />
             </div>
 
-            {/* Experience selector */}
-            {availableExperiences.length > 0 && (
+            {/* Experience selector — only for normal flow, not experience-first */}
+            {!isExperienceFlow && availableExperiences.length > 0 && (
               <div className="space-y-2 rounded-xl border border-border bg-card p-4">
                 <ExperienceSelector
                   experiences={availableExperiences}
