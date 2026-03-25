@@ -190,30 +190,11 @@ const ExperiencesAdmin = () => {
     );
   }
 
-  // Bookings state
-  const [bookings, setBookings] = useState<any[]>([]);
-  const [bookingsLoading, setBookingsLoading] = useState(false);
-
-  useEffect(() => {
-    if (!restaurant) return;
-    setBookingsLoading(true);
-    supabase
-      .from("experience_bookings")
-      .select("*, experiences(name)")
-      .eq("restaurant_id", restaurant.id)
-      .order("created_at", { ascending: false })
-      .limit(100)
-      .then(({ data }) => {
-        setBookings(data ?? []);
-        setBookingsLoading(false);
-      });
-  }, [restaurant, experiences]);
-
   const bookingStats = {
     total: bookings.length,
     paid: bookings.filter((b) => b.status === "paid").length,
     pending: bookings.filter((b) => b.status === "pending").length,
-    revenue: bookings.filter((b) => b.status === "paid").reduce((sum, b) => sum + b.total_amount_cents, 0),
+    revenue: bookings.filter((b) => b.status === "paid").reduce((sum: number, b: any) => sum + b.total_amount_cents, 0),
   };
 
   return (
