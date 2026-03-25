@@ -174,6 +174,32 @@ const ExperiencesAdmin = () => {
     );
   }
 
+  // Bookings state
+  const [bookings, setBookings] = useState<any[]>([]);
+  const [bookingsLoading, setBookingsLoading] = useState(false);
+
+  useEffect(() => {
+    if (!restaurant) return;
+    setBookingsLoading(true);
+    supabase
+      .from("experience_bookings")
+      .select("*, experiences(name)")
+      .eq("restaurant_id", restaurant.id)
+      .order("created_at", { ascending: false })
+      .limit(100)
+      .then(({ data }) => {
+        setBookings(data ?? []);
+        setBookingsLoading(false);
+      });
+  }, [restaurant, experiences]);
+
+  const bookingStats = {
+    total: bookings.length,
+    paid: bookings.filter((b) => b.status === "paid").length,
+    pending: bookings.filter((b) => b.status === "pending").length,
+    revenue: bookings.filter((b) => b.status === "paid").reduce((sum, b) => sum + b.total_amount_cents, 0),
+  };
+
   return (
     <div className="container py-8 space-y-6">
       {/* Header */}
@@ -196,6 +222,17 @@ const ExperiencesAdmin = () => {
           <Plus className="mr-2 h-4 w-4" /> Nova Experiência
         </Button>
       </div>
+
+      <Tabs defaultValue="experiences">
+        <TabsList>
+          <TabsTrigger value="experiences">Catálogo</TabsTrigger>
+          <TabsTrigger value="bookings" className="gap-1.5">
+            <ShoppingBag className="h-3.5 w-3.5" />
+            Reservas {bookingStats.total > 0 && <Badge variant="secondary" className="ml-1 text-[10px] px-1.5">{bookingStats.total}</Badge>}
+          </TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="experiences" className="mt-4">
 
       {/* List */}
       {experiences.length === 0 ? (
