@@ -245,6 +245,24 @@ const RestaurantPublic = () => {
       return;
     }
 
+  const { experiences: availableExperiences } = usePublicExperiences(
+    restaurant?.id ?? null, date, parseInt(peopleCount)
+  );
+
+  const toggleExperience = useCallback((id: string) => {
+    setSelectedExperienceIds((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
+    );
+  }, []);
+
+  const experienceTotalCents = useMemo(() => {
+    return availableExperiences
+      .filter((e) => selectedExperienceIds.includes(e.id))
+      .reduce((sum, e) => {
+        const qty = e.pricing_type === "per_person" ? parseInt(peopleCount) : 1;
+        return sum + e.price_cents * qty;
+      }, 0);
+  }, [availableExperiences, selectedExperienceIds, peopleCount]);
 
     let tableId: string | null = null;
     if (mode === "tables") {
