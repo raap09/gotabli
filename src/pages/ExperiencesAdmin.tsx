@@ -480,10 +480,6 @@ const ExperiencesAdmin = () => {
 
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label>Mín. por reserva</Label>
-                <Input type="number" value={minGroup} onChange={(e) => setMinGroup(e.target.value)} />
-              </div>
-              <div className="space-y-2">
                 <Label>Máx. por reserva</Label>
                 <Input type="number" value={maxGroup} onChange={(e) => setMaxGroup(e.target.value)} placeholder="Sem limite" />
               </div>
