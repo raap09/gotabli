@@ -59,7 +59,21 @@ const ExperiencesAdmin = () => {
   const [bookings, setBookings] = useState<any[]>([]);
   const [bookingsLoading, setBookingsLoading] = useState(false);
 
-  // Form state
+  useEffect(() => {
+    if (!restaurant) return;
+    setBookingsLoading(true);
+    supabase
+      .from("experience_bookings")
+      .select("*, experiences(name)")
+      .eq("restaurant_id", restaurant.id)
+      .order("created_at", { ascending: false })
+      .limit(100)
+      .then(({ data }) => {
+        setBookings(data ?? []);
+        setBookingsLoading(false);
+      });
+  }, [restaurant, experiences]);
+
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [imageUrl, setImageUrl] = useState("");
