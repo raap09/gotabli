@@ -1,0 +1,134 @@
+import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
+import Stripe from "https://esm.sh/stripe@18.5.0";
+import { createClient } from "npm:@supabase/supabase-js@2.57.2";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers":
+    "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
+};
+
+const log = (step: string, details?: unknown) =>
+  console.log(`[EXP-CHECKOUT] ${step}${details ? ` - ${JSON.stringify(details)}` : ""}`);
+
+serve(async (req) => {
+  if (req.method === "OPTIONS") {
+    return new Response(null, { headers: corsHeaders });
+  }
+
+  const supabaseAdmin = createClient(
+    Deno.env.get("SUPABASE_URL") ?? "",
+    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
+    { auth: { persistSession: false } },
+  );
+
+  try {
+    const {
+      experience_ids,
+      reservation_id,
+      restaurant_id,
+      people_count,
+      guest_name,
+      guest_email,
+    } = await req.json();
+
+    if (!experience_ids?.length || !restaurant_id || !guest_email) {
+      throw new Error("Missing required fields");
+    }
+
+    log("Request", { experience_ids, reservation_id, people_count, guest_email });
+
+    // Fetch experiences
+    const { data: experiences, error: expErr } = await supabaseAdmin
+      .from("experiences")
+      .select("*")
+      .in("id", experience_ids)
+      .eq("restaurant_id", restaurant_id)
+      .eq("is_active", true);
+
+    if (expErr || !experiences?.length) {
+      throw new Error("Experiences not found");
+    }
+
+    const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY") || "", {
+      apiVersion: "2025-08-27.basil",
+    });
+
+    // Find or create customer
+    const customers = await stripe.customers.list({ email: guest_email, limit: 1 });
+    let customerId: string;
+    if (customers.data.length > 0) {
+      customerId = customers.data[0].id;
+    } else {
+      const customer = await stripe.customers.create({
+        email: guest_email,
+        name: guest_name || undefined,
+      });
+      customerId = customer.id;
+    }
+
+    // Build line items
+    const lineItems: Stripe.Checkout.SessionCreateParams.LineItem[] = experiences.map((exp: any) => {
+      const qty = exp.pricing_type === "per_person" ? (people_count || 1) : 1;
+      return {
+        price_data: {
+          currency: "brl",
+          product_data: {
+            name: exp.name,
+            description: exp.description || undefined,
+          },
+          unit_amount: exp.price_cents,
+        },
+        quantity: qty,
+      };
+    });
+
+    const origin = req.headers.get("origin") || "https://gotabli.lovable.app";
+
+    const session = await stripe.checkout.sessions.create({
+      customer: customerId,
+      line_items: lineItems,
+      mode: "payment",
+      success_url: `${origin}/r/experience-success?session_id={CHECKOUT_SESSION_ID}`,
+      cancel_url: `${origin}/r/experience-cancel`,
+      metadata: {
+        reservation_id: reservation_id || "",
+        restaurant_id,
+        experience_ids: experience_ids.join(","),
+        type: "experience_prepaid",
+      },
+    });
+
+    log("Session created", { sessionId: session.id });
+
+    // Create booking records
+    for (const exp of experiences as any[]) {
+      const qty = exp.pricing_type === "per_person" ? (people_count || 1) : 1;
+      const totalCents = exp.price_cents * qty;
+
+      await supabaseAdmin.from("experience_bookings").insert({
+        experience_id: exp.id,
+        reservation_id: reservation_id || null,
+        restaurant_id,
+        people_count: people_count || 1,
+        total_amount_cents: totalCents,
+        status: "pending",
+        stripe_checkout_session_id: session.id,
+        guest_name: guest_name || "N/A",
+        guest_email,
+      });
+    }
+
+    return new Response(JSON.stringify({ url: session.url, session_id: session.id }), {
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+      status: 200,
+    });
+  } catch (error) {
+    const msg = error instanceof Error ? error.message : String(error);
+    log("ERROR", { message: msg });
+    return new Response(JSON.stringify({ error: msg }), {
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+      status: 500,
+    });
+  }
+});
