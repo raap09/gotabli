@@ -609,8 +609,56 @@ const RestaurantPublic = () => {
       </div>
     );
   }
+  // ─── EXPERIENCE BROWSE ─────────────────────────────
+  if (step === "experience_browse") {
+    const handleExperienceSelect = (exp: import("@/hooks/useExperiences").Experience) => {
+      trackEvent({
+        eventType: "experience_selected",
+        category: "interaction",
+        restaurantId: restaurant.id,
+        metadata: { experienceId: exp.id, experienceName: exp.name, priceCents: exp.price_cents },
+      });
+      setSelectedExperience(exp);
+      setSelectedExperienceIds([exp.id]);
+      setIsExperienceFlow(true);
+      // Reset selection fields
+      setDate("");
+      setTimeSlot("");
+      setEnvironmentId("");
+      // Set people count to min group size if defined
+      if (exp.min_group_size && exp.min_group_size > 1) {
+        setPeopleCount(exp.min_group_size.toString());
+      }
+      setStep("selection");
+    };
 
-  // ─── MAIN LAYOUT ──────────────────────────────────
+    return (
+      <div className="mx-auto max-w-md px-4 pb-10 pt-6">
+        {/* Restaurant mini header */}
+        <div className="mb-6 text-center">
+          {restaurant.images && restaurant.images.length > 0 ? (
+            <div className="mx-auto mb-4 h-16 w-16 overflow-hidden rounded-full border-2 border-border shadow-sm">
+              <img src={restaurant.images[0]} alt={restaurant.name} className="h-full w-full object-cover" />
+            </div>
+          ) : (
+            <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-primary/10 text-lg font-bold text-primary">
+              {restaurant.name.charAt(0)}
+            </div>
+          )}
+          <h1 className="font-serif text-xl font-bold">{restaurant.name}</h1>
+        </div>
+
+        <ExperienceCatalog
+          experiences={allExperiences}
+          onSelect={handleExperienceSelect}
+          onBack={() => setStep("decision")}
+          restaurantName={restaurant.name}
+        />
+      </div>
+    );
+  }
+
+
   return (
     <div className="mx-auto max-w-md px-4 pb-10 pt-6">
       {/* Restaurant mini header */}
