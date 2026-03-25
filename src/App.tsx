@@ -60,6 +60,7 @@ const App = () => (
               <Route path="/admin/subscription" element={<ProtectedRoute><SubscriptionPage /></ProtectedRoute>} />
               <Route path="/admin/waitlist" element={<ProtectedRoute><WaitlistPage /></ProtectedRoute>} />
               <Route path="/admin/menu-digital" element={<ProtectedRoute><DigitalMenuAdmin /></ProtectedRoute>} />
+              <Route path="/admin/experiences" element={<ProtectedRoute><ExperiencesAdmin /></ProtectedRoute>} />
               <Route path="/register-restaurant" element={<ProtectedRoute><RegisterRestaurant /></ProtectedRoute>} />
               <Route path="/superadmin" element={<ProtectedRoute requiredRole="superadmin"><SuperAdminDashboard /></ProtectedRoute>} />
               <Route path="/superadmin/communications" element={<ProtectedRoute requiredRole="superadmin"><SuperAdminCommunications /></ProtectedRoute>} />
