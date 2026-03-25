@@ -219,9 +219,20 @@ const RestaurantPublic = () => {
     return (day: Date) => {
       if (day < new Date(new Date().toDateString())) return true;
       const dateStr = format(day, "yyyy-MM-dd");
-      return !isOperatingDay(operatingDays, dateStr);
+      if (!isOperatingDay(operatingDays, dateStr)) return true;
+      // Experience constraints
+      if (selectedExperience) {
+        const dayOfWeek = day.getDay();
+        if (selectedExperience.available_days && selectedExperience.available_days.length > 0) {
+          if (!selectedExperience.available_days.includes(dayOfWeek)) return true;
+        }
+        if (selectedExperience.available_dates && selectedExperience.available_dates.length > 0) {
+          if (!selectedExperience.available_dates.includes(dateStr)) return true;
+        }
+      }
+      return false;
     };
-  }, [operatingDays]);
+  }, [operatingDays, selectedExperience]);
 
   const canContinue = !!date && dateIsOperating && !!timeSlot && parseInt(peopleCount) > 0 &&
     (mode !== "environments" || !restaurant?.environment_required || !!environmentId);
