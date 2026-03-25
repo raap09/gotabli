@@ -688,6 +688,7 @@ export type Database = {
           price_cents: number
           pricing_type: string
           refund_policy: string
+          requires_prepayment: boolean
           restaurant_id: string
           sort_order: number
           type: string
@@ -713,6 +714,7 @@ export type Database = {
           price_cents?: number
           pricing_type?: string
           refund_policy?: string
+          requires_prepayment?: boolean
           restaurant_id: string
           sort_order?: number
           type?: string
@@ -738,6 +740,7 @@ export type Database = {
           price_cents?: number
           pricing_type?: string
           refund_policy?: string
+          requires_prepayment?: boolean
           restaurant_id?: string
           sort_order?: number
           type?: string
