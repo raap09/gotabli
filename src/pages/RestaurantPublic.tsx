@@ -14,8 +14,10 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Calendar } from "@/components/ui/calendar";
 import ExperienceSelector from "@/components/ExperienceSelector";
-import { Users, ChevronLeft, CheckCircle2, CalendarDays, Clock, Loader2, Shield, Sparkles } from "lucide-react";
+import { Users, ChevronLeft, CheckCircle2, CalendarDays, Clock, Loader2, Shield, Sparkles, UtensilsCrossed, ListOrdered, Star } from "lucide-react";
 import { toast } from "sonner";
+import { useNavigate } from "react-router-dom";
+import { trackEvent } from "@/lib/analytics";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import type { Tables } from "@/integrations/supabase/types";
@@ -39,17 +41,22 @@ interface GuaranteePolicy {
 
 const formatGuaranteeCents = (cents: number) => `R$ ${(cents / 100).toFixed(2).replace(".", ",")}`;
 
-type Step = "selection" | "identification" | "confirmed";
+type Step = "decision" | "selection" | "identification" | "confirmed";
 
 const RestaurantPublic = () => {
   const { slug } = useParams<{ slug: string }>();
+  const [searchParams] = useSearchParams();
   const { user } = useAuth();
+  const navigate = useNavigate();
 
   const [restaurant, setRestaurant] = useState<Tables<"restaurants"> | null>(null);
   const [loading, setLoading] = useState(true);
 
+  // Allow skipping decision page via ?flow=reserve or ?flow=waitlist
+  const flowParam = searchParams.get("flow");
+
   // Step
-  const [step, setStep] = useState<Step>("selection");
+  const [step, setStep] = useState<Step>(flowParam === "reserve" ? "selection" : "decision");
 
   // Step 1 — Selection
   const [date, setDate] = useState("");
