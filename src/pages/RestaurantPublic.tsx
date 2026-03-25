@@ -635,7 +635,12 @@ const RestaurantPublic = () => {
       // Reset selection fields
       setDate("");
       setTimeSlot("");
-      setEnvironmentId("");
+      // Auto-set environment if experience specifies exactly one
+      if (exp.available_environment_ids?.length === 1) {
+        setEnvironmentId(exp.available_environment_ids[0]);
+      } else {
+        setEnvironmentId("");
+      }
       // Set people count to min group size if defined
       if (exp.min_group_size && exp.min_group_size > 1) {
         setPeopleCount(exp.min_group_size.toString());
