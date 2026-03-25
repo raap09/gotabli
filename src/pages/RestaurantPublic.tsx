@@ -798,8 +798,8 @@ const RestaurantPublic = () => {
             </div>
           </div>
 
-          {/* Environment picker */}
-          {showEnvironmentPicker && date && dateIsOperating && (
+          {/* Environment picker — hide if experience pre-selects environment */}
+          {showEnvironmentPicker && date && dateIsOperating && !(selectedExperience?.available_environment_ids?.length === 1) && (
             <div className="space-y-2">
               <Label className="text-sm font-semibold">
                 Ambiente {mode === "environments" && restaurant?.environment_required ? <span className="text-destructive">*</span> : ""}
@@ -808,7 +808,10 @@ const RestaurantPublic = () => {
                 <SelectTrigger><SelectValue placeholder={mode === "environments" ? "Selecione o ambiente" : "Sem preferência"} /></SelectTrigger>
                 <SelectContent>
                   {mode === "tables" && <SelectItem value="__any">Sem preferência</SelectItem>}
-                  {slotEnvironments.map((env) => (
+                  {(selectedExperience?.available_environment_ids?.length
+                    ? slotEnvironments.filter((env) => selectedExperience.available_environment_ids.includes(env.id))
+                    : slotEnvironments
+                  ).map((env) => (
                     <SelectItem key={env.id} value={env.id}>{env.name}</SelectItem>
                   ))}
                 </SelectContent>
