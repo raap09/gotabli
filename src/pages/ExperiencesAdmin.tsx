@@ -315,6 +315,69 @@ const ExperiencesAdmin = () => {
           ))}
         </div>
       )}
+        </TabsContent>
+
+        <TabsContent value="bookings" className="mt-4 space-y-4">
+          {/* Booking KPIs */}
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <Card><CardContent className="p-4"><ShoppingBag className="h-4 w-4 text-primary" /><p className="mt-2 text-2xl font-bold">{bookingStats.total}</p><p className="text-xs text-muted-foreground">Total de reservas</p></CardContent></Card>
+            <Card><CardContent className="p-4"><CheckCircle2 className="h-4 w-4 text-primary" /><p className="mt-2 text-2xl font-bold">{bookingStats.paid}</p><p className="text-xs text-muted-foreground">Pagas</p></CardContent></Card>
+            <Card><CardContent className="p-4"><Loader2 className="h-4 w-4 text-muted-foreground" /><p className="mt-2 text-2xl font-bold">{bookingStats.pending}</p><p className="text-xs text-muted-foreground">Pendentes</p></CardContent></Card>
+            <Card><CardContent className="p-4"><DollarSign className="h-4 w-4 text-primary" /><p className="mt-2 text-2xl font-bold">{formatCents(bookingStats.revenue)}</p><p className="text-xs text-muted-foreground">Receita confirmada</p></CardContent></Card>
+          </div>
+
+          {bookingsLoading ? (
+            <div className="h-32 animate-pulse rounded-xl bg-muted" />
+          ) : bookings.length === 0 ? (
+            <Card>
+              <CardContent className="py-12 text-center">
+                <ShoppingBag className="mx-auto mb-3 h-10 w-10 text-muted-foreground/30" />
+                <p className="text-muted-foreground">Nenhuma reserva de experiência ainda</p>
+              </CardContent>
+            </Card>
+          ) : (
+            <Card>
+              <CardContent className="p-0">
+                <div className="overflow-auto">
+                  <table className="w-full text-sm">
+                    <thead>
+                      <tr className="border-b text-left text-muted-foreground">
+                        <th className="p-3">Experiência</th>
+                        <th className="p-3">Cliente</th>
+                        <th className="p-3">Pessoas</th>
+                        <th className="p-3">Valor</th>
+                        <th className="p-3">Status</th>
+                        <th className="p-3">Data</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {bookings.map((b) => (
+                        <tr key={b.id} className="border-b last:border-0">
+                          <td className="p-3 font-medium">{b.experiences?.name || "—"}</td>
+                          <td className="p-3">
+                            <div>{b.guest_name || "—"}</div>
+                            <div className="text-xs text-muted-foreground">{b.guest_email}</div>
+                          </td>
+                          <td className="p-3">{b.people_count}</td>
+                          <td className="p-3 font-medium">{formatCents(b.total_amount_cents)}</td>
+                          <td className="p-3">
+                            <Badge variant={b.status === "paid" ? "default" : b.status === "pending" ? "secondary" : "outline"}>
+                              {b.status === "paid" ? "Pago" : b.status === "pending" ? "Pendente" : b.status === "cancelled" ? "Cancelado" : b.status}
+                            </Badge>
+                          </td>
+                          <td className="p-3 text-muted-foreground text-xs">
+                            {format(new Date(b.created_at), "dd/MM/yyyy HH:mm", { locale: ptBR })}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+        </TabsContent>
+      </Tabs>
 
       {/* Create/Edit Dialog */}
       <Dialog open={dialogOpen} onOpenChange={(o) => { if (!o) { setDialogOpen(false); resetForm(); } else setDialogOpen(true); }}>
@@ -407,7 +470,6 @@ const ExperiencesAdmin = () => {
               </div>
             </div>
 
-            {/* Day availability */}
             <div className="space-y-2">
               <Label>Dias disponíveis <span className="text-xs text-muted-foreground">(vazio = todos)</span></Label>
               <div className="flex gap-1.5">
@@ -428,7 +490,6 @@ const ExperiencesAdmin = () => {
               </div>
             </div>
 
-            {/* Environment filter */}
             {environments.length > 0 && (
               <div className="space-y-2">
                 <Label>Ambientes <span className="text-xs text-muted-foreground">(vazio = todos)</span></Label>
