@@ -73,6 +73,8 @@ const RestaurantPublic = () => {
   const [submitting, setSubmitting] = useState(false);
   const [guaranteeAccepted, setGuaranteeAccepted] = useState(false);
   const [selectedExperienceIds, setSelectedExperienceIds] = useState<string[]>([]);
+  const [selectedExperience, setSelectedExperience] = useState<import("@/hooks/useExperiences").Experience | null>(null);
+  const [isExperienceFlow, setIsExperienceFlow] = useState(false);
 
   // Guarantee
   const [guaranteePolicy, setGuaranteePolicy] = useState<GuaranteePolicy | null>(null);
