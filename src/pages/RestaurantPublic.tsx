@@ -824,37 +824,45 @@ const RestaurantPublic = () => {
                 <div className="flex items-center justify-center py-6">
                   <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
                 </div>
-              ) : availableSlots.length > 0 ? (
-                <div className="grid grid-cols-4 gap-2">
-                  {availableSlots.map((s) => {
-                    const remaining = getRemainingCapacity(s, environmentId || null);
-                    return (
-                      <button
-                        key={s}
-                        type="button"
-                        onClick={() => setTimeSlot(s)}
-                        className={`relative rounded-lg border px-2 py-2.5 text-sm font-medium transition-all ${
-                          timeSlot === s
-                            ? "border-primary bg-primary text-primary-foreground shadow-md"
-                            : "border-border bg-card text-foreground hover:border-primary/50"
-                        }`}
-                      >
-                        {s}
-                        {remaining !== null && (
-                          <span className={`block text-[10px] font-normal ${
-                            timeSlot === s ? "text-primary-foreground/70" : "text-muted-foreground"
-                          }`}>
-                            {remaining} {remaining === 1 ? "vaga" : "vagas"}
-                          </span>
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
-              ) : (
-                <p className="py-4 text-center text-sm text-muted-foreground">
-                  Sem horários disponíveis para {peopleCount} {parseInt(peopleCount) === 1 ? "pessoa" : "pessoas"}
-                </p>
+              ) : (() => {
+                const filteredSlots = selectedExperience?.available_time_slots?.length
+                  ? availableSlots.filter((s) => selectedExperience.available_time_slots.includes(s))
+                  : availableSlots;
+                return filteredSlots.length > 0 ? (
+                  <div className="grid grid-cols-4 gap-2">
+                    {filteredSlots.map((s) => {
+                      const remaining = getRemainingCapacity(s, environmentId || null);
+                      return (
+                        <button
+                          key={s}
+                          type="button"
+                          onClick={() => setTimeSlot(s)}
+                          className={`relative rounded-lg border px-2 py-2.5 text-sm font-medium transition-all ${
+                            timeSlot === s
+                              ? "border-primary bg-primary text-primary-foreground shadow-md"
+                              : "border-border bg-card text-foreground hover:border-primary/50"
+                          }`}
+                        >
+                          {s}
+                          {remaining !== null && (
+                            <span className={`block text-[10px] font-normal ${
+                              timeSlot === s ? "text-primary-foreground/70" : "text-muted-foreground"
+                            }`}>
+                              {remaining} {remaining === 1 ? "vaga" : "vagas"}
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <p className="py-4 text-center text-sm text-muted-foreground">
+                    {isExperienceFlow
+                      ? "Sem disponibilidade para essa experiência nesta data"
+                      : `Sem horários disponíveis para ${peopleCount} ${parseInt(peopleCount) === 1 ? "pessoa" : "pessoas"}`}
+                  </p>
+                );
+              })()
               )}
             </div>
           )}
