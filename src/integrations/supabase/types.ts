@@ -588,6 +588,171 @@ export type Database = {
           },
         ]
       }
+      experience_bookings: {
+        Row: {
+          cancelled_at: string | null
+          created_at: string
+          experience_id: string
+          guest_email: string | null
+          guest_name: string | null
+          id: string
+          paid_at: string | null
+          people_count: number
+          refunded_at: string | null
+          reservation_id: string | null
+          restaurant_id: string
+          status: string
+          stripe_checkout_session_id: string | null
+          stripe_payment_intent_id: string | null
+          total_amount_cents: number
+          updated_at: string
+        }
+        Insert: {
+          cancelled_at?: string | null
+          created_at?: string
+          experience_id: string
+          guest_email?: string | null
+          guest_name?: string | null
+          id?: string
+          paid_at?: string | null
+          people_count?: number
+          refunded_at?: string | null
+          reservation_id?: string | null
+          restaurant_id: string
+          status?: string
+          stripe_checkout_session_id?: string | null
+          stripe_payment_intent_id?: string | null
+          total_amount_cents?: number
+          updated_at?: string
+        }
+        Update: {
+          cancelled_at?: string | null
+          created_at?: string
+          experience_id?: string
+          guest_email?: string | null
+          guest_name?: string | null
+          id?: string
+          paid_at?: string | null
+          people_count?: number
+          refunded_at?: string | null
+          reservation_id?: string | null
+          restaurant_id?: string
+          status?: string
+          stripe_checkout_session_id?: string | null
+          stripe_payment_intent_id?: string | null
+          total_amount_cents?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "experience_bookings_experience_id_fkey"
+            columns: ["experience_id"]
+            isOneToOne: false
+            referencedRelation: "experiences"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "experience_bookings_reservation_id_fkey"
+            columns: ["reservation_id"]
+            isOneToOne: false
+            referencedRelation: "reservations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "experience_bookings_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      experiences: {
+        Row: {
+          available_dates: string[] | null
+          available_days: number[] | null
+          available_environment_ids: string[] | null
+          available_time_slots: string[] | null
+          cancellation_hours: number
+          created_at: string
+          description: string
+          duration_minutes: number
+          id: string
+          image_url: string | null
+          is_active: boolean
+          max_group_size: number | null
+          max_participants: number | null
+          min_group_size: number | null
+          name: string
+          no_show_policy: string
+          price_cents: number
+          pricing_type: string
+          refund_policy: string
+          restaurant_id: string
+          sort_order: number
+          type: string
+          updated_at: string
+        }
+        Insert: {
+          available_dates?: string[] | null
+          available_days?: number[] | null
+          available_environment_ids?: string[] | null
+          available_time_slots?: string[] | null
+          cancellation_hours?: number
+          created_at?: string
+          description?: string
+          duration_minutes?: number
+          id?: string
+          image_url?: string | null
+          is_active?: boolean
+          max_group_size?: number | null
+          max_participants?: number | null
+          min_group_size?: number | null
+          name: string
+          no_show_policy?: string
+          price_cents?: number
+          pricing_type?: string
+          refund_policy?: string
+          restaurant_id: string
+          sort_order?: number
+          type?: string
+          updated_at?: string
+        }
+        Update: {
+          available_dates?: string[] | null
+          available_days?: number[] | null
+          available_environment_ids?: string[] | null
+          available_time_slots?: string[] | null
+          cancellation_hours?: number
+          created_at?: string
+          description?: string
+          duration_minutes?: number
+          id?: string
+          image_url?: string | null
+          is_active?: boolean
+          max_group_size?: number | null
+          max_participants?: number | null
+          min_group_size?: number | null
+          name?: string
+          no_show_policy?: string
+          price_cents?: number
+          pricing_type?: string
+          refund_policy?: string
+          restaurant_id?: string
+          sort_order?: number
+          type?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "experiences_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       favorites: {
         Row: {
           created_at: string
