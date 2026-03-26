@@ -886,35 +886,50 @@ const RestaurantPublic = () => {
                   <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
                 </div>
               ) : (() => {
+                // If experience is at capacity for this date, show no slots
+                if (isExperienceFlow && experienceRemainingSpots !== null && experienceRemainingSpots < parseInt(peopleCount)) {
+                  return (
+                    <p className="py-4 text-center text-sm text-muted-foreground">
+                      Experiência esgotada para esta data ({experienceBookedCount}/{selectedExperience?.max_participants} lugares ocupados)
+                    </p>
+                  );
+                }
                 const filteredSlots = selectedExperience?.available_time_slots?.length
                   ? availableSlots.filter((s) => selectedExperience.available_time_slots.includes(s))
                   : availableSlots;
                 return filteredSlots.length > 0 ? (
-                  <div className="grid grid-cols-4 gap-2">
-                    {filteredSlots.map((s) => {
-                      const remaining = getRemainingCapacity(s, environmentId || null);
-                      return (
-                        <button
-                          key={s}
-                          type="button"
-                          onClick={() => setTimeSlot(s)}
-                          className={`relative rounded-lg border px-2 py-2.5 text-sm font-medium transition-all ${
-                            timeSlot === s
-                              ? "border-primary bg-primary text-primary-foreground shadow-md"
-                              : "border-border bg-card text-foreground hover:border-primary/50"
-                          }`}
-                        >
-                          {s}
-                          {remaining !== null && (
-                            <span className={`block text-[10px] font-normal ${
-                              timeSlot === s ? "text-primary-foreground/70" : "text-muted-foreground"
-                            }`}>
-                              {remaining} {remaining === 1 ? "vaga" : "vagas"}
-                            </span>
-                          )}
-                        </button>
-                      );
-                    })}
+                  <div className="space-y-2">
+                    <div className="grid grid-cols-4 gap-2">
+                      {filteredSlots.map((s) => {
+                        const remaining = getRemainingCapacity(s, environmentId || null);
+                        return (
+                          <button
+                            key={s}
+                            type="button"
+                            onClick={() => setTimeSlot(s)}
+                            className={`relative rounded-lg border px-2 py-2.5 text-sm font-medium transition-all ${
+                              timeSlot === s
+                                ? "border-primary bg-primary text-primary-foreground shadow-md"
+                                : "border-border bg-card text-foreground hover:border-primary/50"
+                            }`}
+                          >
+                            {s}
+                            {remaining !== null && (
+                              <span className={`block text-[10px] font-normal ${
+                                timeSlot === s ? "text-primary-foreground/70" : "text-muted-foreground"
+                              }`}>
+                                {remaining} {remaining === 1 ? "vaga" : "vagas"}
+                              </span>
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    {isExperienceFlow && experienceRemainingSpots !== null && (
+                      <p className="text-xs text-muted-foreground text-center">
+                        {experienceRemainingSpots} {experienceRemainingSpots === 1 ? "lugar disponível" : "lugares disponíveis"} para esta experiência
+                      </p>
+                    )}
                   </div>
                 ) : (
                   <p className="py-4 text-center text-sm text-muted-foreground">
