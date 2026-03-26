@@ -87,11 +87,22 @@ export const useExperiences = (restaurantId: string | null) => {
 /** Fetch active experiences for a restaurant (public) */
 export const usePublicExperiences = (restaurantId: string | null, date?: string, peopleCount?: number) => {
   const [experiences, setExperiences] = useState<Experience[]>([]);
-  const [loading, setLoading] = useState(!!restaurantId);
+  const [loading, setLoading] = useState(false);
+  const requestKey = `${restaurantId ?? "none"}:${date ?? ""}:${peopleCount ?? ""}`;
+  const [resolvedKey, setResolvedKey] = useState("");
 
   useEffect(() => {
-    if (!restaurantId) return;
+    let cancelled = false;
+
+    if (!restaurantId) {
+      setExperiences([]);
+      setResolvedKey(requestKey);
+      setLoading(false);
+      return;
+    }
+
     setLoading(true);
+
     const fetchExps = async () => {
       const { data } = await supabase
         .from("experiences")
@@ -102,21 +113,19 @@ export const usePublicExperiences = (restaurantId: string | null, date?: string,
 
       let filtered = (data as unknown as Experience[]) ?? [];
 
-      // Filter by date day-of-week
       if (date) {
         const dayOfWeek = new Date(date + "T12:00:00").getDay();
         filtered = filtered.filter((exp) => {
           if (!exp.available_days || exp.available_days.length === 0) return true;
           return exp.available_days.includes(dayOfWeek);
         });
-        // Filter by specific dates
+
         filtered = filtered.filter((exp) => {
           if (!exp.available_dates || exp.available_dates.length === 0) return true;
           return exp.available_dates.includes(date);
         });
       }
 
-      // Filter by group size
       if (peopleCount) {
         filtered = filtered.filter((exp) => {
           if (exp.min_group_size && peopleCount < exp.min_group_size) return false;
@@ -125,11 +134,22 @@ export const usePublicExperiences = (restaurantId: string | null, date?: string,
         });
       }
 
+      if (cancelled) return;
+
       setExperiences(filtered);
+      setResolvedKey(requestKey);
       setLoading(false);
     };
-    fetchExps();
-  }, [restaurantId, date, peopleCount]);
 
-  return { experiences, loading };
+    fetchExps();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [restaurantId, date, peopleCount, requestKey]);
+
+  return {
+    experiences,
+    loading: !!restaurantId && (loading || resolvedKey !== requestKey),
+  };
 };

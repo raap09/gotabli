@@ -53,11 +53,11 @@ const RestaurantPublic = () => {
   const [restaurant, setRestaurant] = useState<Tables<"restaurants"> | null>(null);
   const [loading, setLoading] = useState(true);
 
-  // Allow skipping decision page via ?flow=reserve or ?flow=waitlist
+  // Allow skipping decision page via ?flow=reserve, ?flow=experiences or ?flow=waitlist
   const flowParam = searchParams.get("flow");
 
   // Step
-  const [step, setStep] = useState<Step>(flowParam === "reserve" ? "selection" : "decision");
+  const [step, setStep] = useState<Step>(flowParam === "reserve" ? "selection" : flowParam === "experiences" ? "experience_browse" : "decision");
 
   // Step 1 — Selection
   const [date, setDate] = useState("");
@@ -113,6 +113,31 @@ const RestaurantPublic = () => {
   const { experiences: allExperiences, loading: experiencesLoading } = usePublicExperiences(restaurant?.id ?? null);
 
   const hasActiveExperiences = allExperiences.length > 0;
+  const waitlistEnabled = (restaurant as any)?.waitlist_enabled === true;
+
+  useEffect(() => {
+    if (!slug) return;
+
+    if (flowParam === "waitlist") {
+      navigate(`/r/${slug}/fila`, { replace: true });
+      return;
+    }
+
+    if (flowParam || loading || experiencesLoading || step !== "decision") return;
+
+    const optionCount = 1 + (hasActiveExperiences ? 1 : 0) + (waitlistEnabled ? 1 : 0);
+    if (optionCount !== 1) return;
+
+    if (waitlistEnabled) {
+      navigate(`/r/${slug}/fila`, { replace: true });
+      return;
+    }
+
+    setIsExperienceFlow(false);
+    setSelectedExperience(null);
+    setSelectedExperienceIds([]);
+    setStep(hasActiveExperiences ? "experience_browse" : "selection");
+  }, [flowParam, hasActiveExperiences, loading, experiencesLoading, navigate, slug, step, waitlistEnabled]);
 
   const toggleExperience = useCallback((id: string) => {
     setSelectedExperienceIds((prev) =>
