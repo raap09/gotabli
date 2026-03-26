@@ -699,14 +699,9 @@ const RestaurantPublic = () => {
               <ListOrdered className="h-6 w-6" />
             </div>
             <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <h2 className="text-base font-bold">Entrar na fila</h2>
-                {!waitlistEnabled && (
-                  <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground">Em breve</span>
-                )}
-              </div>
+              <h2 className="text-base font-bold">Entrar na fila</h2>
               <p className="mt-0.5 text-sm text-muted-foreground">
-                {waitlistEnabled ? "Seja avisado quando liberar uma mesa" : "Fila de espera disponível em breve"}
+                {waitlistEnabled ? "Seja avisado quando liberar uma mesa" : "Fila de espera não disponível no momento"}
               </p>
             </div>
           </button>
