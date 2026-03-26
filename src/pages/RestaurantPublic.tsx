@@ -608,27 +608,10 @@ const RestaurantPublic = () => {
 
   // ─── DECISION PAGE ─────────────────────────────────
   if (step === "decision") {
-    const waitlistEnabled = (restaurant as any).waitlist_enabled === true;
     // Count available options: reserve (always), experiences (conditional), waitlist (conditional)
     const availableOptions: ("reserve" | "experiences" | "waitlist")[] = ["reserve"];
     if (hasActiveExperiences) availableOptions.push("experiences");
     if (waitlistEnabled) availableOptions.push("waitlist");
-
-    // Auto-skip if only one option (wait for experiences to load first)
-    if (!experiencesLoading && availableOptions.length === 1) {
-      const only = availableOptions[0];
-      if (only === "reserve") {
-        setIsExperienceFlow(false);
-        setSelectedExperience(null);
-        setSelectedExperienceIds([]);
-        setStep("selection");
-      } else if (only === "experiences") {
-        setStep("experience_browse");
-      } else {
-        navigate(`/r/${slug}/fila`);
-      }
-      return null;
-    }
 
     const handleDecision = (choice: "reserve" | "experiences" | "waitlist") => {
       trackEvent({
