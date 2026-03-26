@@ -72,6 +72,7 @@ const RestaurantSettings = () => {
     max_capacity_per_slot: null as number | null,
     auto_confirm_reservations: false,
     waitlist_priority_mode: "balanced" as string,
+    waitlist_enabled: false,
     max_people_per_reservation: null as number | null,
   });
   const [days, setDays] = useState<Record<string, { enabled: boolean; open: string; close: string; open2: string; close2: string; hasPeriod2: boolean }>>(
@@ -114,6 +115,7 @@ const RestaurantSettings = () => {
         max_capacity_per_slot: (r as any).max_capacity_per_slot ?? null,
         auto_confirm_reservations: (r as any).auto_confirm_reservations ?? false,
         waitlist_priority_mode: (r as any).waitlist_priority_mode ?? "balanced",
+        waitlist_enabled: (r as any).waitlist_enabled ?? false,
         max_people_per_reservation: (r as any).max_people_per_reservation ?? null,
       });
 
@@ -191,6 +193,7 @@ const RestaurantSettings = () => {
       max_capacity_per_slot: form.max_capacity_per_slot,
       auto_confirm_reservations: form.auto_confirm_reservations,
       waitlist_priority_mode: form.waitlist_priority_mode,
+      waitlist_enabled: form.waitlist_enabled,
       max_people_per_reservation: form.max_people_per_reservation,
     } as any).eq("id", restaurant.id) as any);
     setSaving(false);
@@ -419,7 +422,22 @@ const RestaurantSettings = () => {
                 />
               </div>
 
-              {/* Global capacity - only relevant when in establishment mode */}
+              {/* Waitlist enabled */}
+              <div className="flex items-center justify-between rounded-lg border p-4">
+                <div className="space-y-0.5">
+                  <Label className="text-sm font-medium">Fila de espera</Label>
+                  <p className="text-xs text-muted-foreground">
+                    {form.waitlist_enabled
+                      ? "Clientes podem entrar na fila de espera pela página pública."
+                      : "Fila de espera desativada para clientes."}
+                  </p>
+                </div>
+                <Switch
+                  checked={form.waitlist_enabled}
+                  onCheckedChange={(v) => setForm((f) => ({ ...f, waitlist_enabled: v }))}
+                />
+              </div>
+
               <div className="space-y-2">
                 <Label>Capacidade máxima por horário (modo global)</Label>
                 <Input

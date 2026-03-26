@@ -1,0 +1,1 @@
+ALTER TABLE public.restaurants ADD COLUMN waitlist_enabled boolean NOT NULL DEFAULT false;

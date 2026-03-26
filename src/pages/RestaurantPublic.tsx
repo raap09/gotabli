@@ -583,10 +583,11 @@ const RestaurantPublic = () => {
 
   // ─── DECISION PAGE ─────────────────────────────────
   if (step === "decision") {
-    // Count available options: reserve (always), experiences (conditional), waitlist (always)
+    const waitlistEnabled = (restaurant as any).waitlist_enabled === true;
+    // Count available options: reserve (always), experiences (conditional), waitlist (conditional)
     const availableOptions: ("reserve" | "experiences" | "waitlist")[] = ["reserve"];
     if (hasActiveExperiences) availableOptions.push("experiences");
-    availableOptions.push("waitlist");
+    if (waitlistEnabled) availableOptions.push("waitlist");
 
     // Auto-skip if only one option
     if (availableOptions.length === 1) {
@@ -686,15 +687,27 @@ const RestaurantPublic = () => {
 
           {/* Waitlist */}
           <button
-            onClick={() => handleDecision("waitlist")}
-            className="group flex items-start gap-4 rounded-2xl border border-border bg-card p-5 text-left shadow-sm transition-all hover:shadow-md hover:border-primary/50 active:scale-[0.98]"
+            onClick={() => waitlistEnabled && handleDecision("waitlist")}
+            disabled={!waitlistEnabled}
+            className={`group flex items-start gap-4 rounded-2xl border p-5 text-left shadow-sm transition-all ${
+              waitlistEnabled
+                ? "border-border bg-card hover:shadow-md hover:border-primary/50 active:scale-[0.98]"
+                : "border-border/50 bg-muted/30 opacity-60 cursor-not-allowed"
+            }`}
           >
             <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-muted text-muted-foreground transition-colors group-hover:bg-muted/80">
               <ListOrdered className="h-6 w-6" />
             </div>
             <div className="min-w-0">
-              <h2 className="text-base font-bold">Entrar na fila</h2>
-              <p className="mt-0.5 text-sm text-muted-foreground">Seja avisado quando liberar uma mesa</p>
+              <div className="flex items-center gap-2">
+                <h2 className="text-base font-bold">Entrar na fila</h2>
+                {!waitlistEnabled && (
+                  <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground">Em breve</span>
+                )}
+              </div>
+              <p className="mt-0.5 text-sm text-muted-foreground">
+                {waitlistEnabled ? "Seja avisado quando liberar uma mesa" : "Fila de espera disponível em breve"}
+              </p>
             </div>
           </button>
         </div>

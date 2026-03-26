@@ -1429,6 +1429,7 @@ export type Database = {
           status: Database["public"]["Enums"]["restaurant_status"]
           table_duration_minutes: number
           updated_at: string
+          waitlist_enabled: boolean
           waitlist_priority_mode: string
         }
         Insert: {
@@ -1457,6 +1458,7 @@ export type Database = {
           status?: Database["public"]["Enums"]["restaurant_status"]
           table_duration_minutes?: number
           updated_at?: string
+          waitlist_enabled?: boolean
           waitlist_priority_mode?: string
         }
         Update: {
@@ -1485,6 +1487,7 @@ export type Database = {
           status?: Database["public"]["Enums"]["restaurant_status"]
           table_duration_minutes?: number
           updated_at?: string
+          waitlist_enabled?: boolean
           waitlist_priority_mode?: string
         }
         Relationships: [
