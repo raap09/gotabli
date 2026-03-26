@@ -75,6 +75,7 @@ const RestaurantPublic = () => {
   const [selectedExperienceIds, setSelectedExperienceIds] = useState<string[]>([]);
   const [selectedExperience, setSelectedExperience] = useState<import("@/hooks/useExperiences").Experience | null>(null);
   const [isExperienceFlow, setIsExperienceFlow] = useState(false);
+  const [experienceBookedCount, setExperienceBookedCount] = useState(0);
 
   // Guarantee
   const [guaranteePolicy, setGuaranteePolicy] = useState<GuaranteePolicy | null>(null);
