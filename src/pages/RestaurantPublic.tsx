@@ -110,7 +110,7 @@ const RestaurantPublic = () => {
   );
 
   // Fetch all active experiences (regardless of date) for decision page
-  const { experiences: allExperiences } = usePublicExperiences(restaurant?.id ?? null);
+  const { experiences: allExperiences, loading: experiencesLoading } = usePublicExperiences(restaurant?.id ?? null);
 
   const hasActiveExperiences = allExperiences.length > 0;
 
@@ -589,8 +589,8 @@ const RestaurantPublic = () => {
     if (hasActiveExperiences) availableOptions.push("experiences");
     if (waitlistEnabled) availableOptions.push("waitlist");
 
-    // Auto-skip if only one option
-    if (availableOptions.length === 1) {
+    // Auto-skip if only one option (wait for experiences to load first)
+    if (!experiencesLoading && availableOptions.length === 1) {
       const only = availableOptions[0];
       if (only === "reserve") {
         setIsExperienceFlow(false);
