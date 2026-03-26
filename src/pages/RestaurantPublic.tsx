@@ -110,7 +110,7 @@ const RestaurantPublic = () => {
   );
 
   // Fetch all active experiences (regardless of date) for decision page
-  const { experiences: allExperiences } = usePublicExperiences(restaurant?.id ?? null);
+  const { experiences: allExperiences, loading: experiencesLoading } = usePublicExperiences(restaurant?.id ?? null);
 
   const hasActiveExperiences = allExperiences.length > 0;
 

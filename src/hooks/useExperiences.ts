@@ -87,7 +87,7 @@ export const useExperiences = (restaurantId: string | null) => {
 /** Fetch active experiences for a restaurant (public) */
 export const usePublicExperiences = (restaurantId: string | null, date?: string, peopleCount?: number) => {
   const [experiences, setExperiences] = useState<Experience[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(!!restaurantId);
 
   useEffect(() => {
     if (!restaurantId) return;
