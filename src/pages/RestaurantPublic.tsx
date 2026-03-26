@@ -337,6 +337,13 @@ const RestaurantPublic = () => {
       toast.error("Informe um e-mail válido."); return;
     }
 
+    // Experience capacity check
+    if (isExperienceFlow && experienceRemainingSpots !== null && experienceRemainingSpots < parseInt(peopleCount)) {
+      toast.error("Experiência esgotada. Escolha outra data ou experiência.");
+      setStep("selection");
+      return;
+    }
+
     // Guarantee CDC check
     if (guaranteeApplies && !guaranteeAccepted) {
       toast.error("Você precisa aceitar a política de garantia para continuar.");
