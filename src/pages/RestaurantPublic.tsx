@@ -75,6 +75,7 @@ const RestaurantPublic = () => {
   const [selectedExperienceIds, setSelectedExperienceIds] = useState<string[]>([]);
   const [selectedExperience, setSelectedExperience] = useState<import("@/hooks/useExperiences").Experience | null>(null);
   const [isExperienceFlow, setIsExperienceFlow] = useState(false);
+  const [experienceBookedCount, setExperienceBookedCount] = useState(0);
 
   // Guarantee
   const [guaranteePolicy, setGuaranteePolicy] = useState<GuaranteePolicy | null>(null);
@@ -170,6 +171,58 @@ const RestaurantPublic = () => {
     };
     fetchProfile();
   }, [user]);
+
+  // Fetch experience bookings count for capacity check
+  useEffect(() => {
+    if (!selectedExperience || !date || !restaurant?.id) {
+      setExperienceBookedCount(0);
+      return;
+    }
+    const fetchBookedCount = async () => {
+      // Get reservations linked to this experience for the selected date
+      const { data: bookings } = await supabase
+        .from("experience_bookings")
+        .select("people_count, reservation_id")
+        .eq("experience_id", selectedExperience.id)
+        .eq("restaurant_id", restaurant.id)
+        .in("status", ["pending", "confirmed", "paid"]);
+
+      if (!bookings || bookings.length === 0) {
+        setExperienceBookedCount(0);
+        return;
+      }
+
+      // Filter bookings by date via their linked reservations
+      const reservationIds = bookings
+        .map((b) => b.reservation_id)
+        .filter(Boolean) as string[];
+
+      if (reservationIds.length === 0) {
+        setExperienceBookedCount(0);
+        return;
+      }
+
+      const { data: reservations } = await supabase
+        .from("reservations")
+        .select("id, date")
+        .in("id", reservationIds)
+        .eq("date", date)
+        .in("status", ["pending", "confirmed", "checked_in"]);
+
+      const validResIds = new Set((reservations ?? []).map((r) => r.id));
+      const total = bookings
+        .filter((b) => b.reservation_id && validResIds.has(b.reservation_id))
+        .reduce((sum, b) => sum + b.people_count, 0);
+
+      setExperienceBookedCount(total);
+    };
+    fetchBookedCount();
+  }, [selectedExperience, date, restaurant?.id]);
+
+  const experienceRemainingSpots = useMemo(() => {
+    if (!selectedExperience?.max_participants) return null; // unlimited
+    return Math.max(0, selectedExperience.max_participants - experienceBookedCount);
+  }, [selectedExperience, experienceBookedCount]);
 
   const dateIsOperating = date ? isOperatingDay(operatingDays, date) : true;
 
@@ -282,6 +335,13 @@ const RestaurantPublic = () => {
     if (!guestPhone.trim()) { toast.error("Informe seu telefone/WhatsApp."); return; }
     if (!guestEmail.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(guestEmail.trim())) {
       toast.error("Informe um e-mail válido."); return;
+    }
+
+    // Experience capacity check
+    if (isExperienceFlow && experienceRemainingSpots !== null && experienceRemainingSpots < parseInt(peopleCount)) {
+      toast.error("Experiência esgotada. Escolha outra data ou experiência.");
+      setStep("selection");
+      return;
     }
 
     // Guarantee CDC check
@@ -833,35 +893,50 @@ const RestaurantPublic = () => {
                   <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
                 </div>
               ) : (() => {
+                // If experience is at capacity for this date, show no slots
+                if (isExperienceFlow && experienceRemainingSpots !== null && experienceRemainingSpots < parseInt(peopleCount)) {
+                  return (
+                    <p className="py-4 text-center text-sm text-muted-foreground">
+                      Experiência esgotada para esta data ({experienceBookedCount}/{selectedExperience?.max_participants} lugares ocupados)
+                    </p>
+                  );
+                }
                 const filteredSlots = selectedExperience?.available_time_slots?.length
                   ? availableSlots.filter((s) => selectedExperience.available_time_slots.includes(s))
                   : availableSlots;
                 return filteredSlots.length > 0 ? (
-                  <div className="grid grid-cols-4 gap-2">
-                    {filteredSlots.map((s) => {
-                      const remaining = getRemainingCapacity(s, environmentId || null);
-                      return (
-                        <button
-                          key={s}
-                          type="button"
-                          onClick={() => setTimeSlot(s)}
-                          className={`relative rounded-lg border px-2 py-2.5 text-sm font-medium transition-all ${
-                            timeSlot === s
-                              ? "border-primary bg-primary text-primary-foreground shadow-md"
-                              : "border-border bg-card text-foreground hover:border-primary/50"
-                          }`}
-                        >
-                          {s}
-                          {remaining !== null && (
-                            <span className={`block text-[10px] font-normal ${
-                              timeSlot === s ? "text-primary-foreground/70" : "text-muted-foreground"
-                            }`}>
-                              {remaining} {remaining === 1 ? "vaga" : "vagas"}
-                            </span>
-                          )}
-                        </button>
-                      );
-                    })}
+                  <div className="space-y-2">
+                    <div className="grid grid-cols-4 gap-2">
+                      {filteredSlots.map((s) => {
+                        const remaining = getRemainingCapacity(s, environmentId || null);
+                        return (
+                          <button
+                            key={s}
+                            type="button"
+                            onClick={() => setTimeSlot(s)}
+                            className={`relative rounded-lg border px-2 py-2.5 text-sm font-medium transition-all ${
+                              timeSlot === s
+                                ? "border-primary bg-primary text-primary-foreground shadow-md"
+                                : "border-border bg-card text-foreground hover:border-primary/50"
+                            }`}
+                          >
+                            {s}
+                            {remaining !== null && (
+                              <span className={`block text-[10px] font-normal ${
+                                timeSlot === s ? "text-primary-foreground/70" : "text-muted-foreground"
+                              }`}>
+                                {remaining} {remaining === 1 ? "vaga" : "vagas"}
+                              </span>
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    {isExperienceFlow && experienceRemainingSpots !== null && (
+                      <p className="text-xs text-muted-foreground text-center">
+                        {experienceRemainingSpots} {experienceRemainingSpots === 1 ? "lugar disponível" : "lugares disponíveis"} para esta experiência
+                      </p>
+                    )}
                   </div>
                 ) : (
                   <p className="py-4 text-center text-sm text-muted-foreground">
