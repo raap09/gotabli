@@ -589,8 +589,8 @@ const RestaurantPublic = () => {
     if (hasActiveExperiences) availableOptions.push("experiences");
     if (waitlistEnabled) availableOptions.push("waitlist");
 
-    // Auto-skip if only one option
-    if (availableOptions.length === 1) {
+    // Auto-skip if only one option (wait for experiences to load first)
+    if (!experiencesLoading && availableOptions.length === 1) {
       const only = availableOptions[0];
       if (only === "reserve") {
         setIsExperienceFlow(false);
