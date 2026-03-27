@@ -595,6 +595,8 @@ const ExperiencesAdmin = () => {
                   >
                     Limpar todas
                   </button>
+                </div>
+              )}
             </div>
 
             {/* Time Slots */}
@@ -672,8 +674,6 @@ const ExperiencesAdmin = () => {
                     Limpar todos
                   </button>
                 </div>
-              )}
-            </div>
               )}
             </div>
 
