@@ -147,6 +147,7 @@ const ExperiencesAdmin = () => {
     setSelectedDates(exp.available_dates || []);
     setSelectedTimeSlots(exp.available_time_slots || []);
     setCustomTimeInput("");
+    setRequiresPrepayment(exp.requires_prepayment !== false);
     setDialogOpen(true);
   };
 
