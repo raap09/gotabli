@@ -24,6 +24,30 @@ import { toast } from "sonner";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import type { Tables } from "@/integrations/supabase/types";
+import type { OperatingDays } from "@/lib/operating-hours";
+
+/** Extract all unique time slots from all operating periods */
+const getAllRestaurantSlots = (operatingDays: OperatingDays, intervalMinutes = 30): string[] => {
+  const slotSet = new Set<string>();
+  for (const period of Object.values(operatingDays)) {
+    if (!period?.open || !period?.close) continue;
+    const addSlots = (open: string, close: string) => {
+      const [oH, oM] = open.split(":").map(Number);
+      const [cH, cM] = close.split(":").map(Number);
+      let start = oH * 60 + oM;
+      let end = cH * 60 + cM;
+      if (end <= start) end += 24 * 60;
+      for (let m = start; m < end; m += intervalMinutes) {
+        const h = Math.floor(m / 60) % 24;
+        const min = m % 60;
+        slotSet.add(`${h.toString().padStart(2, "0")}:${min.toString().padStart(2, "0")}`);
+      }
+    };
+    addSlots(period.open, period.close);
+    if (period.open2 && period.close2) addSlots(period.open2, period.close2);
+  }
+  return Array.from(slotSet).sort();
+};
 
 const DAYS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 
