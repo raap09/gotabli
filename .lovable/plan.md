@@ -1,32 +1,33 @@
 
 
-## Datas específicas de disponibilidade para experiências
+## Horários específicos (time slots) por experiência
 
 ### Contexto
-O banco já possui o campo `available_dates` (text array) na tabela `experiences`, e o hook `usePublicExperiences` já filtra por essas datas. O que falta é a UI no painel admin para o restaurante gerenciar essas datas.
+O campo `available_time_slots` (text array) já existe na tabela `experiences` e já é usado no `RestaurantPublic.tsx` para filtrar os slots disponíveis. O payload no `handleSave` envia `available_time_slots: []` hardcoded. Falta apenas a UI no admin.
 
 ### O que será feito
 
 **Arquivo: `src/pages/ExperiencesAdmin.tsx`**
 
-1. Adicionar estado `selectedDates` (string array, formato `YYYY-MM-DD`) ao formulário de criação/edição
-2. No `resetForm`, limpar `selectedDates`
-3. No `openEdit`, carregar `exp.available_dates` no estado
-4. No `handleSave`, enviar `available_dates: selectedDates` no payload (já existe mas está hardcoded como `[]`)
-5. Adicionar seção no formulário (após "Dias disponíveis") com:
-   - Label "Datas específicas (vazio = todas as datas dos dias selecionados)"
-   - Um date picker (Calendar component) no modo `multiple` para selecionar várias datas
-   - Lista das datas selecionadas com botão de remover individual
-   - As datas selecionadas serão exibidas como chips/badges ordenadas cronologicamente
+1. Adicionar estado `selectedTimeSlots` (string array, formato `HH:MM`)
+2. No `resetForm`, limpar `selectedTimeSlots`
+3. No `openEdit`, carregar `exp.available_time_slots` no estado
+4. No `handleSave`, enviar `available_time_slots: selectedTimeSlots` no payload (substituir o `[]` hardcoded)
+5. Adicionar seção no formulário (após "Datas específicas") com:
+   - Label "Horários específicos (vazio = todos os horários do restaurante)"
+   - Input para digitar horário (HH:MM) com botão "Adicionar", ou seleção a partir dos horários do restaurante (`operating_days`)
+   - Gerar slots baseados no `operating_days` do restaurante (usando `generateTimeSlotsForDay` ou gerando um conjunto union de todos os dias) para oferecer checkboxes/botões de seleção rápida
+   - Exibir horários selecionados como badges removíveis, ordenados cronologicamente
+6. No card de listagem, mostrar quantidade de horários específicos quando existirem
 
-6. No card de listagem de experiências, mostrar quantidade de datas específicas quando existirem (ex: "3 datas")
-
-### Lógica de negócio
-- Se `available_dates` estiver vazio, a experiência estará disponível em todos os dias configurados em `available_days`
-- Se `available_dates` tiver valores, a experiência só aparecerá nessas datas específicas (filtro já implementado no `usePublicExperiences`)
+### Abordagem para listar horários disponíveis
+- Extrair todos os horários únicos de todos os períodos configurados no `operating_days` do restaurante
+- Exibir como grid de botões toggle (similar aos dias da semana)
+- Permitir também input manual para horários fora do padrão
 
 ### Componentes utilizados
-- `Calendar` (shadcn) com `mode="multiple"` e `pointer-events-auto`
-- `Badge` para exibir datas selecionadas
-- `Popover` para conter o calendário
+- Botões toggle para seleção rápida dos slots do restaurante
+- `Badge` para exibir horários selecionados
+- `Input` + botão para horário customizado
+- `Clock` icon para o card de listagem
 
