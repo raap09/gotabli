@@ -114,13 +114,15 @@ const ExperiencesAdmin = () => {
   const [maxGroup, setMaxGroup] = useState("");
   const [selectedEnvIds, setSelectedEnvIds] = useState<string[]>([]);
   const [selectedDates, setSelectedDates] = useState<string[]>([]);
-  const [requiresPrepayment, setRequiresPrepayment] = useState(true);
+  const [selectedTimeSlots, setSelectedTimeSlots] = useState<string[]>([]);
+  const [customTimeInput, setCustomTimeInput] = useState("");
 
   const resetForm = () => {
     setName(""); setDescription(""); setImageUrl(""); setType("addon");
     setPricingType("per_person"); setPriceValue(""); setMaxParticipants("");
     setDurationMinutes("120"); setCancellationHours("24"); setSelectedDays([]);
     setMinGroup("1"); setMaxGroup(""); setSelectedEnvIds([]); setSelectedDates([]);
+    setSelectedTimeSlots([]); setCustomTimeInput("");
     setRequiresPrepayment(true); setEditing(null);
   };
 
@@ -142,7 +144,8 @@ const ExperiencesAdmin = () => {
     setMaxGroup(exp.max_group_size?.toString() || "");
     setSelectedEnvIds(exp.available_environment_ids || []);
     setSelectedDates(exp.available_dates || []);
-    setRequiresPrepayment(exp.requires_prepayment !== false);
+    setSelectedTimeSlots(exp.available_time_slots || []);
+    setCustomTimeInput("");
     setDialogOpen(true);
   };
 
@@ -172,7 +175,7 @@ const ExperiencesAdmin = () => {
       no_show_policy: "charge",
       is_active: true,
       available_days: selectedDays,
-      available_time_slots: [],
+      available_time_slots: selectedTimeSlots,
       available_environment_ids: selectedEnvIds,
       available_dates: selectedDates,
       min_group_size: parseInt(minGroup) || 1,
@@ -324,6 +327,12 @@ const ExperiencesAdmin = () => {
                     <span className="flex items-center gap-1">
                       <CalendarDays className="h-3 w-3" />
                       {exp.available_dates.length} data{exp.available_dates.length !== 1 ? "s" : ""} específica{exp.available_dates.length !== 1 ? "s" : ""}
+                    </span>
+                  )}
+                  {exp.available_time_slots?.length > 0 && (
+                    <span className="flex items-center gap-1">
+                      <Clock className="h-3 w-3" />
+                      {exp.available_time_slots.length} horário{exp.available_time_slots.length !== 1 ? "s" : ""} específico{exp.available_time_slots.length !== 1 ? "s" : ""}
                     </span>
                   )}
                 </div>
@@ -586,7 +595,85 @@ const ExperiencesAdmin = () => {
                   >
                     Limpar todas
                   </button>
+            </div>
+
+            {/* Time Slots */}
+            <div className="space-y-2">
+              <Label>Horários específicos <span className="text-xs text-muted-foreground">(vazio = todos os horários do restaurante)</span></Label>
+              {(() => {
+                const restaurantSlots = restaurant ? getAllRestaurantSlots((restaurant.operating_days || {}) as OperatingDays) : [];
+                return restaurantSlots.length > 0 ? (
+                  <div className="flex flex-wrap gap-1.5">
+                    {restaurantSlots.map((slot) => (
+                      <button
+                        key={slot}
+                        type="button"
+                        onClick={() =>
+                          setSelectedTimeSlots((prev) =>
+                            prev.includes(slot) ? prev.filter((s) => s !== slot) : [...prev, slot].sort()
+                          )
+                        }
+                        className={`rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors ${
+                          selectedTimeSlots.includes(slot)
+                            ? "bg-primary text-primary-foreground border-primary"
+                            : "bg-background text-muted-foreground hover:bg-muted"
+                        }`}
+                      >
+                        {slot}
+                      </button>
+                    ))}
+                  </div>
+                ) : null;
+              })()}
+              <div className="flex gap-2">
+                <Input
+                  type="time"
+                  value={customTimeInput}
+                  onChange={(e) => setCustomTimeInput(e.target.value)}
+                  className="w-32"
+                  placeholder="HH:MM"
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    if (!customTimeInput) return;
+                    const slot = customTimeInput.slice(0, 5);
+                    if (!/^\d{2}:\d{2}$/.test(slot)) { toast.error("Formato inválido. Use HH:MM."); return; }
+                    if (!selectedTimeSlots.includes(slot)) {
+                      setSelectedTimeSlots((prev) => [...prev, slot].sort());
+                    }
+                    setCustomTimeInput("");
+                  }}
+                >
+                  <Plus className="h-3.5 w-3.5 mr-1" /> Adicionar
+                </Button>
+              </div>
+              {selectedTimeSlots.length > 0 && (
+                <div className="flex flex-wrap gap-1.5">
+                  {selectedTimeSlots.map((slot) => (
+                    <Badge key={slot} variant="secondary" className="gap-1 pr-1">
+                      {slot}
+                      <button
+                        type="button"
+                        onClick={() => setSelectedTimeSlots((prev) => prev.filter((s) => s !== slot))}
+                        className="rounded-full p-0.5 hover:bg-muted-foreground/20"
+                      >
+                        <X className="h-3 w-3" />
+                      </button>
+                    </Badge>
+                  ))}
+                  <button
+                    type="button"
+                    onClick={() => setSelectedTimeSlots([])}
+                    className="text-xs text-muted-foreground hover:text-destructive underline"
+                  >
+                    Limpar todos
+                  </button>
                 </div>
+              )}
+            </div>
               )}
             </div>
 
