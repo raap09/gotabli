@@ -87,13 +87,14 @@ const ExperiencesAdmin = () => {
   const [minGroup, setMinGroup] = useState("1");
   const [maxGroup, setMaxGroup] = useState("");
   const [selectedEnvIds, setSelectedEnvIds] = useState<string[]>([]);
+  const [selectedDates, setSelectedDates] = useState<string[]>([]);
   const [requiresPrepayment, setRequiresPrepayment] = useState(true);
 
   const resetForm = () => {
     setName(""); setDescription(""); setImageUrl(""); setType("addon");
     setPricingType("per_person"); setPriceValue(""); setMaxParticipants("");
     setDurationMinutes("120"); setCancellationHours("24"); setSelectedDays([]);
-    setMinGroup("1"); setMaxGroup(""); setSelectedEnvIds([]);
+    setMinGroup("1"); setMaxGroup(""); setSelectedEnvIds([]); setSelectedDates([]);
     setRequiresPrepayment(true); setEditing(null);
   };
 
@@ -114,6 +115,7 @@ const ExperiencesAdmin = () => {
     setMinGroup((exp.min_group_size || 1).toString());
     setMaxGroup(exp.max_group_size?.toString() || "");
     setSelectedEnvIds(exp.available_environment_ids || []);
+    setSelectedDates(exp.available_dates || []);
     setRequiresPrepayment(exp.requires_prepayment !== false);
     setDialogOpen(true);
   };
@@ -146,7 +148,7 @@ const ExperiencesAdmin = () => {
       available_days: selectedDays,
       available_time_slots: [],
       available_environment_ids: selectedEnvIds,
-      available_dates: [],
+      available_dates: selectedDates,
       min_group_size: parseInt(minGroup) || 1,
       max_group_size: maxGroup ? parseInt(maxGroup) : null,
       sort_order: editing ? editing.sort_order : experiences.length,
@@ -290,6 +292,12 @@ const ExperiencesAdmin = () => {
                     <span className="flex items-center gap-1">
                       <Calendar className="h-3 w-3" />
                       {exp.available_days.map((d) => DAYS[d]).join(", ")}
+                    </span>
+                  )}
+                  {exp.available_dates?.length > 0 && (
+                    <span className="flex items-center gap-1">
+                      <CalendarDays className="h-3 w-3" />
+                      {exp.available_dates.length} data{exp.available_dates.length !== 1 ? "s" : ""} específica{exp.available_dates.length !== 1 ? "s" : ""}
                     </span>
                   )}
                 </div>
@@ -503,6 +511,57 @@ const ExperiencesAdmin = () => {
                   </button>
                 ))}
               </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label>Datas específicas <span className="text-xs text-muted-foreground">(vazio = todas as datas dos dias selecionados)</span></Label>
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button variant="outline" className="w-full justify-start text-left font-normal">
+                    <CalendarDays className="mr-2 h-4 w-4" />
+                    {selectedDates.length > 0
+                      ? `${selectedDates.length} data${selectedDates.length !== 1 ? "s" : ""} selecionada${selectedDates.length !== 1 ? "s" : ""}`
+                      : "Selecionar datas específicas"}
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-auto p-0" align="start">
+                  <CalendarComponent
+                    mode="multiple"
+                    selected={selectedDates.map((d) => new Date(d + "T12:00:00"))}
+                    onSelect={(dates) => {
+                      const formatted = (dates || [])
+                        .map((d) => format(d, "yyyy-MM-dd"))
+                        .sort();
+                      setSelectedDates(formatted);
+                    }}
+                    className="p-3 pointer-events-auto"
+                    disabled={(date) => date < new Date(new Date().toDateString())}
+                  />
+                </PopoverContent>
+              </Popover>
+              {selectedDates.length > 0 && (
+                <div className="flex flex-wrap gap-1.5">
+                  {[...selectedDates].sort().map((d) => (
+                    <Badge key={d} variant="secondary" className="gap-1 pr-1">
+                      {format(new Date(d + "T12:00:00"), "dd/MM/yyyy")}
+                      <button
+                        type="button"
+                        onClick={() => setSelectedDates((prev) => prev.filter((x) => x !== d))}
+                        className="rounded-full p-0.5 hover:bg-muted-foreground/20"
+                      >
+                        <X className="h-3 w-3" />
+                      </button>
+                    </Badge>
+                  ))}
+                  <button
+                    type="button"
+                    onClick={() => setSelectedDates([])}
+                    className="text-xs text-muted-foreground hover:text-destructive underline"
+                  >
+                    Limpar todas
+                  </button>
+                </div>
+              )}
             </div>
 
             {environments.length > 0 && (
