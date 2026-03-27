@@ -14,9 +14,11 @@ import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Calendar as CalendarComponent } from "@/components/ui/calendar";
 import {
   ArrowLeft, Plus, Pencil, Trash2, Star, Users, Clock, DollarSign,
-  Calendar, Sparkles, Eye, EyeOff, ShoppingBag, CheckCircle2, XCircle, Loader2,
+  Calendar, CalendarDays, Sparkles, Eye, EyeOff, ShoppingBag, CheckCircle2, XCircle, Loader2, X,
 } from "lucide-react";
 import { toast } from "sonner";
 import { format } from "date-fns";
