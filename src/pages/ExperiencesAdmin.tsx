@@ -116,6 +116,7 @@ const ExperiencesAdmin = () => {
   const [selectedDates, setSelectedDates] = useState<string[]>([]);
   const [selectedTimeSlots, setSelectedTimeSlots] = useState<string[]>([]);
   const [customTimeInput, setCustomTimeInput] = useState("");
+  const [requiresPrepayment, setRequiresPrepayment] = useState(true);
 
   const resetForm = () => {
     setName(""); setDescription(""); setImageUrl(""); setType("addon");
