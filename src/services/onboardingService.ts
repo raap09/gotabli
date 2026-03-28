@@ -1,14 +1,15 @@
 import { supabase } from "@/integrations/supabase/client";
+import type { Json } from "@/integrations/supabase/types";
 
 const FUNCTIONS_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1`;
 
 export interface OnboardingProgress {
   id?: string;
-  config_draft: Record<string, unknown> | null;
+  config_draft: Json | null;
   tools_called: string[] | null;
   current_step: number | null;
   status: string | null;
-  messages: unknown;
+  messages: Json | null;
 }
 
 export async function sendOnboardingMessage(
