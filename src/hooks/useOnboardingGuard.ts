@@ -1,28 +1,36 @@
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { useUserRestaurant } from "@/hooks/useUserRestaurant";
 
-const ONBOARDED_FLAG = "onboarding_completed";
+const getFlag = (restaurantId: string) => `onboarding_completed_${restaurantId}`;
 
-export const markOnboardingComplete = () => {
-  localStorage.setItem(ONBOARDED_FLAG, "true");
+export const markOnboardingComplete = (restaurantId?: string) => {
+  if (restaurantId) {
+    localStorage.setItem(getFlag(restaurantId), "true");
+  }
+  // Keep legacy flag for backward compat
+  localStorage.setItem("onboarding_completed", "true");
 };
 
 export const useOnboardingGuard = () => {
   const { user, loading: authLoading, userRole } = useAuth();
   const { restaurant, loading: restaurantLoading } = useUserRestaurant();
 
-  // Initialize from localStorage to prevent redirect loops
-  const [isOnboarded, setIsOnboarded] = useState(() => localStorage.getItem(ONBOARDED_FLAG) === "true");
+  const [isOnboarded, setIsOnboarded] = useState(false);
   const [checkingOnboarding, setCheckingOnboarding] = useState(true);
 
   const isApproved = restaurant?.status === "approved";
 
   useEffect(() => {
-    if (userRole === "superadmin" || userRole === "client" || !restaurant) {
+    if (userRole === "superadmin") {
+      setIsOnboarded(true);
       setCheckingOnboarding(false);
-      if (userRole === "superadmin") setIsOnboarded(true);
+      return;
+    }
+
+    if (userRole === "client" || !restaurant) {
+      setCheckingOnboarding(false);
       return;
     }
 
@@ -31,8 +39,8 @@ export const useOnboardingGuard = () => {
       return;
     }
 
-    // If localStorage already says completed, trust it immediately
-    if (localStorage.getItem(ONBOARDED_FLAG) === "true") {
+    // Check restaurant-specific flag first
+    if (localStorage.getItem(getFlag(restaurant.id)) === "true") {
       setIsOnboarded(true);
       setCheckingOnboarding(false);
       return;
@@ -50,7 +58,7 @@ export const useOnboardingGuard = () => {
 
         if (session) {
           setIsOnboarded(true);
-          localStorage.setItem(ONBOARDED_FLAG, "true");
+          localStorage.setItem(getFlag(restaurant.id), "true");
           setCheckingOnboarding(false);
           return;
         }
@@ -65,7 +73,7 @@ export const useOnboardingGuard = () => {
 
         if (config) {
           setIsOnboarded(true);
-          localStorage.setItem(ONBOARDED_FLAG, "true");
+          localStorage.setItem(getFlag(restaurant.id), "true");
         } else {
           setIsOnboarded(false);
         }
