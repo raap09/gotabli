@@ -262,9 +262,14 @@ serve(async (req) => {
 
     let currentMessages = [...messages];
     let finalText = "";
+    let currentDraftState = sessionData?.config_draft || {};
+    let currentToolsCalledState = sessionData?.tools_called || [];
 
     for (let i = 0; i < 5; i++) {
-      const response = await callAnthropic(currentMessages);
+      const response = await callAnthropic(currentMessages, {
+        draft: currentDraftState,
+        toolsCalled: currentToolsCalledState,
+      });
 
       if (response.error) {
         console.error("Anthropic API error:", JSON.stringify(response.error));
@@ -286,8 +291,12 @@ serve(async (req) => {
           supabase,
           establishment_id,
           session_id: currentSessionId,
-          currentDraft: sessionData?.config_draft || {},
+          currentDraft: currentDraftState,
         });
+
+        if (result.updated_draft) currentDraftState = result.updated_draft;
+        if (result.tools_called) currentToolsCalledState = result.tools_called;
+
         toolResults.push({
           type: "tool_result",
           tool_use_id: tool.id,
