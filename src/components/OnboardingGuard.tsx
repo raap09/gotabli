@@ -98,7 +98,10 @@ const OnboardingGuard = ({ children }: OnboardingGuardProps) => {
     return <PendingApprovalScreen />;
   }
 
-  if (!isOnboarded) {
+  // Allow through if user chose manual mode
+  const isManualMode = restaurant?.id && localStorage.getItem(`onboarding_manual_mode_${restaurant.id}`) === "true";
+
+  if (!isOnboarded && !isManualMode) {
     return (
       <WelcomeScreen
         restaurantName={restaurant?.name || "seu restaurante"}

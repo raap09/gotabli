@@ -40,11 +40,8 @@ const OnboardingRoute = () => {
     );
   }
 
-  // Allow access if user explicitly chose assistant OR has an in-progress session
-  if (sessionStorage.getItem(ASSISTANT_ENTRY_KEY) !== "true") {
-    // Will be handled by OnboardingPage which checks for existing sessions
-    // Allow through - the guard already verified they're not fully onboarded
-  }
+  // Allow access via explicit choice or direct navigation (for resumption)
+  // The guard already verified the user is not fully onboarded
 
   return <OnboardingPage />;
 };
