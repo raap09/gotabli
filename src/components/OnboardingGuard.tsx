@@ -41,6 +41,7 @@ const WelcomeScreen = ({ restaurantName, restaurantId, userId }: { restaurantNam
       tools_called: [],
     });
     sessionStorage.removeItem(ASSISTANT_ENTRY_KEY);
+    localStorage.setItem(`onboarding_manual_mode_${restaurantId}`, "true");
     markOnboardingComplete(restaurantId);
     navigate("/admin", { replace: true });
   };
