@@ -52,7 +52,7 @@ export const useOnboardingGuard = () => {
           .from("onboarding_sessions")
           .select("id")
           .eq("establishment_id", restaurant.id)
-          .eq("status", "completed")
+          .in("status", ["completed", "skipped"])
           .limit(1)
           .maybeSingle();
 
