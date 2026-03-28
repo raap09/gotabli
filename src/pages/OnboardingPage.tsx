@@ -20,12 +20,15 @@ const OnboardingPage = () => {
       setShowSuccess(true);
       markOnboardingComplete(restaurant?.id);
       localStorage.removeItem("onboarding_session_id");
+      if (restaurant?.id) {
+        localStorage.removeItem(`onboarding_session_id_${restaurant.id}`);
+      }
       const timer = setTimeout(() => {
         navigate("/admin", { replace: true });
       }, 3000);
       return () => clearTimeout(timer);
     }
-  }, [completed, showSuccess, navigate]);
+  }, [completed, showSuccess, navigate, restaurant?.id]);
 
 
 

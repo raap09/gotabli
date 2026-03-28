@@ -1,5 +1,10 @@
 import { useState, useEffect, useCallback } from "react";
-import { sendOnboardingMessage, getSessionProgress } from "@/services/onboardingService";
+import {
+  sendOnboardingMessage,
+  getSessionProgress,
+  getLatestInProgressSession,
+  type OnboardingProgress,
+} from "@/services/onboardingService";
 import type { Json } from "@/integrations/supabase/types";
 
 interface ChatMessage {
@@ -7,7 +12,8 @@ interface ChatMessage {
   content: string;
 }
 
-const LS_KEY = "onboarding_session_id";
+const LEGACY_LS_KEY = "onboarding_session_id";
+const getSessionStorageKey = (establishmentId: string) => `onboarding_session_id_${establishmentId}`;
 
 export const useOnboarding = (establishmentId: string | null) => {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -17,33 +23,66 @@ export const useOnboarding = (establishmentId: string | null) => {
   const [loading, setLoading] = useState(false);
   const [completed, setCompleted] = useState(false);
 
-  const updateFromProgress = (data: Awaited<ReturnType<typeof getSessionProgress>>, restoreMessages = false) => {
+  const updateFromProgress = (data: OnboardingProgress | null, restoreMessages = false) => {
     if (!data) return;
+
     setConfigDraft((data.config_draft as Record<string, Json>) ?? {});
     setToolsCalled(data.tools_called ?? []);
-    if (data.status === "completed") {
-      setCompleted(true);
-    }
-    // Restore chat messages from saved session
+    setCompleted(data.status === "completed");
+
     if (restoreMessages && data.messages) {
-      const savedMessages = data.messages as Array<{ role: string; content: any }>;
+      const savedMessages = data.messages as Array<{ role: string; content: unknown }>;
       const chatMessages: ChatMessage[] = savedMessages
         .filter((m) => typeof m.content === "string" && (m.role === "user" || m.role === "assistant"))
-        .map((m) => ({ role: m.role as "user" | "assistant", content: m.content }));
-      if (chatMessages.length > 0) {
-        setMessages(chatMessages);
-      }
+        .map((m) => ({ role: m.role as "user" | "assistant", content: m.content as string }));
+
+      setMessages(chatMessages);
     }
   };
 
-  // Restore session from localStorage
   useEffect(() => {
     if (!establishmentId) return;
-    const saved = localStorage.getItem(LS_KEY);
-    if (saved) {
-      setSessionId(saved);
-      getSessionProgress(saved).then((data) => updateFromProgress(data, true));
-    }
+
+    let isActive = true;
+    const storageKey = getSessionStorageKey(establishmentId);
+
+    setMessages([]);
+    setSessionId(null);
+    setConfigDraft({});
+    setToolsCalled([]);
+    setCompleted(false);
+
+    const restoreSession = async () => {
+      const savedSessionId = localStorage.getItem(storageKey);
+      const savedProgress = savedSessionId ? await getSessionProgress(savedSessionId) : null;
+
+      if (!isActive) return;
+
+      if (savedProgress?.id && savedProgress.status === "in_progress") {
+        setSessionId(savedProgress.id);
+        updateFromProgress(savedProgress, true);
+        return;
+      }
+
+      const latestProgress = await getLatestInProgressSession(establishmentId);
+      if (!isActive) return;
+
+      if (latestProgress?.id) {
+        setSessionId(latestProgress.id);
+        localStorage.setItem(storageKey, latestProgress.id);
+        updateFromProgress(latestProgress, true);
+      } else {
+        localStorage.removeItem(storageKey);
+      }
+
+      localStorage.removeItem(LEGACY_LS_KEY);
+    };
+
+    restoreSession();
+
+    return () => {
+      isActive = false;
+    };
   }, [establishmentId]);
 
   const handleSend = useCallback(
@@ -62,15 +101,16 @@ export const useOnboarding = (establishmentId: string | null) => {
         }));
 
         const result = await sendOnboardingMessage(apiMessages, establishmentId, sessionId);
-
         const newSessionId = result.session_id;
+        const storageKey = getSessionStorageKey(establishmentId);
+
         setSessionId(newSessionId);
-        localStorage.setItem(LS_KEY, newSessionId);
+        localStorage.setItem(storageKey, newSessionId);
+        localStorage.removeItem(LEGACY_LS_KEY);
 
         const assistantMsg: ChatMessage = { role: "assistant", content: result.message };
         setMessages((prev) => [...prev, assistantMsg]);
 
-        // Refresh config draft
         const progress = await getSessionProgress(newSessionId);
         updateFromProgress(progress);
       } catch (err) {

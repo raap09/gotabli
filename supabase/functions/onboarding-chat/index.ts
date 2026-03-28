@@ -237,7 +237,35 @@ serve(async (req) => {
       });
     }
 
-    let currentSessionId = session_id;
+    let currentSessionId: string | null = null;
+
+    if (session_id) {
+      const { data: providedSession } = await supabase
+        .from("onboarding_sessions")
+        .select("id")
+        .eq("id", session_id)
+        .eq("establishment_id", establishment_id)
+        .eq("user_id", user.id)
+        .eq("status", "in_progress")
+        .maybeSingle();
+
+      currentSessionId = providedSession?.id ?? null;
+    }
+
+    if (!currentSessionId) {
+      const { data: existingSession } = await supabase
+        .from("onboarding_sessions")
+        .select("id")
+        .eq("establishment_id", establishment_id)
+        .eq("user_id", user.id)
+        .eq("status", "in_progress")
+        .order("updated_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      currentSessionId = existingSession?.id ?? null;
+    }
+
     if (!currentSessionId) {
       const { data: session, error: insertErr } = await supabase
         .from("onboarding_sessions")
