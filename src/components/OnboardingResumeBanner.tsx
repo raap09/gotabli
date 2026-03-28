@@ -8,38 +8,48 @@ interface OnboardingResumeBannerProps {
   restaurantId: string;
 }
 
-const DISMISS_KEY = (id: string) => `onboarding_banner_dismissed_${id}`;
+const DISMISS_KEY = (sessionId: string) => `onboarding_banner_dismissed_${sessionId}`;
 
 const OnboardingResumeBanner = ({ restaurantId }: OnboardingResumeBannerProps) => {
   const navigate = useNavigate();
-  const [visible, setVisible] = useState(false);
+  const [resumeSessionId, setResumeSessionId] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!restaurantId) return;
-    if (localStorage.getItem(DISMISS_KEY(restaurantId)) === "true") return;
+    let isActive = true;
 
     const check = async () => {
+      if (!restaurantId) return;
+
       const { data } = await supabase
         .from("onboarding_sessions")
-        .select("id, status")
+        .select("id")
         .eq("establishment_id", restaurantId)
-        .order("created_at", { ascending: false })
+        .eq("status", "in_progress")
+        .order("updated_at", { ascending: false })
         .limit(1)
         .maybeSingle();
 
-      // Show banner if there's an in_progress session (not completed/skipped)
-      if (data && data.status === "in_progress") {
-        setVisible(true);
+      if (!isActive) return;
+
+      if (data?.id && sessionStorage.getItem(DISMISS_KEY(data.id)) !== "true") {
+        setResumeSessionId(data.id);
+      } else {
+        setResumeSessionId(null);
       }
     };
+
     check();
+
+    return () => {
+      isActive = false;
+    };
   }, [restaurantId]);
 
-  if (!visible) return null;
+  if (!resumeSessionId) return null;
 
   const dismiss = () => {
-    localStorage.setItem(DISMISS_KEY(restaurantId), "true");
-    setVisible(false);
+    sessionStorage.setItem(DISMISS_KEY(resumeSessionId), "true");
+    setResumeSessionId(null);
   };
 
   const openAssistant = () => {
@@ -64,7 +74,7 @@ const OnboardingResumeBanner = ({ restaurantId }: OnboardingResumeBannerProps) =
         </Button>
         <button
           onClick={dismiss}
-          className="rounded-md p-1 text-muted-foreground hover:text-foreground transition-colors"
+          className="rounded-md p-1 text-muted-foreground transition-colors hover:text-foreground"
           aria-label="Dispensar"
         >
           <X className="h-4 w-4" />
