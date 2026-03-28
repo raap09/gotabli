@@ -432,14 +432,15 @@ function buildMessages(
     ? fullHistory
     : fullHistory.slice(-4);
 
-  // Na primeira mensagem, injeta o contexto do restaurante
-  if (fullHistory.length === 0 && restaurant) {
-    return [
-      {
-        role: "user",
-        content: `Contexto do estabelecimento (já cadastrado, não perguntar):\nNome: ${restaurant.name}\nEndereço: ${restaurant.location}\nTelefone: ${restaurant.phone || "não informado"}\n\nEsta é a primeira mensagem do dono. Inicie o onboarding.`
-      }
-    ];
+  // Na primeira interação (1 mensagem do usuário), injeta o contexto do restaurante
+  const isFirstInteraction = fullHistory.length <= 1;
+  if (isFirstInteraction && restaurant) {
+    const contextMessage = {
+      role: "user" as const,
+      content: `Contexto do estabelecimento (dados já cadastrados — NÃO pergunte novamente):\nNome: ${restaurant.name}\nEndereço: ${restaurant.location}\nTelefone: ${restaurant.phone || "não informado"}\n\nValide a qualidade desses dados e prossiga conforme o Passo 1.`
+    };
+    // Prepend context before the user's actual message
+    return [contextMessage, ...recentHistory];
   }
 
   // Histórico existente — injeta o draft como contexto
