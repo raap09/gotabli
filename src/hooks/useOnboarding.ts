@@ -15,6 +15,16 @@ export const useOnboarding = (establishmentId: string | null) => {
   const [configDraft, setConfigDraft] = useState<Record<string, Json>>({});
   const [toolsCalled, setToolsCalled] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
+  const [completed, setCompleted] = useState(false);
+
+  const updateFromProgress = (data: Awaited<ReturnType<typeof getSessionProgress>>) => {
+    if (!data) return;
+    setConfigDraft((data.config_draft as Record<string, Json>) ?? {});
+    setToolsCalled(data.tools_called ?? []);
+    if (data.status === "completed") {
+      setCompleted(true);
+    }
+  };
 
   // Restore session from localStorage
   useEffect(() => {
@@ -22,12 +32,7 @@ export const useOnboarding = (establishmentId: string | null) => {
     const saved = localStorage.getItem(LS_KEY);
     if (saved) {
       setSessionId(saved);
-      getSessionProgress(saved).then((data) => {
-        if (data) {
-          setConfigDraft((data.config_draft as Record<string, Json>) ?? {});
-          setToolsCalled(data.tools_called ?? []);
-        }
-      });
+      getSessionProgress(saved).then(updateFromProgress);
     }
   }, [establishmentId]);
 
@@ -57,10 +62,7 @@ export const useOnboarding = (establishmentId: string | null) => {
 
         // Refresh config draft
         const progress = await getSessionProgress(newSessionId);
-        if (progress) {
-          setConfigDraft((progress.config_draft as Record<string, Json>) ?? {});
-          setToolsCalled(progress.tools_called ?? []);
-        }
+        updateFromProgress(progress);
       } catch (err) {
         console.error("Onboarding error:", err);
         setMessages((prev) => [
@@ -74,5 +76,5 @@ export const useOnboarding = (establishmentId: string | null) => {
     [establishmentId, messages, sessionId]
   );
 
-  return { messages, configDraft, toolsCalled, loading, handleSend, sessionId };
+  return { messages, configDraft, toolsCalled, loading, handleSend, sessionId, completed };
 };
