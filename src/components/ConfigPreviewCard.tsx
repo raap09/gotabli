@@ -35,7 +35,14 @@ const GROUPS: ConfigGroup[] = [
         "4": "Qui", "5": "Sex", "6": "Sáb",
       };
       return Object.entries(days)
-        .map(([k, v]) => `${dayNames[k] || k}: ${v.open}–${v.close}`)
+        .filter(([, v]) => v != null)
+        .map(([k, v]) => {
+          if (Array.isArray(v)) {
+            const slots = v.filter(Boolean).map((s: any) => `${s.start}–${s.end}`).join(", ");
+            return `${dayNames[k] || k}: ${slots}`;
+          }
+          return `${dayNames[k] || k}: ${(v as any)?.open ?? "?"}–${(v as any)?.close ?? "?"}`;
+        })
         .join(", ");
     },
   },
