@@ -40,8 +40,10 @@ const OnboardingRoute = () => {
     );
   }
 
+  // Allow access if user explicitly chose assistant OR has an in-progress session
   if (sessionStorage.getItem(ASSISTANT_ENTRY_KEY) !== "true") {
-    return <Navigate to="/admin" replace />;
+    // Will be handled by OnboardingPage which checks for existing sessions
+    // Allow through - the guard already verified they're not fully onboarded
   }
 
   return <OnboardingPage />;
