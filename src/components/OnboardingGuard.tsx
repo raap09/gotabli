@@ -41,6 +41,7 @@ const WelcomeScreen = ({ restaurantName, restaurantId, userId }: { restaurantNam
       tools_called: [],
     });
     sessionStorage.removeItem(ASSISTANT_ENTRY_KEY);
+    localStorage.setItem(`onboarding_manual_mode_${restaurantId}`, "true");
     markOnboardingComplete(restaurantId);
     navigate("/admin", { replace: true });
   };
@@ -98,7 +99,10 @@ const OnboardingGuard = ({ children }: OnboardingGuardProps) => {
     return <PendingApprovalScreen />;
   }
 
-  if (!isOnboarded) {
+  // Allow through if user chose manual mode
+  const isManualMode = restaurant?.id && localStorage.getItem(`onboarding_manual_mode_${restaurant.id}`) === "true";
+
+  if (!isOnboarded && !isManualMode) {
     return (
       <WelcomeScreen
         restaurantName={restaurant?.name || "seu restaurante"}

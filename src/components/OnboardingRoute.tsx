@@ -40,9 +40,8 @@ const OnboardingRoute = () => {
     );
   }
 
-  if (sessionStorage.getItem(ASSISTANT_ENTRY_KEY) !== "true") {
-    return <Navigate to="/admin" replace />;
-  }
+  // Allow access via explicit choice or direct navigation (for resumption)
+  // The guard already verified the user is not fully onboarded
 
   return <OnboardingPage />;
 };
