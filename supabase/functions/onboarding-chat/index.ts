@@ -266,10 +266,9 @@ serve(async (req) => {
     let currentToolsCalledState = sessionData?.tools_called || [];
 
     for (let i = 0; i < 5; i++) {
-      const response = await callAnthropic(currentMessages, {
-        draft: currentDraftState,
-        toolsCalled: currentToolsCalledState,
-      });
+      const activeTools = getActiveTools(currentToolsCalledState as string[]);
+      const optimizedMessages = buildMessages(currentMessages, currentDraftState as Record<string, any>);
+      const response = await callAnthropic(optimizedMessages, activeTools);
 
       if (response.error) {
         console.error("Anthropic API error:", JSON.stringify(response.error));
@@ -395,78 +394,44 @@ async function handleTool(name: string, input: any, ctx: any) {
   return { success: true, updated_draft: updatedDraft, tools_called: toolsCalled };
 }
 
-function trimText(value: string, maxChars = 1200) {
-  return value.length > maxChars ? value.slice(-maxChars) : value;
-}
+function getActiveTools(toolsCalled: string[]) {
+  const toolOrder = [
+    "set_establishment_info",
+    "set_operating_hours",
+    "set_operating_mode",
+    "set_reservation_policy",
+    "set_noshow_policy",
+    "set_waitlist_mode",
+    "set_messages"
+  ];
 
-function pruneJson(value: any, depth = 0): any {
-  if (value == null || typeof value === "number" || typeof value === "boolean") return value;
-  if (typeof value === "string") return trimText(value, 300);
-  if (depth >= 2) return typeof value === "object" ? "[compact]" : value;
-  if (Array.isArray(value)) return value.slice(0, 6).map((item) => pruneJson(item, depth + 1));
+  const nextTool = toolOrder.find(t => !toolsCalled.includes(t));
 
-  return Object.fromEntries(
-    Object.entries(value)
-      .slice(0, 10)
-      .map(([key, nested]) => [key, pruneJson(nested, depth + 1)])
+  if (!nextTool) {
+    return onboardingTools.filter(t => t.name === "complete_onboarding");
+  }
+
+  return onboardingTools.filter(t =>
+    t.name === nextTool || t.name === "complete_onboarding"
   );
 }
 
-function compactContent(content: any) {
-  if (typeof content === "string") return trimText(content, 1200);
-  if (!Array.isArray(content)) return pruneJson(content);
-
-  return content.slice(-4).map((block: any) => {
-    if (block?.type === "text") {
-      return { type: "text", text: trimText(block.text || "", 800) };
-    }
-
-    if (block?.type === "tool_use") {
-      return {
-        type: "tool_use",
-        id: block.id,
-        name: block.name,
-        input: pruneJson(block.input),
-      };
-    }
-
-    if (block?.type === "tool_result") {
-      const rawContent = typeof block.content === "string" ? block.content : JSON.stringify(pruneJson(block.content));
-      return {
-        type: "tool_result",
-        tool_use_id: block.tool_use_id,
-        content: trimText(rawContent, 400),
-        is_error: !!block.is_error,
-      };
-    }
-
-    return pruneJson(block);
-  });
-}
-
-function buildContextMessage(ctx: { draft?: any; toolsCalled?: string[] }) {
-  const summary = {
-    draft: pruneJson(ctx.draft || {}),
-    tools_called: (ctx.toolsCalled || []).slice(-8),
+function buildMessages(fullHistory: any[], configDraft: Record<string, any>) {
+  const contextMessage = {
+    role: "user" as const,
+    content: `Dados já confirmados e registrados até agora:\n${JSON.stringify(configDraft, null, 2)}\n\nContinue a conversa a partir deste ponto.`
   };
 
-  return {
-    role: "user",
-    content: `CONTEXTO INTERNO DO ONBOARDING (não repetir literalmente): ${JSON.stringify(summary)}`,
-  };
+  const recentHistory = fullHistory.slice(-4);
+
+  if (fullHistory.length === 0) return [];
+
+  if (fullHistory.length <= 4) return fullHistory;
+
+  return [contextMessage, ...recentHistory];
 }
 
-function trimMessages(messages: any[], ctx: { draft?: any; toolsCalled?: string[] }, maxMessages = 6): any[] {
-  const trimmed = messages.slice(-maxMessages).map((m: any) => ({
-    role: m.role,
-    content: compactContent(m.content),
-  }));
-
-  return [buildContextMessage(ctx), ...trimmed];
-}
-
-async function callAnthropic(messages: any[], ctx: { draft?: any; toolsCalled?: string[] }) {
-  const trimmed = trimMessages(messages, ctx);
+async function callAnthropic(messages: any[], tools: any[]) {
   const response = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
     headers: {
@@ -476,10 +441,10 @@ async function callAnthropic(messages: any[], ctx: { draft?: any; toolsCalled?: 
     },
     body: JSON.stringify({
       model: "claude-sonnet-4-20250514",
-      max_tokens: 512,
+      max_tokens: 1024,
       system: SYSTEM_PROMPT,
-      tools: onboardingTools,
-      messages: trimmed,
+      tools,
+      messages,
     }),
   });
   return response.json();
