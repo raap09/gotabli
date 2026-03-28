@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useUserRestaurant } from "@/hooks/useUserRestaurant";
 import { useOnboarding } from "@/hooks/useOnboarding";
+import { markOnboardingComplete } from "@/hooks/useOnboardingGuard";
 import OnboardingChat from "@/components/OnboardingChat";
 import ConfigPreviewCard from "@/components/ConfigPreviewCard";
 import { CheckCircle2 } from "lucide-react";
