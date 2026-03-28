@@ -33,6 +33,8 @@ const RegisterRestaurant = () => {
       toast.error("Erro ao cadastrar restaurante");
       console.error(error);
     } else {
+      // Clear any stale onboarding flag from previous sessions
+      localStorage.removeItem("onboarding_completed");
       await supabase
         .from("user_roles")
         .update({ role: "admin" as any })

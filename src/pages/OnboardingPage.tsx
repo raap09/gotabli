@@ -18,7 +18,7 @@ const OnboardingPage = () => {
   useEffect(() => {
     if (completed && !showSuccess) {
       setShowSuccess(true);
-      markOnboardingComplete();
+      markOnboardingComplete(restaurant?.id);
       localStorage.removeItem("onboarding_session_id");
       const timer = setTimeout(() => {
         navigate("/admin", { replace: true });
