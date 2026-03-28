@@ -1,107 +1,76 @@
 
 
-## Implementar Lógica de Redirecionamento do Onboarding
+## Problem Analysis
 
-### Contexto
+Tratoria Pereira has the following state in the database:
+- Restaurant status: `approved`
+- Two onboarding sessions: one `in_progress`, one `skipped`
+- No `establishment_config` record at all
 
-O fluxo exige verificar: (1) se o restaurante está aprovado, (2) se o onboarding foi concluído. A tabela `establishment_config` é usada pela Edge Function mas ainda não existe no banco — precisa ser criada via migração. A verificação de onboarding concluído usará duas fontes: `onboarding_sessions.status = 'completed'` OU `establishment_config.onboarding_completed = true`.
+The welcome screen and resume banner never appear because of **two compounding bugs**:
 
-### Alterações
+1. **localStorage caching bypasses DB checks**: When "Configurar manualmente" is clicked, `markOnboardingComplete()` sets `onboarding_completed_${id} = true` in localStorage. On next login, the guard reads this flag and immediately sets `isOnboarded = true` without ever checking the database. The welcome screen is permanently skipped.
 
-**1. Migração — criar tabela `establishment_config`**
+2. **Banner treats "skipped" as fully done**: The `OnboardingResumeBanner` checks for sessions with status `completed` or `skipped`. Finding the "skipped" session, it sets `bannerState = "hidden"`. But "skipped" means "chose manual mode" — the banner should still appear offering to start/resume the assistant.
 
-```sql
-CREATE TABLE public.establishment_config (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  establishment_id uuid NOT NULL REFERENCES public.restaurants(id) ON DELETE CASCADE,
-  config jsonb NOT NULL DEFAULT '{}'::jsonb,
-  onboarding_completed boolean NOT NULL DEFAULT false,
-  last_updated_by text NOT NULL DEFAULT 'agent',
-  created_at timestamptz NOT NULL DEFAULT now(),
-  updated_at timestamptz NOT NULL DEFAULT now(),
-  UNIQUE (establishment_id)
-);
+**Result**: The user gets dumped into the dashboard with no guidance and half-configured settings.
 
-ALTER TABLE public.establishment_config ENABLE ROW LEVEL SECURITY;
+---
 
-CREATE POLICY "Owner can view own config"
-  ON public.establishment_config FOR SELECT
-  USING (EXISTS (
-    SELECT 1 FROM public.restaurants r
-    WHERE r.id = establishment_config.establishment_id
-      AND r.owner_user_id = auth.uid()
-  ));
+## Plan
 
-CREATE POLICY "Superadmins can manage all configs"
-  ON public.establishment_config FOR ALL
-  USING (is_superadmin());
-```
+### 1. Fix `useOnboardingGuard.ts` — Remove localStorage caching
 
-**2. Hook `useOnboardingGuard` (`src/hooks/useOnboardingGuard.ts`)**
+- Remove `markOnboardingComplete` function entirely (it's the root cause of stale state)
+- Remove all `localStorage.getItem(getFlag(...))` checks
+- Always query the database for the actual session status
+- Consider `isOnboarded = true` ONLY when a session with status `completed` exists (not `skipped`)
+- `skipped` sessions mean "manual mode chosen" — the guard should let the user through to the dashboard, but NOT consider them fully onboarded
 
-- Depende de `useAuth()` (user, userRole, loading) e `useUserRestaurant()` (restaurant, loading)
-- Após ter o restaurant, faz duas queries:
-  - `restaurants.status` (já disponível via useUserRestaurant)
-  - `onboarding_sessions` com `establishment_id` e `status = 'completed'` (limit 1)
-  - `establishment_config` com `establishment_id` e `onboarding_completed = true` (limit 1)
-- Expõe: `isLoading`, `isApproved`, `isOnboarded`, `userRole`
-- Não executa para roles `client` ou `superadmin` (superadmin nunca bloqueia)
-
-**3. Componente `OnboardingGuard` (`src/components/OnboardingGuard.tsx`)**
-
-- Wrapper para rotas protegidas de admin (substitui `ProtectedRoute` nas rotas `/admin/*`)
-- Usa `useOnboardingGuard`
-- Fluxo:
-  - `isLoading` → spinner
-  - Não autenticado → redireciona para `/login`
-  - `!isApproved` → tela "Sua conta está em análise" (sem navegação)
-  - `isApproved && !isOnboarded` → redireciona para `/admin/onboarding`
-  - `isApproved && isOnboarded` → renderiza children normalmente
-
-**4. Componente `OnboardingRoute` (`src/components/OnboardingRoute.tsx`)**
-
-- Guard específico para a rota `/admin/onboarding`
-- Usa `useOnboardingGuard`
-- Se `isOnboarded` → redireciona para `/admin`
-- Se `!isApproved` → tela de análise
-- Caso contrário → renderiza `OnboardingPage`
-
-**5. Atualizar `OnboardingPage`**
-
-- Remover Navbar/Footer (renderizar fora do `MainLayout`)
-- Layout limpo: apenas chat + preview card, sem header do dashboard
-- Detectar quando `onboarding_sessions.status = 'completed'`: mostrar tela de sucesso por 3 segundos, depois redirecionar para `/admin`
-
-**6. Atualizar `useOnboarding`**
-
-- Adicionar estado `completed` (boolean)
-- Após cada `getSessionProgress`, verificar se `status === 'completed'`
-- Quando detectar completed, setar `completed = true`
-- Expor `completed` no retorno do hook
-
-**7. Atualizar `App.tsx`**
-
-- Rota `/admin/onboarding` sai do `MainLayout` e usa `OnboardingRoute` como guard (sem Navbar/Footer)
-- Rotas `/admin/*` usam `OnboardingGuard` em vez de `ProtectedRoute`
-- Rotas públicas e de superadmin permanecem inalteradas
-
-### Estrutura de rotas resultante
-
+New guard logic:
 ```text
-/admin/onboarding  → OnboardingRoute (fora do MainLayout, tela limpa)
-/admin/*           → OnboardingGuard → componente (com MainLayout)
-/superadmin/*      → ProtectedRoute requiredRole="superadmin" (sem guard de onboarding)
+DB has "completed" session → isOnboarded = true, let through
+DB has "skipped" session (no completed) → isOnboarded = false, but manualMode = true → let through
+DB has only "in_progress" or nothing → isOnboarded = false, manualMode = false → show WelcomeScreen
 ```
 
-### Arquivos afetados
+### 2. Fix `OnboardingGuard.tsx` — Derive manual mode from DB, not localStorage
 
-| Arquivo | Ação |
-|---|---|
-| Migração SQL | Criar tabela `establishment_config` |
-| `src/hooks/useOnboardingGuard.ts` | Criar |
-| `src/components/OnboardingGuard.tsx` | Criar |
-| `src/components/OnboardingRoute.tsx` | Criar |
-| `src/hooks/useOnboarding.ts` | Adicionar detecção de `completed` |
-| `src/pages/OnboardingPage.tsx` | Tela de sucesso + layout limpo |
-| `src/App.tsx` | Reestruturar rotas |
+- Remove `localStorage.getItem('onboarding_manual_mode_...')` check
+- Add `isManualMode` to the return value of `useOnboardingGuard` (true when skipped session exists but no completed session)
+- `handleSkip` should only insert the skipped session and navigate — no `markOnboardingComplete`, no localStorage flags
+- `handleAssistantStart` remains the same (sets sessionStorage flag, navigates to `/admin/onboarding`)
+
+### 3. Fix `OnboardingResumeBanner.tsx` — Show banner when not fully completed
+
+- Change the "hidden" condition to ONLY hide when a `completed` session exists
+- If an `in_progress` session exists → show "Retomar assistente"
+- If only `skipped` (or no sessions) → show "Iniciar assistente"
+- Keep sessionStorage-based dismissal (resets on new browser session)
+
+### 4. Clean up `OnboardingPage.tsx` and `OnboardingRoute.tsx`
+
+- Remove all `localStorage.removeItem` calls for `onboarding_manual_mode_*` and `onboarding_completed_*`
+- On completion, the guard will naturally detect the `completed` session from DB
+- The "Configurar manualmente" link on the onboarding page should just navigate to `/admin` (the guard will detect the in_progress session and let through since it's not blocking — only "no session at all" blocks)
+
+### 5. Update `useOnboardingGuard` return shape
+
+Return `{ isLoading, isApproved, isOnboarded, isManualMode, user, restaurant }` where:
+- `isOnboarded` = has `completed` session
+- `isManualMode` = has `skipped` session (but no `completed`)
+
+Guard renders:
+- `!isOnboarded && !isManualMode` → WelcomeScreen
+- `!isOnboarded && isManualMode` → children (dashboard) + banner will show
+- `isOnboarded` → children (dashboard), banner hidden
+
+---
+
+### Files to modify
+- `src/hooks/useOnboardingGuard.ts` — remove localStorage caching, add `isManualMode`, remove `markOnboardingComplete`
+- `src/components/OnboardingGuard.tsx` — use `isManualMode` from hook, simplify skip handler
+- `src/components/OnboardingResumeBanner.tsx` — only hide on `completed`, not `skipped`
+- `src/pages/OnboardingPage.tsx` — remove localStorage cleanup, use DB state
+- `src/components/OnboardingRoute.tsx` — minor cleanup of completion check
 
