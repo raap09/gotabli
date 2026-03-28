@@ -254,11 +254,18 @@ serve(async (req) => {
       currentSessionId = session.id;
     }
 
-    const { data: sessionData } = await supabase
-      .from("onboarding_sessions")
-      .select("config_draft, tools_called")
-      .eq("id", currentSessionId)
-      .single();
+    const [{ data: sessionData }, { data: restaurant }] = await Promise.all([
+      supabase
+        .from("onboarding_sessions")
+        .select("config_draft, tools_called")
+        .eq("id", currentSessionId)
+        .single(),
+      supabase
+        .from("restaurants")
+        .select("name, location, phone")
+        .eq("id", establishment_id)
+        .single(),
+    ]);
 
     let currentMessages = [...messages];
     let finalText = "";
@@ -267,7 +274,7 @@ serve(async (req) => {
 
     for (let i = 0; i < 5; i++) {
       const activeTools = getActiveTools(currentToolsCalledState as string[]);
-      const optimizedMessages = buildMessages(currentMessages, currentDraftState as Record<string, any>);
+      const optimizedMessages = buildMessages(currentMessages, currentDraftState as Record<string, any>, restaurant);
       const response = await callAnthropic(optimizedMessages, activeTools);
 
       if (response.error) {
