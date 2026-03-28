@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useUserRestaurant } from "@/hooks/useUserRestaurant";
 import { useOnboarding } from "@/hooks/useOnboarding";
+import { markOnboardingComplete } from "@/hooks/useOnboardingGuard";
 import OnboardingChat from "@/components/OnboardingChat";
 import ConfigPreviewCard from "@/components/ConfigPreviewCard";
 import { CheckCircle2 } from "lucide-react";
@@ -17,13 +18,16 @@ const OnboardingPage = () => {
   useEffect(() => {
     if (completed && !showSuccess) {
       setShowSuccess(true);
+      markOnboardingComplete();
+      localStorage.removeItem("onboarding_session_id");
       const timer = setTimeout(() => {
-        localStorage.removeItem("onboarding_session_id");
         navigate("/admin", { replace: true });
       }, 3000);
       return () => clearTimeout(timer);
     }
   }, [completed, showSuccess, navigate]);
+
+
 
   if (showSuccess) {
     return (
