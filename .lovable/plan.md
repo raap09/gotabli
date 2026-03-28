@@ -1,24 +1,16 @@
 
 
-## Atualizar `validators.ts` na Edge Function `onboarding-chat`
+## Adicionar system prompt e secret à Edge Function `onboarding-chat`
 
-### O que será feito
+### Alterações
 
-**Arquivo: `supabase/functions/onboarding-chat/validators.ts`**
+1. **Criar arquivo `supabase/functions/onboarding-chat/system_prompt_v6.txt`**
+   - Conteúdo: o system prompt v6 completo fornecido pelo usuário (instruções do agente de onboarding em português)
 
-O arquivo já existe com uma versão anterior. Será substituído pelo conteúdo fornecido, que é uma versão mais enxuta com:
+2. **Adicionar secret `ANTHROPIC_API_KEY`**
+   - Usar a ferramenta `add_secret` para solicitar ao usuário a chave da API Anthropic
+   - Necessária para o `callAnthropic()` no `index.ts` que já referencia `Deno.env.get("ANTHROPIC_API_KEY")`
 
-- Validações parciais por ferramenta (`validatePartial`) com mensagens de erro mais curtas
-- Validação do draft completo (`validateDraft`) antes de aplicar
-- Função `applyDraft` que persiste o draft em `establishment_config` e registra mudanças via `log_config_change`
-
-### Diferenças da versão atual
-- Mensagens de erro simplificadas (ex: "Nome é obrigatório." em vez de "Nome do estabelecimento é obrigatório.")
-- Remoção da validação de endereço com vírgula (`input.location.includes(",")`)
-- Remoção da validação de `max_capacity_per_slot` no `validateDraft`
-- Lógica idêntica em estrutura, apenas texto mais conciso
-
-### Impacto
-- `index.ts` já importa `validatePartial`, `validateDraft` e `applyDraft` — totalmente compatível
-- Nenhum outro arquivo afetado
+### Nota
+O `index.ts` já importa este arquivo via `Deno.readTextFile(new URL("./system_prompt_v6.txt", import.meta.url))` — após criar o arquivo, a função estará completa com todos os 4 arquivos necessários.
 
