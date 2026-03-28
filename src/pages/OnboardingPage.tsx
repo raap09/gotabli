@@ -18,8 +18,14 @@ const OnboardingPage = () => {
   useEffect(() => {
     if (completed && !showSuccess) {
       setShowSuccess(true);
+      markOnboardingComplete();
+      localStorage.removeItem("onboarding_session_id");
       const timer = setTimeout(() => {
-        localStorage.removeItem("onboarding_session_id");
+        navigate("/admin", { replace: true });
+      }, 3000);
+      return () => clearTimeout(timer);
+    }
+  }, [completed, showSuccess, navigate]);
         navigate("/admin", { replace: true });
       }, 3000);
       return () => clearTimeout(timer);
