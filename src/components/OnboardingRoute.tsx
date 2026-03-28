@@ -3,8 +3,6 @@ import { useOnboardingGuard } from "@/hooks/useOnboardingGuard";
 import OnboardingPage from "@/pages/OnboardingPage";
 import { Clock } from "lucide-react";
 
-const ASSISTANT_ENTRY_KEY = "onboarding_assistant_selected";
-
 const OnboardingRoute = () => {
   const { isLoading, isApproved, isOnboarded, user } = useOnboardingGuard();
 
@@ -39,9 +37,6 @@ const OnboardingRoute = () => {
       </div>
     );
   }
-
-  // Allow access via explicit choice or direct navigation (for resumption)
-  // The guard already verified the user is not fully onboarded
 
   return <OnboardingPage />;
 };

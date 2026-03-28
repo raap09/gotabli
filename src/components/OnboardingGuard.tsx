@@ -1,5 +1,5 @@
 import { Navigate, useNavigate } from "react-router-dom";
-import { useOnboardingGuard, markOnboardingComplete } from "@/hooks/useOnboardingGuard";
+import { useOnboardingGuard } from "@/hooks/useOnboardingGuard";
 import { supabase } from "@/integrations/supabase/client";
 import { Clock, MessageSquare, Settings } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -34,7 +34,7 @@ const WelcomeScreen = ({ restaurantName, restaurantId, userId }: { restaurantNam
     if (skipping || !restaurantId) return;
     setSkipping(true);
     try {
-      const { error } = await supabase.from("onboarding_sessions").insert({
+      await supabase.from("onboarding_sessions").insert({
         establishment_id: restaurantId,
         user_id: userId,
         status: "skipped",
@@ -42,16 +42,13 @@ const WelcomeScreen = ({ restaurantName, restaurantId, userId }: { restaurantNam
         config_draft: {},
         tools_called: [],
       });
-      if (error) console.error("Error inserting skipped session:", error);
+      navigate("/admin", { replace: true });
     } catch (err) {
       console.error("Error skipping onboarding:", err);
+      navigate("/admin", { replace: true });
+    } finally {
+      setSkipping(false);
     }
-    // Always proceed regardless of insert result
-    sessionStorage.removeItem(ASSISTANT_ENTRY_KEY);
-    localStorage.setItem(`onboarding_manual_mode_${restaurantId}`, "true");
-    markOnboardingComplete(restaurantId);
-    setSkipping(false);
-    navigate("/admin", { replace: true });
   };
 
   const handleAssistantStart = () => {
@@ -89,7 +86,7 @@ const WelcomeScreen = ({ restaurantName, restaurantId, userId }: { restaurantNam
 };
 
 const OnboardingGuard = ({ children }: OnboardingGuardProps) => {
-  const { isLoading, isApproved, isOnboarded, user, restaurant } = useOnboardingGuard();
+  const { isLoading, isApproved, isOnboarded, isManualMode, user, restaurant } = useOnboardingGuard();
 
   if (isLoading) {
     return (
@@ -106,9 +103,6 @@ const OnboardingGuard = ({ children }: OnboardingGuardProps) => {
   if (!isApproved) {
     return <PendingApprovalScreen />;
   }
-
-  // Allow through if user chose manual mode
-  const isManualMode = restaurant?.id && localStorage.getItem(`onboarding_manual_mode_${restaurant.id}`) === "true";
 
   if (!isOnboarded && !isManualMode) {
     return (

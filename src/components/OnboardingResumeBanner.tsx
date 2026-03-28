@@ -21,38 +21,23 @@ const OnboardingResumeBanner = ({ restaurantId }: OnboardingResumeBannerProps) =
       if (!restaurantId) return;
       if (sessionStorage.getItem(DISMISS_KEY(restaurantId)) === "true") return;
 
-      // Check if there's a completed/skipped session
-      const { data: doneSession } = await supabase
+      const { data: sessions } = await supabase
         .from("onboarding_sessions")
-        .select("id")
-        .eq("establishment_id", restaurantId)
-        .in("status", ["completed", "skipped"])
-        .limit(1)
-        .maybeSingle();
+        .select("status")
+        .eq("establishment_id", restaurantId);
 
       if (!isActive) return;
-      if (doneSession) {
+
+      const list = sessions || [];
+      const hasCompleted = list.some(s => s.status === "completed");
+
+      if (hasCompleted) {
         setBannerState("hidden");
         return;
       }
 
-      // Check if there's an in_progress session
-      const { data: inProgressSession } = await supabase
-        .from("onboarding_sessions")
-        .select("id")
-        .eq("establishment_id", restaurantId)
-        .eq("status", "in_progress")
-        .limit(1)
-        .maybeSingle();
-
-      if (!isActive) return;
-
-      if (inProgressSession) {
-        setBannerState("resume");
-      } else {
-        // No session at all — offer to start
-        setBannerState("start");
-      }
+      const hasInProgress = list.some(s => s.status === "in_progress");
+      setBannerState(hasInProgress ? "resume" : "start");
     };
 
     check();
