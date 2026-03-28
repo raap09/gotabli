@@ -42,7 +42,7 @@ export const useOnboarding = (establishmentId: string | null) => {
     const saved = localStorage.getItem(LS_KEY);
     if (saved) {
       setSessionId(saved);
-      getSessionProgress(saved).then(updateFromProgress);
+      getSessionProgress(saved).then((data) => updateFromProgress(data, true));
     }
   }, [establishmentId]);
 
