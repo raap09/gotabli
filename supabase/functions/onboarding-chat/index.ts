@@ -262,9 +262,14 @@ serve(async (req) => {
 
     let currentMessages = [...messages];
     let finalText = "";
+    let currentDraftState = sessionData?.config_draft || {};
+    let currentToolsCalledState = sessionData?.tools_called || [];
 
     for (let i = 0; i < 5; i++) {
-      const response = await callAnthropic(currentMessages);
+      const response = await callAnthropic(currentMessages, {
+        draft: currentDraftState,
+        toolsCalled: currentToolsCalledState,
+      });
 
       if (response.error) {
         console.error("Anthropic API error:", JSON.stringify(response.error));
@@ -286,8 +291,12 @@ serve(async (req) => {
           supabase,
           establishment_id,
           session_id: currentSessionId,
-          currentDraft: sessionData?.config_draft || {},
+          currentDraft: currentDraftState,
         });
+
+        if (result.updated_draft) currentDraftState = result.updated_draft;
+        if (result.tools_called) currentToolsCalledState = result.tools_called;
+
         toolResults.push({
           type: "tool_result",
           tool_use_id: tool.id,
@@ -317,9 +326,11 @@ serve(async (req) => {
     );
   } catch (err) {
     console.error("Edge function error:", err);
+    const message = err.message || "Internal error";
+    const status = message.toLowerCase().includes("rate limit") ? 429 : 500;
     return new Response(
-      JSON.stringify({ error: err.message || "Internal error" }),
-      { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      JSON.stringify({ error: message }),
+      { status, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   }
 });
@@ -330,7 +341,7 @@ async function handleTool(name: string, input: any, ctx: any) {
   if (name === "complete_onboarding") {
     const { data: session } = await supabase
       .from("onboarding_sessions")
-      .select("config_draft")
+      .select("config_draft, tools_called")
       .eq("id", session_id)
       .single();
 
@@ -346,7 +357,11 @@ async function handleTool(name: string, input: any, ctx: any) {
       })
       .eq("id", session_id);
 
-    return { success: true };
+    return {
+      success: true,
+      updated_draft: session.config_draft,
+      tools_called: session.tools_called || [],
+    };
   }
 
   const validation = validatePartial(name, input);
@@ -377,22 +392,81 @@ async function handleTool(name: string, input: any, ctx: any) {
     })
     .eq("id", session_id);
 
-  return { success: true };
+  return { success: true, updated_draft: updatedDraft, tools_called: toolsCalled };
 }
 
-function trimMessages(messages: any[], maxMessages = 12): any[] {
-  // Keep the last N messages to avoid exceeding token limits
-  const trimmed = messages.slice(-maxMessages);
-  return trimmed.map((m: any) => {
-    if (typeof m.content === "string" && m.content.length > 2000) {
-      return { ...m, content: m.content.slice(0, 2000) };
+function trimText(value: string, maxChars = 1200) {
+  return value.length > maxChars ? value.slice(-maxChars) : value;
+}
+
+function pruneJson(value: any, depth = 0): any {
+  if (value == null || typeof value === "number" || typeof value === "boolean") return value;
+  if (typeof value === "string") return trimText(value, 300);
+  if (depth >= 2) return typeof value === "object" ? "[compact]" : value;
+  if (Array.isArray(value)) return value.slice(0, 6).map((item) => pruneJson(item, depth + 1));
+
+  return Object.fromEntries(
+    Object.entries(value)
+      .slice(0, 10)
+      .map(([key, nested]) => [key, pruneJson(nested, depth + 1)])
+  );
+}
+
+function compactContent(content: any) {
+  if (typeof content === "string") return trimText(content, 1200);
+  if (!Array.isArray(content)) return pruneJson(content);
+
+  return content.slice(-4).map((block: any) => {
+    if (block?.type === "text") {
+      return { type: "text", text: trimText(block.text || "", 800) };
     }
-    return m;
+
+    if (block?.type === "tool_use") {
+      return {
+        type: "tool_use",
+        id: block.id,
+        name: block.name,
+        input: pruneJson(block.input),
+      };
+    }
+
+    if (block?.type === "tool_result") {
+      const rawContent = typeof block.content === "string" ? block.content : JSON.stringify(pruneJson(block.content));
+      return {
+        type: "tool_result",
+        tool_use_id: block.tool_use_id,
+        content: trimText(rawContent, 400),
+        is_error: !!block.is_error,
+      };
+    }
+
+    return pruneJson(block);
   });
 }
 
-async function callAnthropic(messages: any[]) {
-  const trimmed = trimMessages(messages);
+function buildContextMessage(ctx: { draft?: any; toolsCalled?: string[] }) {
+  const summary = {
+    draft: pruneJson(ctx.draft || {}),
+    tools_called: (ctx.toolsCalled || []).slice(-8),
+  };
+
+  return {
+    role: "user",
+    content: `CONTEXTO INTERNO DO ONBOARDING (não repetir literalmente): ${JSON.stringify(summary)}`,
+  };
+}
+
+function trimMessages(messages: any[], ctx: { draft?: any; toolsCalled?: string[] }, maxMessages = 6): any[] {
+  const trimmed = messages.slice(-maxMessages).map((m: any) => ({
+    role: m.role,
+    content: compactContent(m.content),
+  }));
+
+  return [buildContextMessage(ctx), ...trimmed];
+}
+
+async function callAnthropic(messages: any[], ctx: { draft?: any; toolsCalled?: string[] }) {
+  const trimmed = trimMessages(messages, ctx);
   const response = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
     headers: {
@@ -402,7 +476,7 @@ async function callAnthropic(messages: any[]) {
     },
     body: JSON.stringify({
       model: "claude-sonnet-4-20250514",
-      max_tokens: 600,
+      max_tokens: 512,
       system: SYSTEM_PROMPT,
       tools: onboardingTools,
       messages: trimmed,
