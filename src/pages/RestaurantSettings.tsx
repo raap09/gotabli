@@ -86,6 +86,12 @@ const RestaurantSettings = () => {
   // Detect operating mode
   const operatingMode: OperatingMode = tables.length > 0 ? "tables" : environments.length > 0 ? "environments" : "establishment";
 
+  // Map numeric day keys from agent draft to named day keys
+  const DRAFT_DAY_MAP: Record<string, string> = {
+    "0": "sunday", "1": "monday", "2": "tuesday", "3": "wednesday",
+    "4": "thursday", "5": "friday", "6": "saturday",
+  };
+
   useEffect(() => {
     if (!user) return;
     trackEvent({ eventType: "settings_accessed", category: "navigation" });
@@ -102,27 +108,65 @@ const RestaurantSettings = () => {
       if (!r) { setLoading(false); return; }
 
       setRestaurant(r);
+
+      // Fetch in-progress onboarding draft to merge partial agent progress
+      const { data: draftSession } = await supabase
+        .from("onboarding_sessions")
+        .select("config_draft")
+        .eq("establishment_id", r.id)
+        .eq("status", "in_progress")
+        .order("updated_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      const draft = (draftSession?.config_draft as Record<string, any>) || {};
+
       setForm({
-        name: r.name,
-        description: r.description,
-        location: r.location,
-        phone: r.phone,
+        name: draft.name ?? r.name,
+        description: draft.description ?? r.description,
+        location: draft.location ?? r.location,
+        phone: draft.phone ?? r.phone,
         slug: (r as any).slug || "",
-        table_duration_minutes: r.table_duration_minutes,
-        cancellation_hours: r.cancellation_hours,
-        environment_required: r.environment_required,
+        table_duration_minutes: draft.table_duration_minutes ?? r.table_duration_minutes,
+        cancellation_hours: draft.cancellation_hours ?? r.cancellation_hours,
+        environment_required: draft.environment_required ?? r.environment_required,
         images: r.images ?? [],
-        max_capacity_per_slot: (r as any).max_capacity_per_slot ?? null,
-        auto_confirm_reservations: (r as any).auto_confirm_reservations ?? false,
-        waitlist_priority_mode: (r as any).waitlist_priority_mode ?? "balanced",
-        waitlist_enabled: (r as any).waitlist_enabled ?? false,
-        max_people_per_reservation: (r as any).max_people_per_reservation ?? null,
+        max_capacity_per_slot: draft.max_capacity_per_slot ?? (r as any).max_capacity_per_slot ?? null,
+        auto_confirm_reservations: draft.auto_confirm_reservations ?? (r as any).auto_confirm_reservations ?? false,
+        waitlist_priority_mode: draft.waitlist_priority_mode ?? (r as any).waitlist_priority_mode ?? "balanced",
+        waitlist_enabled: draft.waitlist_enabled ?? (r as any).waitlist_enabled ?? false,
+        max_people_per_reservation: draft.max_people_per_reservation ?? (r as any).max_people_per_reservation ?? null,
       });
 
+      // Build days state: merge agent draft operating_days (numeric keys) with restaurant data (named keys)
       const opDays = (r.operating_days ?? {}) as import("@/lib/operating-hours").OperatingDays;
+      const draftOpDays = draft.operating_days as Record<string, any[] | null> | undefined;
+
       const daysState: Record<string, { enabled: boolean; open: string; close: string; open2: string; close2: string; hasPeriod2: boolean }> = {};
       for (const d of DAYS) {
-        if (opDays[d.key]) {
+        // Check if agent draft has this day (convert numeric to named)
+        const numericKey = Object.entries(DRAFT_DAY_MAP).find(([, v]) => v === d.key)?.[0];
+        const draftDay = draftOpDays && numericKey ? draftOpDays[numericKey] : undefined;
+
+        if (draftDay !== undefined) {
+          // Agent draft takes priority
+          if (draftDay === null) {
+            daysState[d.key] = { enabled: false, open: "11:00", close: "23:00", open2: "19:00", close2: "23:00", hasPeriod2: false };
+          } else if (Array.isArray(draftDay) && draftDay.length > 0) {
+            const p1 = draftDay[0];
+            const p2 = draftDay.length > 1 ? draftDay[1] : null;
+            daysState[d.key] = {
+              enabled: true,
+              open: p1.start || "11:00",
+              close: p1.end || "23:00",
+              open2: p2?.start || "19:00",
+              close2: p2?.end || "23:00",
+              hasPeriod2: !!p2,
+            };
+          } else {
+            daysState[d.key] = { enabled: false, open: "11:00", close: "23:00", open2: "19:00", close2: "23:00", hasPeriod2: false };
+          }
+        } else if (opDays[d.key]) {
           daysState[d.key] = {
             enabled: true,
             open: opDays[d.key].open,
