@@ -52,7 +52,9 @@ const OnboardingPage = () => {
           <h1 className="text-2xl font-bold text-foreground">Configuração Assistida</h1>
           <button
             onClick={() => {
-              markOnboardingComplete(restaurant?.id);
+              if (restaurant?.id) {
+                localStorage.setItem(`onboarding_manual_mode_${restaurant.id}`, "true");
+              }
               navigate("/admin", { replace: true });
             }}
             className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors"
