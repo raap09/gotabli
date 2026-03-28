@@ -380,7 +380,19 @@ async function handleTool(name: string, input: any, ctx: any) {
   return { success: true };
 }
 
+function trimMessages(messages: any[], maxMessages = 12): any[] {
+  // Keep the last N messages to avoid exceeding token limits
+  const trimmed = messages.slice(-maxMessages);
+  return trimmed.map((m: any) => {
+    if (typeof m.content === "string" && m.content.length > 2000) {
+      return { ...m, content: m.content.slice(0, 2000) };
+    }
+    return m;
+  });
+}
+
 async function callAnthropic(messages: any[]) {
+  const trimmed = trimMessages(messages);
   const response = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
     headers: {
@@ -390,10 +402,10 @@ async function callAnthropic(messages: any[]) {
     },
     body: JSON.stringify({
       model: "claude-sonnet-4-20250514",
-      max_tokens: 1024,
+      max_tokens: 600,
       system: SYSTEM_PROMPT,
       tools: onboardingTools,
-      messages,
+      messages: trimmed,
     }),
   });
   return response.json();
