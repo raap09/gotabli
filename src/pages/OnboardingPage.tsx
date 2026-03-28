@@ -26,11 +26,8 @@ const OnboardingPage = () => {
       return () => clearTimeout(timer);
     }
   }, [completed, showSuccess, navigate]);
-        navigate("/admin", { replace: true });
-      }, 3000);
-      return () => clearTimeout(timer);
-    }
-  }, [completed, showSuccess, navigate]);
+
+
 
   if (showSuccess) {
     return (
