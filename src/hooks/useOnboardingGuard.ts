@@ -1,18 +1,25 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { useUserRestaurant } from "@/hooks/useUserRestaurant";
 
+const ONBOARDED_FLAG = "onboarding_completed";
+
+export const markOnboardingComplete = () => {
+  localStorage.setItem(ONBOARDED_FLAG, "true");
+};
+
 export const useOnboardingGuard = () => {
   const { user, loading: authLoading, userRole } = useAuth();
   const { restaurant, loading: restaurantLoading } = useUserRestaurant();
-  const [isOnboarded, setIsOnboarded] = useState(false);
+
+  // Initialize from localStorage to prevent redirect loops
+  const [isOnboarded, setIsOnboarded] = useState(() => localStorage.getItem(ONBOARDED_FLAG) === "true");
   const [checkingOnboarding, setCheckingOnboarding] = useState(true);
 
   const isApproved = restaurant?.status === "approved";
 
   useEffect(() => {
-    // Superadmins and clients skip onboarding check
     if (userRole === "superadmin" || userRole === "client" || !restaurant) {
       setCheckingOnboarding(false);
       if (userRole === "superadmin") setIsOnboarded(true);
@@ -24,9 +31,15 @@ export const useOnboardingGuard = () => {
       return;
     }
 
+    // If localStorage already says completed, trust it immediately
+    if (localStorage.getItem(ONBOARDED_FLAG) === "true") {
+      setIsOnboarded(true);
+      setCheckingOnboarding(false);
+      return;
+    }
+
     const checkOnboarding = async () => {
       try {
-        // Check onboarding_sessions for completed status
         const { data: session } = await supabase
           .from("onboarding_sessions")
           .select("id")
@@ -37,11 +50,11 @@ export const useOnboardingGuard = () => {
 
         if (session) {
           setIsOnboarded(true);
+          localStorage.setItem(ONBOARDED_FLAG, "true");
           setCheckingOnboarding(false);
           return;
         }
 
-        // Check establishment_config for onboarding_completed
         const { data: config } = await supabase
           .from("establishment_config")
           .select("onboarding_completed")
@@ -50,7 +63,12 @@ export const useOnboardingGuard = () => {
           .limit(1)
           .maybeSingle();
 
-        setIsOnboarded(!!config);
+        if (config) {
+          setIsOnboarded(true);
+          localStorage.setItem(ONBOARDED_FLAG, "true");
+        } else {
+          setIsOnboarded(false);
+        }
       } catch (err) {
         console.error("Error checking onboarding status:", err);
         setIsOnboarded(false);
