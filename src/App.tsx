@@ -30,6 +30,7 @@ import DigitalMenuPublic from "./pages/DigitalMenuPublic";
 import ExperiencesAdmin from "./pages/ExperiencesAdmin";
 import ExperienceSuccess from "./pages/ExperienceSuccess";
 import AbraselLanding from "./pages/AbraselLanding";
+import OnboardingPage from "./pages/OnboardingPage";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -63,6 +64,7 @@ const App = () => (
               <Route path="/admin/waitlist" element={<ProtectedRoute><WaitlistPage /></ProtectedRoute>} />
               <Route path="/admin/menu-digital" element={<ProtectedRoute><DigitalMenuAdmin /></ProtectedRoute>} />
               <Route path="/admin/experiences" element={<ProtectedRoute><ExperiencesAdmin /></ProtectedRoute>} />
+              <Route path="/admin/onboarding" element={<ProtectedRoute><OnboardingPage /></ProtectedRoute>} />
               <Route path="/register-restaurant" element={<ProtectedRoute><RegisterRestaurant /></ProtectedRoute>} />
               <Route path="/superadmin" element={<ProtectedRoute requiredRole="superadmin"><SuperAdminDashboard /></ProtectedRoute>} />
               <Route path="/superadmin/communications" element={<ProtectedRoute requiredRole="superadmin"><SuperAdminCommunications /></ProtectedRoute>} />
