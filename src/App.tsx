@@ -6,6 +6,8 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { AuthProvider } from "@/contexts/AuthContext";
 import MainLayout from "@/components/MainLayout";
 import ProtectedRoute from "@/components/ProtectedRoute";
+import OnboardingGuard from "@/components/OnboardingGuard";
+import OnboardingRoute from "@/components/OnboardingRoute";
 import Index from "./pages/Index";
 import Login from "./pages/Login";
 import Signup from "./pages/Signup";
@@ -30,7 +32,6 @@ import DigitalMenuPublic from "./pages/DigitalMenuPublic";
 import ExperiencesAdmin from "./pages/ExperiencesAdmin";
 import ExperienceSuccess from "./pages/ExperienceSuccess";
 import AbraselLanding from "./pages/AbraselLanding";
-import OnboardingPage from "./pages/OnboardingPage";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -43,7 +44,11 @@ const App = () => (
       <BrowserRouter>
         <AuthProvider>
           <Routes>
+            {/* Onboarding route — clean, outside MainLayout */}
+            <Route path="/admin/onboarding" element={<OnboardingRoute />} />
+
             <Route element={<MainLayout />}>
+              {/* Public routes */}
               <Route path="/" element={<Index />} />
               <Route path="/login" element={<Login />} />
               <Route path="/signup" element={<Signup />} />
@@ -56,19 +61,25 @@ const App = () => (
               <Route path="/menu/:slug" element={<DigitalMenuPublic />} />
               <Route path="/restaurants/:id" element={<RestaurantDetail />} />
               <Route path="/my-reservations" element={<MyReservations />} />
-              <Route path="/admin" element={<ProtectedRoute><AdminDashboard /></ProtectedRoute>} />
-              <Route path="/admin/settings" element={<ProtectedRoute><RestaurantSettings /></ProtectedRoute>} />
-              <Route path="/admin/customers" element={<ProtectedRoute><CustomerManagement /></ProtectedRoute>} />
-              <Route path="/admin/analytics" element={<ProtectedRoute><RestaurantAnalytics /></ProtectedRoute>} />
-              <Route path="/admin/subscription" element={<ProtectedRoute><SubscriptionPage /></ProtectedRoute>} />
-              <Route path="/admin/waitlist" element={<ProtectedRoute><WaitlistPage /></ProtectedRoute>} />
-              <Route path="/admin/menu-digital" element={<ProtectedRoute><DigitalMenuAdmin /></ProtectedRoute>} />
-              <Route path="/admin/experiences" element={<ProtectedRoute><ExperiencesAdmin /></ProtectedRoute>} />
-              <Route path="/admin/onboarding" element={<ProtectedRoute><OnboardingPage /></ProtectedRoute>} />
+
+              {/* Admin routes — guarded by OnboardingGuard */}
+              <Route path="/admin" element={<OnboardingGuard><AdminDashboard /></OnboardingGuard>} />
+              <Route path="/admin/settings" element={<OnboardingGuard><RestaurantSettings /></OnboardingGuard>} />
+              <Route path="/admin/customers" element={<OnboardingGuard><CustomerManagement /></OnboardingGuard>} />
+              <Route path="/admin/analytics" element={<OnboardingGuard><RestaurantAnalytics /></OnboardingGuard>} />
+              <Route path="/admin/subscription" element={<OnboardingGuard><SubscriptionPage /></OnboardingGuard>} />
+              <Route path="/admin/waitlist" element={<OnboardingGuard><WaitlistPage /></OnboardingGuard>} />
+              <Route path="/admin/menu-digital" element={<OnboardingGuard><DigitalMenuAdmin /></OnboardingGuard>} />
+              <Route path="/admin/experiences" element={<OnboardingGuard><ExperiencesAdmin /></OnboardingGuard>} />
+
+              {/* Register restaurant — protected but no onboarding guard */}
               <Route path="/register-restaurant" element={<ProtectedRoute><RegisterRestaurant /></ProtectedRoute>} />
+
+              {/* Superadmin routes — no onboarding guard */}
               <Route path="/superadmin" element={<ProtectedRoute requiredRole="superadmin"><SuperAdminDashboard /></ProtectedRoute>} />
               <Route path="/superadmin/communications" element={<ProtectedRoute requiredRole="superadmin"><SuperAdminCommunications /></ProtectedRoute>} />
             </Route>
+
             <Route path="/abrasel" element={<AbraselLanding />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
