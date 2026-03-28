@@ -636,6 +636,44 @@ export type Database = {
           },
         ]
       }
+      establishment_config: {
+        Row: {
+          config: Json
+          created_at: string
+          establishment_id: string
+          id: string
+          last_updated_by: string
+          onboarding_completed: boolean
+          updated_at: string
+        }
+        Insert: {
+          config?: Json
+          created_at?: string
+          establishment_id: string
+          id?: string
+          last_updated_by?: string
+          onboarding_completed?: boolean
+          updated_at?: string
+        }
+        Update: {
+          config?: Json
+          created_at?: string
+          establishment_id?: string
+          id?: string
+          last_updated_by?: string
+          onboarding_completed?: boolean
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "establishment_config_establishment_id_fkey"
+            columns: ["establishment_id"]
+            isOneToOne: true
+            referencedRelation: "restaurants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       experience_bookings: {
         Row: {
           cancelled_at: string | null
