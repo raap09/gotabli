@@ -1,6 +1,11 @@
+import { useNavigate } from "react-router-dom";
 import { Navigate } from "react-router-dom";
-import { useOnboardingGuard } from "@/hooks/useOnboardingGuard";
-import { Clock } from "lucide-react";
+import { useOnboardingGuard, markOnboardingComplete } from "@/hooks/useOnboardingGuard";
+import { supabase } from "@/integrations/supabase/client";
+import { Clock, MessageSquare, Settings } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { useState } from "react";
 
 interface OnboardingGuardProps {
   children: React.ReactNode;
@@ -20,8 +25,55 @@ const PendingApprovalScreen = () => (
   </div>
 );
 
+const WelcomeScreen = ({ restaurantName, restaurantId, userId }: { restaurantName: string; restaurantId: string; userId: string }) => {
+  const navigate = useNavigate();
+  const [skipping, setSkipping] = useState(false);
+
+  const handleSkip = async () => {
+    setSkipping(true);
+    await supabase.from("onboarding_sessions").insert({
+      establishment_id: restaurantId,
+      user_id: userId,
+      status: "skipped",
+      messages: [],
+      config_draft: {},
+      tools_called: [],
+    });
+    markOnboardingComplete(restaurantId);
+    navigate("/admin", { replace: true });
+  };
+
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-background px-4">
+      <Card className="w-full max-w-md">
+        <CardContent className="space-y-6 p-8 text-center">
+          <h1 className="font-serif text-2xl font-bold text-foreground">Bem-vindo ao GoTabli!</h1>
+          <p className="text-muted-foreground">
+            Vamos configurar o <span className="font-medium text-foreground">{restaurantName}</span>. Como prefere continuar?
+          </p>
+          <div className="space-y-3">
+            <Button className="w-full gap-2" onClick={() => navigate("/admin/onboarding")}>
+              <MessageSquare className="h-4 w-4" />
+              Configurar com assistente
+            </Button>
+            <Button
+              variant="outline"
+              className="w-full gap-2"
+              onClick={handleSkip}
+              disabled={skipping}
+            >
+              <Settings className="h-4 w-4" />
+              {skipping ? "Salvando..." : "Configurar manualmente"}
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+};
+
 const OnboardingGuard = ({ children }: OnboardingGuardProps) => {
-  const { isLoading, isApproved, isOnboarded, user } = useOnboardingGuard();
+  const { isLoading, isApproved, isOnboarded, user, restaurant } = useOnboardingGuard();
 
   if (isLoading) {
     return (
@@ -40,7 +92,13 @@ const OnboardingGuard = ({ children }: OnboardingGuardProps) => {
   }
 
   if (!isOnboarded) {
-    return <Navigate to="/admin/onboarding" replace />;
+    return (
+      <WelcomeScreen
+        restaurantName={restaurant?.name || "seu restaurante"}
+        restaurantId={restaurant?.id || ""}
+        userId={user.id}
+      />
+    );
   }
 
   return <>{children}</>;
