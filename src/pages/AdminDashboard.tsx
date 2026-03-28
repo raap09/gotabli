@@ -19,6 +19,7 @@ import type { Tables } from "@/integrations/supabase/types";
 import { sendReservationEmail, notifyAdminCancellation } from "@/lib/email";
 import { trackEvent } from "@/lib/analytics";
 import { useSubscription } from "@/hooks/useSubscription";
+import OnboardingResumeBanner from "@/components/OnboardingResumeBanner";
 
 type ReservationRow = Tables<"reservations">;
 
@@ -253,6 +254,7 @@ const AdminDashboard = () => {
 
   return (
     <div className="container py-8 sm:py-12">
+      {restaurant && <OnboardingResumeBanner restaurantId={restaurant.id} />}
       {/* Header */}
       <div className="mb-6 flex items-center justify-between">
         <div>
