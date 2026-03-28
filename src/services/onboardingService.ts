@@ -27,7 +27,7 @@ export async function sendOnboardingMessage(
 export async function getSessionProgress(sessionId: string) {
   const { data } = await supabase
     .from("onboarding_sessions")
-    .select("config_draft, tools_called, current_step, status")
+    .select("config_draft, tools_called, current_step, status, messages")
     .eq("id", sessionId)
     .single();
   return data;

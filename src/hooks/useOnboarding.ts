@@ -17,12 +17,22 @@ export const useOnboarding = (establishmentId: string | null) => {
   const [loading, setLoading] = useState(false);
   const [completed, setCompleted] = useState(false);
 
-  const updateFromProgress = (data: Awaited<ReturnType<typeof getSessionProgress>>) => {
+  const updateFromProgress = (data: Awaited<ReturnType<typeof getSessionProgress>>, restoreMessages = false) => {
     if (!data) return;
     setConfigDraft((data.config_draft as Record<string, Json>) ?? {});
     setToolsCalled(data.tools_called ?? []);
     if (data.status === "completed") {
       setCompleted(true);
+    }
+    // Restore chat messages from saved session
+    if (restoreMessages && data.messages) {
+      const savedMessages = data.messages as Array<{ role: string; content: any }>;
+      const chatMessages: ChatMessage[] = savedMessages
+        .filter((m) => typeof m.content === "string" && (m.role === "user" || m.role === "assistant"))
+        .map((m) => ({ role: m.role as "user" | "assistant", content: m.content }));
+      if (chatMessages.length > 0) {
+        setMessages(chatMessages);
+      }
     }
   };
 
@@ -32,7 +42,7 @@ export const useOnboarding = (establishmentId: string | null) => {
     const saved = localStorage.getItem(LS_KEY);
     if (saved) {
       setSessionId(saved);
-      getSessionProgress(saved).then(updateFromProgress);
+      getSessionProgress(saved).then((data) => updateFromProgress(data, true));
     }
   }, [establishmentId]);
 
