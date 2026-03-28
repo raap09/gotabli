@@ -31,19 +31,26 @@ const WelcomeScreen = ({ restaurantName, restaurantId, userId }: { restaurantNam
   const [skipping, setSkipping] = useState(false);
 
   const handleSkip = async () => {
+    if (skipping || !restaurantId) return;
     setSkipping(true);
-    await supabase.from("onboarding_sessions").insert({
-      establishment_id: restaurantId,
-      user_id: userId,
-      status: "skipped",
-      messages: [],
-      config_draft: {},
-      tools_called: [],
-    });
-    sessionStorage.removeItem(ASSISTANT_ENTRY_KEY);
-    localStorage.setItem(`onboarding_manual_mode_${restaurantId}`, "true");
-    markOnboardingComplete(restaurantId);
-    navigate("/admin", { replace: true });
+    try {
+      await supabase.from("onboarding_sessions").insert({
+        establishment_id: restaurantId,
+        user_id: userId,
+        status: "skipped",
+        messages: [],
+        config_draft: {},
+        tools_called: [],
+      });
+      sessionStorage.removeItem(ASSISTANT_ENTRY_KEY);
+      localStorage.setItem(`onboarding_manual_mode_${restaurantId}`, "true");
+      markOnboardingComplete(restaurantId);
+      navigate("/admin", { replace: true });
+    } catch (err) {
+      console.error("Error skipping onboarding:", err);
+    } finally {
+      setSkipping(false);
+    }
   };
 
   const handleAssistantStart = () => {
