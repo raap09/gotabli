@@ -1,5 +1,4 @@
-import { useNavigate } from "react-router-dom";
-import { Navigate } from "react-router-dom";
+import { Navigate, useNavigate } from "react-router-dom";
 import { useOnboardingGuard, markOnboardingComplete } from "@/hooks/useOnboardingGuard";
 import { supabase } from "@/integrations/supabase/client";
 import { Clock, MessageSquare, Settings } from "lucide-react";
@@ -10,6 +9,8 @@ import { useState } from "react";
 interface OnboardingGuardProps {
   children: React.ReactNode;
 }
+
+const ASSISTANT_ENTRY_KEY = "onboarding_assistant_selected";
 
 const PendingApprovalScreen = () => (
   <div className="flex min-h-screen items-center justify-center bg-background px-4">
@@ -39,8 +40,14 @@ const WelcomeScreen = ({ restaurantName, restaurantId, userId }: { restaurantNam
       config_draft: {},
       tools_called: [],
     });
+    sessionStorage.removeItem(ASSISTANT_ENTRY_KEY);
     markOnboardingComplete(restaurantId);
     navigate("/admin", { replace: true });
+  };
+
+  const handleAssistantStart = () => {
+    sessionStorage.setItem(ASSISTANT_ENTRY_KEY, "true");
+    navigate("/admin/onboarding");
   };
 
   return (
@@ -52,7 +59,7 @@ const WelcomeScreen = ({ restaurantName, restaurantId, userId }: { restaurantNam
             Vamos configurar o <span className="font-medium text-foreground">{restaurantName}</span>. Como prefere continuar?
           </p>
           <div className="space-y-3">
-            <Button className="w-full gap-2" onClick={() => navigate("/admin/onboarding")}>
+            <Button className="w-full gap-2" onClick={handleAssistantStart}>
               <MessageSquare className="h-4 w-4" />
               Configurar com assistente
             </Button>

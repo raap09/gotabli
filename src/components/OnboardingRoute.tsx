@@ -3,6 +3,8 @@ import { useOnboardingGuard } from "@/hooks/useOnboardingGuard";
 import OnboardingPage from "@/pages/OnboardingPage";
 import { Clock } from "lucide-react";
 
+const ASSISTANT_ENTRY_KEY = "onboarding_assistant_selected";
+
 const OnboardingRoute = () => {
   const { isLoading, isApproved, isOnboarded, user } = useOnboardingGuard();
 
@@ -36,6 +38,10 @@ const OnboardingRoute = () => {
         </div>
       </div>
     );
+  }
+
+  if (sessionStorage.getItem(ASSISTANT_ENTRY_KEY) !== "true") {
+    return <Navigate to="/admin" replace />;
   }
 
   return <OnboardingPage />;
