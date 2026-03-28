@@ -273,6 +273,54 @@ export type Database = {
           },
         ]
       }
+      config_change_log: {
+        Row: {
+          applied_at: string
+          establishment_id: string
+          field_path: string
+          id: string
+          session_id: string | null
+          source: string
+          value_after: Json
+          value_before: Json | null
+        }
+        Insert: {
+          applied_at?: string
+          establishment_id: string
+          field_path: string
+          id?: string
+          session_id?: string | null
+          source?: string
+          value_after: Json
+          value_before?: Json | null
+        }
+        Update: {
+          applied_at?: string
+          establishment_id?: string
+          field_path?: string
+          id?: string
+          session_id?: string | null
+          source?: string
+          value_after?: Json
+          value_before?: Json | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "config_change_log_establishment_id_fkey"
+            columns: ["establishment_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "config_change_log_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "onboarding_sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       customers: {
         Row: {
           created_at: string
@@ -1119,6 +1167,53 @@ export type Database = {
         }
         Relationships: []
       }
+      onboarding_sessions: {
+        Row: {
+          config_draft: Json
+          created_at: string
+          current_step: number
+          establishment_id: string
+          id: string
+          messages: Json
+          status: string
+          tools_called: string[]
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          config_draft?: Json
+          created_at?: string
+          current_step?: number
+          establishment_id: string
+          id?: string
+          messages?: Json
+          status?: string
+          tools_called?: string[]
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          config_draft?: Json
+          created_at?: string
+          current_step?: number
+          establishment_id?: string
+          id?: string
+          messages?: Json
+          status?: string
+          tools_called?: string[]
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "onboarding_sessions_establishment_id_fkey"
+            columns: ["establishment_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       products: {
         Row: {
           billing_interval: string
@@ -1912,6 +2007,17 @@ export type Database = {
         Returns: boolean
       }
       is_superadmin: { Args: never; Returns: boolean }
+      log_config_change: {
+        Args: {
+          p_establishment_id: string
+          p_field_path: string
+          p_session_id: string
+          p_source?: string
+          p_value_after: Json
+          p_value_before: Json
+        }
+        Returns: undefined
+      }
       suggest_waitlist_match: {
         Args: { _limit?: number; _table_id: string }
         Returns: {
