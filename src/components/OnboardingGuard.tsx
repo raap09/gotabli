@@ -53,7 +53,6 @@ const WelcomeScreen = ({ restaurantName, restaurantId, userId }: { restaurantNam
     setSkipping(false);
     navigate("/admin", { replace: true });
   };
-  };
 
   const handleAssistantStart = () => {
     sessionStorage.setItem(ASSISTANT_ENTRY_KEY, "true");
