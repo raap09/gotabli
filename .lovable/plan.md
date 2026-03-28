@@ -1,18 +1,24 @@
 
 
-## Criar arquivo `tools_v2.ts` na Edge Function `onboarding-chat`
+## Atualizar `validators.ts` na Edge Function `onboarding-chat`
 
 ### O que será feito
 
-**Arquivo: `supabase/functions/onboarding-chat/tools_v2.ts`**
+**Arquivo: `supabase/functions/onboarding-chat/validators.ts`**
 
-O arquivo já existe com uma versão anterior mais verbosa. Será substituído pelo conteúdo fornecido, que é uma versão mais limpa com:
+O arquivo já existe com uma versão anterior. Será substituído pelo conteúdo fornecido, que é uma versão mais enxuta com:
 
-- 8 definições de ferramentas de onboarding (`set_establishment_info`, `set_operating_hours`, `set_operating_mode`, `set_reservation_policy`, `set_noshow_policy`, `set_waitlist_mode`, `set_messages`, `complete_onboarding`)
-- Export `TOOL_FIELD_MAP` com tipo `Record<string, string[]>`
-- Remoção do export `ALLOWED_FIELDS_PER_TOOL` que existia na versão anterior
+- Validações parciais por ferramenta (`validatePartial`) com mensagens de erro mais curtas
+- Validação do draft completo (`validateDraft`) antes de aplicar
+- Função `applyDraft` que persiste o draft em `establishment_config` e registra mudanças via `log_config_change`
+
+### Diferenças da versão atual
+- Mensagens de erro simplificadas (ex: "Nome é obrigatório." em vez de "Nome do estabelecimento é obrigatório.")
+- Remoção da validação de endereço com vírgula (`input.location.includes(",")`)
+- Remoção da validação de `max_capacity_per_slot` no `validateDraft`
+- Lógica idêntica em estrutura, apenas texto mais conciso
 
 ### Impacto
-- O `index.ts` já importa `onboardingTools` e `TOOL_FIELD_MAP` deste arquivo — compatível
-- A remoção de `ALLOWED_FIELDS_PER_TOOL` não afeta o `index.ts` (não é importado lá)
+- `index.ts` já importa `validatePartial`, `validateDraft` e `applyDraft` — totalmente compatível
+- Nenhum outro arquivo afetado
 
