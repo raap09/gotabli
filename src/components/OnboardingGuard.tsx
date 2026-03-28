@@ -34,7 +34,7 @@ const WelcomeScreen = ({ restaurantName, restaurantId, userId }: { restaurantNam
     if (skipping || !restaurantId) return;
     setSkipping(true);
     try {
-      await supabase.from("onboarding_sessions").insert({
+      const { error } = await supabase.from("onboarding_sessions").insert({
         establishment_id: restaurantId,
         user_id: userId,
         status: "skipped",
@@ -42,15 +42,17 @@ const WelcomeScreen = ({ restaurantName, restaurantId, userId }: { restaurantNam
         config_draft: {},
         tools_called: [],
       });
-      sessionStorage.removeItem(ASSISTANT_ENTRY_KEY);
-      localStorage.setItem(`onboarding_manual_mode_${restaurantId}`, "true");
-      markOnboardingComplete(restaurantId);
-      navigate("/admin", { replace: true });
+      if (error) console.error("Error inserting skipped session:", error);
     } catch (err) {
       console.error("Error skipping onboarding:", err);
-    } finally {
-      setSkipping(false);
     }
+    // Always proceed regardless of insert result
+    sessionStorage.removeItem(ASSISTANT_ENTRY_KEY);
+    localStorage.setItem(`onboarding_manual_mode_${restaurantId}`, "true");
+    markOnboardingComplete(restaurantId);
+    setSkipping(false);
+    navigate("/admin", { replace: true });
+  };
   };
 
   const handleAssistantStart = () => {
