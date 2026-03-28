@@ -423,19 +423,35 @@ function getActiveTools(toolsCalled: string[]) {
   );
 }
 
-function buildMessages(fullHistory: any[], configDraft: Record<string, any>) {
-  const contextMessage = {
-    role: "user" as const,
-    content: `Dados já confirmados e registrados até agora:\n${JSON.stringify(configDraft, null, 2)}\n\nContinue a conversa a partir deste ponto.`
-  };
+function buildMessages(
+  fullHistory: any[],
+  configDraft: Record<string, any>,
+  restaurant: { name: string; location: string; phone: string } | null
+) {
+  const recentHistory = fullHistory.length <= 4
+    ? fullHistory
+    : fullHistory.slice(-4);
 
-  const recentHistory = fullHistory.slice(-4);
+  // Na primeira mensagem, injeta o contexto do restaurante
+  if (fullHistory.length === 0 && restaurant) {
+    return [
+      {
+        role: "user",
+        content: `Contexto do estabelecimento (já cadastrado, não perguntar):\nNome: ${restaurant.name}\nEndereço: ${restaurant.location}\nTelefone: ${restaurant.phone || "não informado"}\n\nEsta é a primeira mensagem do dono. Inicie o onboarding.`
+      }
+    ];
+  }
 
-  if (fullHistory.length === 0) return [];
+  // Histórico existente — injeta o draft como contexto
+  if (fullHistory.length > 4) {
+    const contextMessage = {
+      role: "user" as const,
+      content: `Dados já confirmados:\n${JSON.stringify(configDraft, null, 2)}\n\nContinue a conversa.`
+    };
+    return [contextMessage, ...recentHistory];
+  }
 
-  if (fullHistory.length <= 4) return fullHistory;
-
-  return [contextMessage, ...recentHistory];
+  return recentHistory;
 }
 
 async function callAnthropic(messages: any[], tools: any[]) {
