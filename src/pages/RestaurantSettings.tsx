@@ -12,7 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
-import { ArrowLeft, Plus, Trash2, Save, Copy, Link2, Info, Mail, MessageSquare, Bell, Sparkles, Shield, QrCode } from "lucide-react";
+import { ArrowLeft, Plus, Trash2, Save, Copy, Link2, Info, Mail, MessageSquare, Bell, Sparkles, Shield } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import ImageUpload from "@/components/ImageUpload";
 import GuaranteeSettings from "@/components/GuaranteeSettings";
@@ -381,7 +381,6 @@ const RestaurantSettings = () => {
           <TabsTrigger value="blocks">Bloqueios</TabsTrigger>
           <TabsTrigger value="communication" className="gap-1"><Bell className="h-3.5 w-3.5" />Comunicação</TabsTrigger>
           <TabsTrigger value="guarantee" className="gap-1"><Shield className="h-3.5 w-3.5" />Garantia</TabsTrigger>
-          <TabsTrigger value="digital-menu" className="gap-1"><QrCode className="h-3.5 w-3.5" />Menu Digital</TabsTrigger>
         </TabsList>
 
         {/* General */}
@@ -417,17 +416,6 @@ const RestaurantSettings = () => {
               <div className="space-y-2">
                 <Label>Descrição</Label>
                 <Textarea value={form.description} onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))} rows={3} />
-              </div>
-              <div className="rounded-lg border border-primary/20 bg-primary/5 p-3">
-                <div className="flex items-center justify-between gap-3">
-                  <div>
-                    <p className="text-sm font-medium">Menu Digital</p>
-                    <p className="text-xs text-muted-foreground">Edite o cardápio estruturado, PDF, link público e QR code.</p>
-                  </div>
-                  <Button type="button" variant="outline" size="sm" onClick={() => navigate("/admin/menu-digital")} className="gap-2">
-                    <QrCode className="h-4 w-4" />Abrir
-                  </Button>
-                </div>
               </div>
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-2">
