@@ -158,9 +158,9 @@ const RestaurantPublic = () => {
   useEffect(() => {
     if (!slug) return;
     const fetchRestaurant = async () => {
+      // Fetch by slug (any status, owner sees pending; public sees approved)
       const { data } = await (supabase.from("restaurants").select("*") as any)
         .eq("slug", slug)
-        .eq("status", "approved")
         .maybeSingle();
       setRestaurant(data);
       setLoading(false);

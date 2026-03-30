@@ -22,7 +22,7 @@ const OnboardingRoute = () => {
     return <Navigate to="/admin" replace />;
   }
 
-  if (!isApproved) {
+  if (!canAccessPanel) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-background px-4">
         <div className="max-w-md text-center space-y-4">
