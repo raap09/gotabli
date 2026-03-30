@@ -4,7 +4,7 @@ import OnboardingPage from "@/pages/OnboardingPage";
 import { Clock } from "lucide-react";
 
 const OnboardingRoute = () => {
-  const { isLoading, isApproved, isOnboarded, user } = useOnboardingGuard();
+  const { isLoading, canAccessPanel, isOnboarded, user } = useOnboardingGuard();
 
   if (isLoading) {
     return (
