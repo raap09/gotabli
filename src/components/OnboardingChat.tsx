@@ -110,6 +110,7 @@ const OnboardingChat = ({ messages, loading, onSend }: OnboardingChatProps) => {
       <form onSubmit={handleSubmit} className="border-t px-4 py-3">
         <div className="flex gap-2">
           <Input
+            ref={inputRef}
             value={input}
             onChange={(e) => setInput(e.target.value)}
             placeholder="Digite sua mensagem..."

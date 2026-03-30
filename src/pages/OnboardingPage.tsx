@@ -50,7 +50,7 @@ const OnboardingPage = () => {
             className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors"
           >
             <Settings className="h-4 w-4" />
-            Configurar manualmente
+            Ir para página do gestor
           </button>
         </div>
         <div className="grid gap-6 lg:grid-cols-3" style={{ height: "calc(100vh - 140px)" }}>
