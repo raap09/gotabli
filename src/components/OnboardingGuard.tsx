@@ -85,22 +85,8 @@ const WelcomeScreen = ({ restaurantName, restaurantId, userId }: { restaurantNam
   );
 };
 
-const RejectedScreen = () => (
-  <div className="flex min-h-screen items-center justify-center bg-background px-4">
-    <div className="max-w-md text-center space-y-4">
-      <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-destructive/10">
-        <Clock className="h-8 w-8 text-destructive" />
-      </div>
-      <h1 className="text-2xl font-bold text-foreground">Cadastro reprovado</h1>
-      <p className="text-muted-foreground">
-        Seu cadastro foi reprovado. Entre em contato com o suporte para mais informações.
-      </p>
-    </div>
-  </div>
-);
-
 const OnboardingGuard = ({ children }: OnboardingGuardProps) => {
-  const { isLoading, canAccessPanel, isRejected, isOnboarded, isManualMode, user, restaurant } = useOnboardingGuard();
+  const { isLoading, canAccessPanel, isOnboarded, isManualMode, user, restaurant } = useOnboardingGuard();
 
   if (isLoading) {
     return (
@@ -112,10 +98,6 @@ const OnboardingGuard = ({ children }: OnboardingGuardProps) => {
 
   if (!user) {
     return <Navigate to="/login" replace />;
-  }
-
-  if (isRejected) {
-    return <RejectedScreen />;
   }
 
   if (!canAccessPanel) {
