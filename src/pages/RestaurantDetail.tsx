@@ -221,6 +221,18 @@ const RestaurantDetail = () => {
     return <div className="container py-20 text-center text-muted-foreground">Restaurante não encontrado.</div>;
   }
 
+  if (restaurant.status !== "approved") {
+    return (
+      <div className="flex min-h-[70vh] items-center justify-center px-4">
+        <div className="max-w-md text-center">
+          <h1 className="font-serif text-2xl font-bold text-foreground">
+            Este restaurante ainda não está aceitando reservas online.
+          </h1>
+        </div>
+      </div>
+    );
+  }
+
   // Should we show environment selection?
   const showEnvironmentPicker = (mode === "tables" && hasEnvironments) || mode === "environments";
 

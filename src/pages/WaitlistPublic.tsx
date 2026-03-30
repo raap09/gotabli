@@ -38,7 +38,6 @@ const WaitlistPublic = () => {
         .from("restaurants")
         .select("*")
         .eq("slug", slug)
-        .eq("status", "approved")
         .maybeSingle();
 
       setRestaurant(rest);
