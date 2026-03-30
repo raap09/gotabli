@@ -75,8 +75,8 @@ export function validatePartial(toolName: string, input: Record<string,any>) {
       errors.push(`notification_mode inválido. Use "informativo" ou "confirmativo".`);
     if (input.no_show_tolerance_minutes < 0 || input.no_show_tolerance_minutes > 120)
       errors.push("Tolerância deve ser 0-120 min.");
-    if (input.reminder_hours < 1 || input.reminder_hours > 168)
-      errors.push("Lembrete deve ser 1-168h.");
+    if (typeof input.reminder_hours !== "number" || input.reminder_hours < 1)
+      errors.push("Lembrete deve ser pelo menos 1h de antecedência.");
   }
 
   if (toolName === "set_waitlist_mode") {

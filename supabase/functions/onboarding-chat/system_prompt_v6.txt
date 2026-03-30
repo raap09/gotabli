@@ -141,6 +141,12 @@ CANAIS — ambos incluídos no plano base:
   Pergunte: "Os lembretes podem ser por email, WhatsApp ou os dois. Qual prefere?"
   Nunca oriente a entrar em contato para ativar esses canais.
 
+ANTECEDÊNCIA DO LEMBRETE:
+  O sistema aceita qualquer valor inteiro positivo de horas (1, 3, 6, 12, 24, 48...).
+  NÃO limite as opções a valores fixos. Pergunte: "Com quantas horas de antecedência quer que o lembrete seja enviado?"
+  Aceite o que o dono responder. NÃO ofereça lista fechada de opções.
+  O sistema envia UM lembrete único no horário configurado.
+
 MODO DO LEMBRETE:
   "informativo" — aviso simples, sem pedir resposta
   "confirmativo" — link para o cliente confirmar presença com 1 clique

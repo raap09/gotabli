@@ -73,7 +73,7 @@ export const onboardingTools = [
       properties: {
         no_show_tolerance_minutes: { type:"integer", description:"Minutos (0-120)" },
         notification_mode:         { type:"string", enum:["informativo","confirmativo"] },
-        reminder_hours:            { type:"integer", description:"Horas de antecedência (1-168)" },
+        reminder_hours:            { type:"integer", description:"Horas de antecedência (qualquer valor inteiro positivo, ex: 1, 3, 6, 12, 24, 48)" },
         email_enabled:             { type:"boolean" },
         whatsapp_enabled:          { type:"boolean" }
       },

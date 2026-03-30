@@ -1,10 +1,11 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useUserRestaurant } from "@/hooks/useUserRestaurant";
 import { useOnboarding } from "@/hooks/useOnboarding";
 import OnboardingChat from "@/components/OnboardingChat";
 import ConfigPreviewCard from "@/components/ConfigPreviewCard";
-import { CheckCircle2, Settings } from "lucide-react";
+import { Settings } from "lucide-react";
+import { toast } from "sonner";
 
 const OnboardingPage = () => {
   const { restaurant } = useUserRestaurant();
@@ -12,33 +13,13 @@ const OnboardingPage = () => {
     restaurant?.id ?? null
   );
   const navigate = useNavigate();
-  const [showSuccess, setShowSuccess] = useState(false);
 
   useEffect(() => {
-    if (completed && !showSuccess) {
-      setShowSuccess(true);
-      const timer = setTimeout(() => {
-        navigate("/admin", { replace: true });
-      }, 3000);
-      return () => clearTimeout(timer);
+    if (completed) {
+      toast.success("Configuração concluída! Seu restaurante está pronto para receber reservas.");
+      navigate("/admin", { replace: true });
     }
-  }, [completed, showSuccess, navigate]);
-
-  if (showSuccess) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-background px-4">
-        <div className="max-w-md text-center space-y-4">
-          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-primary/10">
-            <CheckCircle2 className="h-8 w-8 text-primary" />
-          </div>
-          <h1 className="text-2xl font-bold text-foreground">Configuração concluída!</h1>
-          <p className="text-muted-foreground">
-            Seu restaurante está pronto para receber reservas.
-          </p>
-        </div>
-      </div>
-    );
-  }
+  }, [completed, navigate]);
 
   return (
     <div className="flex min-h-screen flex-col bg-background">
@@ -50,7 +31,7 @@ const OnboardingPage = () => {
             className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors"
           >
             <Settings className="h-4 w-4" />
-            Configurar manualmente
+            Ir para página do gestor
           </button>
         </div>
         <div className="grid gap-6 lg:grid-cols-3" style={{ height: "calc(100vh - 140px)" }}>
