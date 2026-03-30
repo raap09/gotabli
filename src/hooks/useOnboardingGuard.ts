@@ -56,7 +56,7 @@ export const useOnboardingGuard = () => {
     };
 
     checkOnboarding();
-  }, [restaurant, isApproved, userRole]);
+  }, [restaurant, canAccessPanel, userRole]);
 
   const isLoading = authLoading || restaurantLoading || checkingOnboarding;
 
