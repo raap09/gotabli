@@ -20,9 +20,17 @@ interface OnboardingChatProps {
 const OnboardingChat = ({ messages, loading, onSend }: OnboardingChatProps) => {
   const [input, setInput] = useState("");
   const bottomRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages, loading]);
+
+  useEffect(() => {
+    const lastMsg = messages[messages.length - 1];
+    if (lastMsg?.role === "assistant" && !loading) {
+      setTimeout(() => inputRef.current?.focus(), 100);
+    }
   }, [messages, loading]);
 
   const handleSubmit = (e: React.FormEvent) => {
