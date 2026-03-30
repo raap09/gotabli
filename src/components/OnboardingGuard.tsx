@@ -114,7 +114,11 @@ const OnboardingGuard = ({ children }: OnboardingGuardProps) => {
     return <Navigate to="/login" replace />;
   }
 
-  if (!isApproved) {
+  if (isRejected) {
+    return <RejectedScreen />;
+  }
+
+  if (!canAccessPanel) {
     return <PendingApprovalScreen />;
   }
 
