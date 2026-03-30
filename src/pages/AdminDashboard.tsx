@@ -256,6 +256,7 @@ const AdminDashboard = () => {
   return (
     <div className="container py-8 sm:py-12">
       {restaurant && <OnboardingResumeBanner restaurantId={restaurant.id} />}
+      {restaurant && restaurant.status === "pending" && <PendingSetupBanner restaurantId={restaurant.id} />}
       {/* Header */}
       <div className="mb-6 flex items-center justify-between">
         <div>
