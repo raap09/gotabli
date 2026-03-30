@@ -42,10 +42,11 @@ const WelcomeScreen = ({ restaurantName, restaurantId, userId }: { restaurantNam
         config_draft: {},
         tools_called: [],
       });
-      navigate("/admin", { replace: true });
+      // Force full page reload so the guard re-fetches onboarding state
+      window.location.href = "/admin";
     } catch (err) {
       console.error("Error skipping onboarding:", err);
-      navigate("/admin", { replace: true });
+      window.location.href = "/admin";
     } finally {
       setSkipping(false);
     }
