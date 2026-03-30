@@ -543,6 +543,19 @@ const RestaurantPublic = () => {
     );
   }
 
+  // Pending restaurants show a simple "not accepting reservations" message
+  if (restaurant.status !== "approved") {
+    return (
+      <div className="flex min-h-[70vh] items-center justify-center px-4">
+        <div className="max-w-md text-center space-y-4">
+          <h1 className="font-serif text-2xl font-bold text-foreground">
+            Este restaurante ainda não está aceitando reservas online.
+          </h1>
+        </div>
+      </div>
+    );
+  }
+
   const selectedDate = date ? new Date(date + "T00:00:00") : undefined;
   const formattedDate = selectedDate
     ? format(selectedDate, "dd 'de' MMMM", { locale: ptBR })
