@@ -158,9 +158,9 @@ const RestaurantPublic = () => {
   useEffect(() => {
     if (!slug) return;
     const fetchRestaurant = async () => {
+      // Fetch by slug (any status, owner sees pending; public sees approved)
       const { data } = await (supabase.from("restaurants").select("*") as any)
         .eq("slug", slug)
-        .eq("status", "approved")
         .maybeSingle();
       setRestaurant(data);
       setLoading(false);
@@ -539,6 +539,19 @@ const RestaurantPublic = () => {
     return (
       <div className="flex min-h-[70vh] items-center justify-center px-4 text-center text-muted-foreground">
         Restaurante não encontrado.
+      </div>
+    );
+  }
+
+  // Pending restaurants show a simple "not accepting reservations" message
+  if (restaurant.status !== "approved") {
+    return (
+      <div className="flex min-h-[70vh] items-center justify-center px-4">
+        <div className="max-w-md text-center space-y-4">
+          <h1 className="font-serif text-2xl font-bold text-foreground">
+            Este restaurante ainda não está aceitando reservas online.
+          </h1>
+        </div>
       </div>
     );
   }

@@ -51,9 +51,9 @@ const RegisterRestaurant = () => {
             <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-primary/10">
               <CheckCircle2 className="h-8 w-8 text-primary" />
             </div>
-            <h2 className="font-serif text-2xl font-bold">Sua conta está em análise</h2>
+            <h2 className="font-serif text-2xl font-bold">Restaurante cadastrado!</h2>
             <p className="text-sm text-muted-foreground">
-              Recebemos seu cadastro e ele será analisado em breve. Você receberá uma notificação quando for aprovado.
+              Seu restaurante foi cadastrado com sucesso. Agora configure os detalhes para ativar suas reservas online.
             </p>
             <Button className="w-full" onClick={() => navigate("/admin")}>
               Ir para o painel
