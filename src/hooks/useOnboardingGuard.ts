@@ -12,6 +12,9 @@ export const useOnboardingGuard = () => {
   const [checkingOnboarding, setCheckingOnboarding] = useState(true);
 
   const isApproved = restaurant?.status === "approved";
+  const isPending = restaurant?.status === "pending";
+  const isRejected = restaurant?.status === "rejected" || restaurant?.status === "suspended";
+  const canAccessPanel = isApproved || isPending;
 
   useEffect(() => {
     if (userRole === "superadmin") {
@@ -25,7 +28,7 @@ export const useOnboardingGuard = () => {
       return;
     }
 
-    if (!isApproved) {
+    if (!canAccessPanel) {
       setCheckingOnboarding(false);
       return;
     }
