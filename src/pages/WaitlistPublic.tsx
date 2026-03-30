@@ -123,6 +123,18 @@ const WaitlistPublic = () => {
     );
   }
 
+  if (restaurant.status !== "approved") {
+    return (
+      <div className="flex min-h-[70vh] items-center justify-center px-4">
+        <div className="max-w-md text-center">
+          <h1 className="font-serif text-2xl font-bold text-foreground">
+            Este restaurante ainda não está aceitando reservas online.
+          </h1>
+        </div>
+      </div>
+    );
+  }
+
   // ─── CONFIRMED ────────────────────────────
   if (step === "confirmed") {
     return (
