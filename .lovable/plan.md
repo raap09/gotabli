@@ -1,76 +1,34 @@
 
 
-## Problem Analysis
+## Mapeamento Completo de Funcionalidades — GoTabli (DOCX)
 
-Tratoria Pereira has the following state in the database:
-- Restaurant status: `approved`
-- Two onboarding sessions: one `in_progress`, one `skipped`
-- No `establishment_config` record at all
+### Objetivo
+Gerar um documento DOCX profissional e estruturado com todas as funcionalidades do GoTabli, baseado na análise real do código-fonte, pronto para uso em marketing, vendas e treinamento.
 
-The welcome screen and resume banner never appear because of **two compounding bugs**:
+### Estrutura do Documento
 
-1. **localStorage caching bypasses DB checks**: When "Configurar manualmente" is clicked, `markOnboardingComplete()` sets `onboarding_completed_${id} = true` in localStorage. On next login, the guard reads this flag and immediately sets `isOnboarded = true` without ever checking the database. The welcome screen is permanently skipped.
+**Capa**: GoTabli — Mapeamento de Funcionalidades do Produto
 
-2. **Banner treats "skipped" as fully done**: The `OnboardingResumeBanner` checks for sessions with status `completed` or `skipped`. Finding the "skipped" session, it sets `bannerState = "hidden"`. But "skipped" means "chose manual mode" — the banner should still appear offering to start/resume the assistant.
+**10 Blocos Funcionais** (identificados no código):
 
-**Result**: The user gets dumped into the dashboard with no guidance and half-configured settings.
+1. **Reservas Online** — Link público, fluxo mobile-first 2 etapas, seleção de data/horário/pessoas, preferência de ambiente, confirmação automática ou manual, limite de pessoas por reserva
+2. **Agenda Operacional** — Visão semanal/mensal, KPIs em tempo real (pessoas hoje, confirmadas, pendentes, ocupação %), confirmação em lote, check-in, no-show, edição de reservas, busca por nome/telefone
+3. **Fila de Espera Inteligente** — Página pública self-service com QR Code, 3 algoritmos de prioridade (FIFO, Balanced, Max Occupancy), scoring inteligente de sugestões por mesa, realtime via WebSocket, notificações WhatsApp/Email
+4. **Experiências Gastronômicas** — Catálogo visual, experiências fechadas ou add-ons, pré-pagamento via Stripe, controle de capacidade por data, dias/horários/ambientes específicos, precificação por pessoa ou reserva
+5. **Comunicação Automatizada** — E-mail e WhatsApp integrados, lembretes informativos ou confirmativos, antecedência livre (qualquer hora), notificação ao admin de nova reserva, notificação de cancelamento
+6. **Taxa de Reserva Garantida** — Pré-autorização Stripe (hold), captura automática em no-show, estorno em cancelamento, liberação no check-in, regras condicionais (fins de semana, horário de pico, grupos, datas, ambientes), modo teste
+7. **CRM Operacional** — Sincronização automática por telefone, métricas de fidelidade (visitas, taxa no-show), tags personalizadas, notas internas, histórico de comunicações, preferência de ambiente
+8. **Analytics e Relatórios** — Períodos diário/semanal/mensal/custom, taxa de ocupação por modo, heatmap de reservas, relatório financeiro de garantias, analytics de experiências, tendências comparativas
+9. **Cardápio Digital** — Categorias e itens com preços, QR Code para impressão, link público dedicado, controle de visibilidade, analytics de visualização
+10. **Gestão e Onboarding** — Agente de IA conversacional (8 passos), 3 modos de operação (mesas/ambientes/estabelecimento), horários com 2 períodos, bloqueios de data/horário, ambientes com capacidade, assinaturas e add-ons
 
----
+**Para cada funcionalidade**: Nome, O que é, Problema que resolve, Como funciona, Valor para o restaurante, Diferencial competitivo, Uso de tecnologia, Oportunidade de monetização
 
-## Plan
+**Seção Final**: 5 maiores diferenciais, GoTabli vs WhatsApp, GoTabli vs concorrentes (GetIn/SevenRooms)
 
-### 1. Fix `useOnboardingGuard.ts` — Remove localStorage caching
-
-- Remove `markOnboardingComplete` function entirely (it's the root cause of stale state)
-- Remove all `localStorage.getItem(getFlag(...))` checks
-- Always query the database for the actual session status
-- Consider `isOnboarded = true` ONLY when a session with status `completed` exists (not `skipped`)
-- `skipped` sessions mean "manual mode chosen" — the guard should let the user through to the dashboard, but NOT consider them fully onboarded
-
-New guard logic:
-```text
-DB has "completed" session → isOnboarded = true, let through
-DB has "skipped" session (no completed) → isOnboarded = false, but manualMode = true → let through
-DB has only "in_progress" or nothing → isOnboarded = false, manualMode = false → show WelcomeScreen
-```
-
-### 2. Fix `OnboardingGuard.tsx` — Derive manual mode from DB, not localStorage
-
-- Remove `localStorage.getItem('onboarding_manual_mode_...')` check
-- Add `isManualMode` to the return value of `useOnboardingGuard` (true when skipped session exists but no completed session)
-- `handleSkip` should only insert the skipped session and navigate — no `markOnboardingComplete`, no localStorage flags
-- `handleAssistantStart` remains the same (sets sessionStorage flag, navigates to `/admin/onboarding`)
-
-### 3. Fix `OnboardingResumeBanner.tsx` — Show banner when not fully completed
-
-- Change the "hidden" condition to ONLY hide when a `completed` session exists
-- If an `in_progress` session exists → show "Retomar assistente"
-- If only `skipped` (or no sessions) → show "Iniciar assistente"
-- Keep sessionStorage-based dismissal (resets on new browser session)
-
-### 4. Clean up `OnboardingPage.tsx` and `OnboardingRoute.tsx`
-
-- Remove all `localStorage.removeItem` calls for `onboarding_manual_mode_*` and `onboarding_completed_*`
-- On completion, the guard will naturally detect the `completed` session from DB
-- The "Configurar manualmente" link on the onboarding page should just navigate to `/admin` (the guard will detect the in_progress session and let through since it's not blocking — only "no session at all" blocks)
-
-### 5. Update `useOnboardingGuard` return shape
-
-Return `{ isLoading, isApproved, isOnboarded, isManualMode, user, restaurant }` where:
-- `isOnboarded` = has `completed` session
-- `isManualMode` = has `skipped` session (but no `completed`)
-
-Guard renders:
-- `!isOnboarded && !isManualMode` → WelcomeScreen
-- `!isOnboarded && isManualMode` → children (dashboard) + banner will show
-- `isOnboarded` → children (dashboard), banner hidden
-
----
-
-### Files to modify
-- `src/hooks/useOnboardingGuard.ts` — remove localStorage caching, add `isManualMode`, remove `markOnboardingComplete`
-- `src/components/OnboardingGuard.tsx` — use `isManualMode` from hook, simplify skip handler
-- `src/components/OnboardingResumeBanner.tsx` — only hide on `completed`, not `skipped`
-- `src/pages/OnboardingPage.tsx` — remove localStorage cleanup, use DB state
-- `src/components/OnboardingRoute.tsx` — minor cleanup of completion check
+### Implementação Técnica
+- Gerar via `docx-js` (Node.js)
+- Formatação profissional com estilos de heading, tabelas, cores da marca
+- Output: `/mnt/documents/gotabli_mapeamento_funcionalidades.docx`
+- QA visual obrigatório (conversão PDF → imagens → inspeção)
 
