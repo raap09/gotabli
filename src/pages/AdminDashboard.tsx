@@ -20,6 +20,7 @@ import { sendReservationEmail, notifyAdminCancellation } from "@/lib/email";
 import { trackEvent } from "@/lib/analytics";
 import { useSubscription } from "@/hooks/useSubscription";
 import OnboardingResumeBanner from "@/components/OnboardingResumeBanner";
+import PendingSetupBanner from "@/components/PendingSetupBanner";
 
 type ReservationRow = Tables<"reservations">;
 
