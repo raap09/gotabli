@@ -35,7 +35,7 @@ const WelcomeScreen = ({ restaurantName, restaurantId, userId }: { restaurantNam
     if (skipping || !restaurantId) return;
     setSkipping(true);
     try {
-      await supabase.from("onboarding_sessions").insert({
+      const { error } = await supabase.from("onboarding_sessions").insert({
         establishment_id: restaurantId,
         user_id: userId,
         status: "skipped",
@@ -43,12 +43,16 @@ const WelcomeScreen = ({ restaurantName, restaurantId, userId }: { restaurantNam
         config_draft: {},
         tools_called: [],
       });
-      // Force full page reload so the guard re-fetches onboarding state
+      if (error) {
+        console.error("Error skipping onboarding:", error);
+        toast.error("Erro ao salvar. Tente novamente.");
+        setSkipping(false);
+        return;
+      }
       window.location.href = "/admin";
     } catch (err) {
       console.error("Error skipping onboarding:", err);
-      window.location.href = "/admin";
-    } finally {
+      toast.error("Erro ao salvar. Tente novamente.");
       setSkipping(false);
     }
   };
