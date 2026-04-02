@@ -22,12 +22,7 @@ export const useOnboardingGuard = () => {
       return;
     }
 
-    if (userRole === "client" || !restaurant) {
-      setCheckingOnboarding(false);
-      return;
-    }
-
-    if (!canAccessPanel) {
+    if (!restaurant) {
       setCheckingOnboarding(false);
       return;
     }
@@ -55,7 +50,7 @@ export const useOnboardingGuard = () => {
     };
 
     checkOnboarding();
-  }, [restaurant, canAccessPanel, userRole]);
+  }, [restaurant, userRole]);
 
   const isLoading = authLoading || restaurantLoading || checkingOnboarding;
 
