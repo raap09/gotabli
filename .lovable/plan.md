@@ -1,34 +1,54 @@
 
+Objetivo
 
-## Mapeamento Completo de Funcionalidades — GoTabli (DOCX)
+- Fazer o botão "Configurar manualmente" realmente liberar o dashboard após salvar o modo manual.
 
-### Objetivo
-Gerar um documento DOCX profissional e estruturado com todas as funcionalidades do GoTabli, baseado na análise real do código-fonte, pronto para uso em marketing, vendas e treinamento.
+Causa provável
 
-### Estrutura do Documento
+- O problema está em `src/hooks/useOnboardingGuard.ts`.
+- Hoje o hook faz early return quando `userRole === "client"`.
+- Como restaurantes pendentes continuam com role `client`, o app não consulta `onboarding_sessions` para esse usuário.
+- Resultado: mesmo salvando `status: "skipped"`, ao voltar para `/admin` o guard continua entendendo que o onboarding ainda não foi escolhido e renderiza a tela de escolha novamente.
 
-**Capa**: GoTabli — Mapeamento de Funcionalidades do Produto
+Implementação
 
-**10 Blocos Funcionais** (identificados no código):
+1. Ajustar `src/hooks/useOnboardingGuard.ts`
+- Remover a dependência de `userRole === "client"` para decidir se deve checar onboarding.
+- Regra correta:
+  - `superadmin`: bypass total
+  - sem restaurante: não pode seguir
+  - com restaurante: sempre consultar `onboarding_sessions`
+- Manter a derivação do estado assim:
+  - `isOnboarded`: existe sessão `completed`
+  - `isManualMode`: não existe `completed` e existe `skipped`
 
-1. **Reservas Online** — Link público, fluxo mobile-first 2 etapas, seleção de data/horário/pessoas, preferência de ambiente, confirmação automática ou manual, limite de pessoas por reserva
-2. **Agenda Operacional** — Visão semanal/mensal, KPIs em tempo real (pessoas hoje, confirmadas, pendentes, ocupação %), confirmação em lote, check-in, no-show, edição de reservas, busca por nome/telefone
-3. **Fila de Espera Inteligente** — Página pública self-service com QR Code, 3 algoritmos de prioridade (FIFO, Balanced, Max Occupancy), scoring inteligente de sugestões por mesa, realtime via WebSocket, notificações WhatsApp/Email
-4. **Experiências Gastronômicas** — Catálogo visual, experiências fechadas ou add-ons, pré-pagamento via Stripe, controle de capacidade por data, dias/horários/ambientes específicos, precificação por pessoa ou reserva
-5. **Comunicação Automatizada** — E-mail e WhatsApp integrados, lembretes informativos ou confirmativos, antecedência livre (qualquer hora), notificação ao admin de nova reserva, notificação de cancelamento
-6. **Taxa de Reserva Garantida** — Pré-autorização Stripe (hold), captura automática em no-show, estorno em cancelamento, liberação no check-in, regras condicionais (fins de semana, horário de pico, grupos, datas, ambientes), modo teste
-7. **CRM Operacional** — Sincronização automática por telefone, métricas de fidelidade (visitas, taxa no-show), tags personalizadas, notas internas, histórico de comunicações, preferência de ambiente
-8. **Analytics e Relatórios** — Períodos diário/semanal/mensal/custom, taxa de ocupação por modo, heatmap de reservas, relatório financeiro de garantias, analytics de experiências, tendências comparativas
-9. **Cardápio Digital** — Categorias e itens com preços, QR Code para impressão, link público dedicado, controle de visibilidade, analytics de visualização
-10. **Gestão e Onboarding** — Agente de IA conversacional (8 passos), 3 modos de operação (mesas/ambientes/estabelecimento), horários com 2 períodos, bloqueios de data/horário, ambientes com capacidade, assinaturas e add-ons
+2. Ajustar `src/components/OnboardingGuard.tsx`
+- Manter o botão manual criando a sessão com `status: "skipped"`.
+- Melhorar o fluxo para evitar loop silencioso:
+  - só recarregar/redirecionar se o insert der certo
+  - se falhar, mostrar erro ao usuário em vez de mandar para `/admin` mesmo assim
+- Se quiser deixar mais limpo, trocar o reload forçado por um refetch explícito do onboarding state; mas o mínimo necessário é corrigir o hook.
 
-**Para cada funcionalidade**: Nome, O que é, Problema que resolve, Como funciona, Valor para o restaurante, Diferencial competitivo, Uso de tecnologia, Oportunidade de monetização
+Impacto esperado
 
-**Seção Final**: 5 maiores diferenciais, GoTabli vs WhatsApp, GoTabli vs concorrentes (GetIn/SevenRooms)
+- Restaurante pendente continua entrando no painel.
+- Ao clicar em “Configurar manualmente”, o dashboard abre normalmente.
+- Ao acessar `/admin` novamente, o usuário não volta para a tela de escolha.
+- O fluxo “Configurar com assistente” continua funcionando.
+- Superadmin segue sem impacto.
 
-### Implementação Técnica
-- Gerar via `docx-js` (Node.js)
-- Formatação profissional com estilos de heading, tabelas, cores da marca
-- Output: `/mnt/documents/gotabli_mapeamento_funcionalidades.docx`
-- QA visual obrigatório (conversão PDF → imagens → inspeção)
+Validação
 
+- Usuário pendente com restaurante entra em `/admin`
+- Clica em “Configurar manualmente”
+- Dashboard abre
+- Atualiza a página e continua no dashboard
+- Entra em `/admin/onboarding` e o assistente continua acessível
+- Usuário sem restaurante continua sem acesso ao painel administrativo
+
+Detalhes técnicos
+
+- Arquivos principais:
+  - `src/hooks/useOnboardingGuard.ts`
+  - `src/components/OnboardingGuard.tsx`
+- Não precisa migração de banco; a tabela `onboarding_sessions` já suporta o fluxo. O bug é de lógica no frontend.
