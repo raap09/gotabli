@@ -4,7 +4,7 @@ import OnboardingPage from "@/pages/OnboardingPage";
 import { Clock } from "lucide-react";
 
 const OnboardingRoute = () => {
-  const { isLoading, canAccessPanel, isOnboarded, user } = useOnboardingGuard();
+  const { isLoading, onboardingStatus, user } = useOnboardingGuard();
 
   if (isLoading) {
     return (
@@ -18,11 +18,11 @@ const OnboardingRoute = () => {
     return <Navigate to="/login" replace />;
   }
 
-  if (isOnboarded) {
+  if (onboardingStatus === "completed" || onboardingStatus === "manual") {
     return <Navigate to="/admin" replace />;
   }
 
-  if (!canAccessPanel) {
+  if (onboardingStatus === "no_restaurant") {
     return (
       <div className="flex min-h-screen items-center justify-center bg-background px-4">
         <div className="max-w-md text-center space-y-4">
