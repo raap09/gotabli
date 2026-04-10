@@ -357,6 +357,11 @@ const ReservationAgenda = ({
               Hoje — {format(new Date(), "dd/MM/yyyy")}
             </h3>
             <div className="flex items-center gap-2">
+              {todayLate.length > 0 && (
+                <Badge variant="outline" className="border-red-400/50 text-red-700 gap-1">
+                  <AlertTriangle className="h-3 w-3" />{todayLate.length} atrasado{todayLate.length > 1 ? "s" : ""}
+                </Badge>
+              )}
               {todayPending.length > 0 && (
                 <Badge variant="outline" className="border-amber-400/50 text-amber-700 gap-1">
                   <Clock className="h-3 w-3" />{todayPending.length} pendente{todayPending.length > 1 ? "s" : ""}
