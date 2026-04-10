@@ -483,7 +483,7 @@ const RestaurantSettings = () => {
       </Card>
 
       <Tabs defaultValue="general">
-        <TabsList className="mb-6 flex-wrap">
+        <TabsList className="mb-6 w-full overflow-x-auto flex-nowrap justify-start">
           <TabsTrigger value="general">Geral</TabsTrigger>
           <TabsTrigger value="reservations">Reservas</TabsTrigger>
           <TabsTrigger value="hours">Horários</TabsTrigger>
