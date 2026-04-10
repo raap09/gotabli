@@ -159,7 +159,7 @@ const ReservationAgenda = ({
     const tags = customer?.tags ?? [];
     const prefEnv = envName(r.preferred_environment_id) || envName(customer?.preferred_environment_id);
     const isCheckedIn = r.status === "checked_in";
-    const c = cfg(r.status);
+    const c = cfg(r.status, r);
 
     return (
       <Card
@@ -252,7 +252,7 @@ const ReservationAgenda = ({
 
   // ─── Calendar chip ───
   const renderReservationChip = (r: ReservationRow, compact = false) => {
-    const c = cfg(r.status);
+    const c = cfg(r.status, r);
     return (
       <button
         key={r.id}
@@ -476,7 +476,7 @@ const ReservationAgenda = ({
   const renderDetailDialog = () => {
     if (!selectedReservation) return null;
     const r = selectedReservation;
-    const c = cfg(r.status);
+    const c = cfg(r.status, r);
     const customer = getCustomerByPhone(r.guest_phone);
 
     return (
