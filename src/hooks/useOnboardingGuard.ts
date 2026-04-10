@@ -1,31 +1,47 @@
-import { useEffect, useState } from "react"; // v2
+import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { useUserRestaurant } from "@/hooks/useUserRestaurant";
+
+export type OnboardingStatus = "loading" | "completed" | "manual" | "not_started" | "no_restaurant";
 
 export const useOnboardingGuard = () => {
   const { user, loading: authLoading, userRole } = useAuth();
   const { restaurant, loading: restaurantLoading } = useUserRestaurant();
 
-  const [isOnboarded, setIsOnboarded] = useState(false);
-  const [isManualMode, setIsManualMode] = useState(false);
-  const [checkingOnboarding, setCheckingOnboarding] = useState(true);
+  const [onboardingStatus, setOnboardingStatus] = useState<OnboardingStatus>("loading");
 
-  const isApproved = restaurant?.status === "approved";
-  const isPending = restaurant?.status !== "approved";
-  const canAccessPanel = !!restaurant;
+  // Derive whether all prerequisites are ready
+  const prereqsReady = !authLoading && (!!user ? userRole !== null : true) && !restaurantLoading;
 
   useEffect(() => {
-    if (userRole === "superadmin") {
-      setIsOnboarded(true);
-      setCheckingOnboarding(false);
+    // If prerequisites aren't ready, stay in loading
+    if (!prereqsReady) {
+      setOnboardingStatus("loading");
       return;
     }
 
-    if (!restaurant) {
-      setCheckingOnboarding(false);
+    // No user — caller handles redirect, but we're not loading
+    if (!user) {
+      setOnboardingStatus("no_restaurant");
       return;
     }
+
+    // Superadmin bypasses onboarding
+    if (userRole === "superadmin") {
+      setOnboardingStatus("completed");
+      return;
+    }
+
+    // No restaurant found
+    if (!restaurant) {
+      setOnboardingStatus("no_restaurant");
+      return;
+    }
+
+    // Have restaurant — check onboarding sessions
+    let cancelled = false;
+    setOnboardingStatus("loading");
 
     const checkOnboarding = async () => {
       try {
@@ -34,25 +50,44 @@ export const useOnboardingGuard = () => {
           .select("status")
           .eq("establishment_id", restaurant.id);
 
+        if (cancelled) return;
+
         const list = sessions || [];
         const hasCompleted = list.some(s => s.status === "completed");
         const hasSkipped = list.some(s => s.status === "skipped");
 
-        setIsOnboarded(hasCompleted);
-        setIsManualMode(!hasCompleted && hasSkipped);
+        if (hasCompleted) {
+          setOnboardingStatus("completed");
+        } else if (hasSkipped) {
+          setOnboardingStatus("manual");
+        } else {
+          setOnboardingStatus("not_started");
+        }
       } catch (err) {
         console.error("Error checking onboarding status:", err);
-        setIsOnboarded(false);
-        setIsManualMode(false);
-      } finally {
-        setCheckingOnboarding(false);
+        if (!cancelled) {
+          setOnboardingStatus("not_started");
+        }
       }
     };
 
     checkOnboarding();
-  }, [restaurant, userRole]);
+    return () => { cancelled = true; };
+  }, [prereqsReady, user, userRole, restaurant]);
 
-  const isLoading = authLoading || restaurantLoading || checkingOnboarding || (!!user && userRole === null);
+  const isLoading = onboardingStatus === "loading";
+  const canAccessPanel = !!restaurant;
+  const isOnboarded = onboardingStatus === "completed";
+  const isManualMode = onboardingStatus === "manual";
 
-  return { isLoading, isApproved, isPending, canAccessPanel, isOnboarded, isManualMode, userRole, user, restaurant };
+  return {
+    isLoading,
+    onboardingStatus,
+    canAccessPanel,
+    isOnboarded,
+    isManualMode,
+    userRole,
+    user,
+    restaurant,
+  };
 };
