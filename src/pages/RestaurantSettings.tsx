@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, FormEvent } from "react";
 import { trackEvent } from "@/lib/analytics";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -12,7 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
-import { ArrowLeft, Plus, Trash2, Save, Copy, Link2, Info, Mail, MessageSquare, Bell, Sparkles, Shield } from "lucide-react";
+import { ArrowLeft, Plus, Trash2, Save, Copy, Link2, Info, Mail, MessageSquare, Bell, Sparkles, Shield, User } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import ImageUpload from "@/components/ImageUpload";
 import GuaranteeSettings from "@/components/GuaranteeSettings";
@@ -44,6 +44,110 @@ const MODE_INFO: Record<OperatingMode, { label: string; description: string }> =
   tables: { label: "Controle por mesas", description: "Cada reserva é associada a uma mesa. Overbooking impossível." },
   environments: { label: "Controle por ambientes", description: "Capacidade controlada por ambiente. Sem alocação individual de mesas." },
   establishment: { label: "Controle global", description: "Capacidade controlada pelo limite total do estabelecimento por horário." },
+};
+
+const AccountSettings = ({ userEmail }: { userEmail: string }) => {
+  const [newEmail, setNewEmail] = useState("");
+  const [emailLoading, setEmailLoading] = useState(false);
+  const [emailError, setEmailError] = useState("");
+
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [passwordLoading, setPasswordLoading] = useState(false);
+  const [passwordError, setPasswordError] = useState("");
+
+  const handleEmailChange = async (e: FormEvent) => {
+    e.preventDefault();
+    setEmailError("");
+    const trimmed = newEmail.trim();
+    if (!trimmed) return;
+    if (trimmed === userEmail) {
+      setEmailError("O novo email é igual ao email atual.");
+      return;
+    }
+    setEmailLoading(true);
+    const { error } = await supabase.auth.updateUser({ email: trimmed });
+    setEmailLoading(false);
+    if (error) {
+      toast.error(error.message);
+    } else {
+      toast.success(`Link de confirmação enviado para ${trimmed}. A alteração só será efetivada após você clicar no link.`);
+      setNewEmail("");
+    }
+  };
+
+  const handlePasswordChange = async (e: FormEvent) => {
+    e.preventDefault();
+    setPasswordError("");
+    if (newPassword.length < 8) {
+      setPasswordError("A senha deve ter pelo menos 8 caracteres.");
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setPasswordError("As senhas não coincidem.");
+      return;
+    }
+    setPasswordLoading(true);
+    const { error } = await supabase.auth.updateUser({ password: newPassword });
+    setPasswordLoading(false);
+    if (error) {
+      toast.error(error.message);
+    } else {
+      toast.success("Senha alterada com sucesso.");
+      setNewPassword("");
+      setConfirmPassword("");
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <Card>
+        <CardHeader>
+          <CardTitle>Alterar email</CardTitle>
+          <CardDescription>Um link de confirmação será enviado para o novo endereço. O email atual permanece ativo até a confirmação.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <form onSubmit={handleEmailChange} className="space-y-4">
+            <div className="space-y-2">
+              <Label>Email atual</Label>
+              <Input value={userEmail} disabled className="bg-muted" />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="new-email">Novo email</Label>
+              <Input id="new-email" type="email" required placeholder="novo@email.com" value={newEmail} onChange={(e) => { setNewEmail(e.target.value); setEmailError(""); }} />
+              {emailError && <p className="text-sm text-destructive">{emailError}</p>}
+            </div>
+            <Button type="submit" disabled={emailLoading || !newEmail.trim()}>
+              {emailLoading ? "Enviando..." : "Alterar email"}
+            </Button>
+          </form>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Alterar senha</CardTitle>
+          <CardDescription>A nova senha será aplicada imediatamente após a confirmação.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <form onSubmit={handlePasswordChange} className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="new-password">Nova senha</Label>
+              <Input id="new-password" type="password" required placeholder="Mínimo 8 caracteres" value={newPassword} onChange={(e) => { setNewPassword(e.target.value); setPasswordError(""); }} />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="confirm-password">Confirmar nova senha</Label>
+              <Input id="confirm-password" type="password" required placeholder="Repita a nova senha" value={confirmPassword} onChange={(e) => { setConfirmPassword(e.target.value); setPasswordError(""); }} />
+              {passwordError && <p className="text-sm text-destructive">{passwordError}</p>}
+            </div>
+            <Button type="submit" disabled={passwordLoading || !newPassword || !confirmPassword}>
+              {passwordLoading ? "Salvando..." : "Alterar senha"}
+            </Button>
+          </form>
+        </CardContent>
+      </Card>
+    </div>
+  );
 };
 
 const RestaurantSettings = () => {
@@ -381,6 +485,7 @@ const RestaurantSettings = () => {
           <TabsTrigger value="blocks">Bloqueios</TabsTrigger>
           <TabsTrigger value="communication" className="gap-1"><Bell className="h-3.5 w-3.5" />Comunicação</TabsTrigger>
           <TabsTrigger value="guarantee" className="gap-1"><Shield className="h-3.5 w-3.5" />Garantia</TabsTrigger>
+          <TabsTrigger value="account" className="gap-1"><User className="h-3.5 w-3.5" />Conta</TabsTrigger>
         </TabsList>
 
         {/* General */}
@@ -1046,6 +1151,11 @@ const RestaurantSettings = () => {
             environments={environments.map(e => ({ id: e.id, name: e.name }))}
             addonActive={guaranteeAddonActive}
           />
+        </TabsContent>
+
+        {/* Account */}
+        <TabsContent value="account">
+          <AccountSettings userEmail={user?.email ?? ""} />
         </TabsContent>
       </Tabs>
     </div>
