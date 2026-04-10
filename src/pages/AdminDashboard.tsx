@@ -413,6 +413,7 @@ const AdminDashboard = () => {
       <ReservationAgenda
         reservations={reservations}
         restaurantId={restaurant.id}
+        noShowToleranceMinutes={restaurant.no_show_tolerance_minutes ?? 15}
         onConfirm={(id) => updateStatus(id, "confirmed")}
         onCancel={handleAdminCancel}
         onCheckIn={(id) => updateStatus(id, "checked_in")}

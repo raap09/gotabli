@@ -23,11 +23,13 @@ const statusConfig: Record<string, { label: string; color: string; dot: string }
   pending: { label: "A confirmar", color: "bg-amber-100 text-amber-800 border-amber-400/50 dark:bg-amber-900/30 dark:text-amber-300", dot: "bg-amber-500" },
   confirmed: { label: "Confirmada", color: "bg-emerald-100 text-emerald-800 border-emerald-400/50 dark:bg-emerald-900/30 dark:text-emerald-300", dot: "bg-emerald-500" },
   checked_in: { label: "Check-in", color: "bg-blue-100 text-blue-900 border-blue-400/50 dark:bg-blue-900/30 dark:text-blue-300", dot: "bg-blue-600" },
+  late: { label: "Atrasado", color: "bg-red-100 text-red-800 border-red-400/50 dark:bg-red-900/30 dark:text-red-300", dot: "bg-red-500" },
 };
 
 interface ReservationAgendaProps {
   reservations: ReservationRow[];
   restaurantId: string;
+  noShowToleranceMinutes?: number;
   onConfirm: (id: string) => void;
   onCancel: (reservation: ReservationRow) => void;
   onCheckIn: (id: string) => void;
@@ -39,7 +41,7 @@ interface ReservationAgendaProps {
 }
 
 const ReservationAgenda = ({
-  reservations, restaurantId, onConfirm, onCancel, onCheckIn, onNoShow, onEdit, onUpdate,
+  reservations, restaurantId, noShowToleranceMinutes = 15, onConfirm, onCancel, onCheckIn, onNoShow, onEdit, onUpdate,
   publicUrl, onCopyLink,
 }: ReservationAgendaProps) => {
   const [viewMode, setViewMode] = useState<ViewMode>("weekly");
