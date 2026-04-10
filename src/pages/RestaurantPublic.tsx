@@ -407,8 +407,6 @@ const RestaurantPublic = () => {
       }
     }
 
-    const autoConfirm = restaurant.auto_confirm_reservations === true;
-
     const reservationData = {
       restaurant_id: restaurant.id,
       user_id: user?.id ?? null,
@@ -422,7 +420,6 @@ const RestaurantPublic = () => {
       table_id: tableId,
       notes: notes || null,
       source: "online" as const,
-      ...(autoConfirm ? { status: "confirmed" as const } : {}),
     };
 
     const { data: { session: currentSession } } = await supabase.auth.getSession();
