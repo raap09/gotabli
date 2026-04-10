@@ -485,6 +485,7 @@ const RestaurantSettings = () => {
       <Tabs defaultValue="general">
         <TabsList className="mb-6 flex-wrap">
           <TabsTrigger value="general">Geral</TabsTrigger>
+          <TabsTrigger value="reservations">Reservas</TabsTrigger>
           <TabsTrigger value="hours">Horários</TabsTrigger>
           <TabsTrigger value="environments">Ambientes</TabsTrigger>
           <TabsTrigger value="tables">Mesas</TabsTrigger>
