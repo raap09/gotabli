@@ -159,12 +159,13 @@ const ReservationAgenda = ({
     const tags = customer?.tags ?? [];
     const prefEnv = envName(r.preferred_environment_id) || envName(customer?.preferred_environment_id);
     const isCheckedIn = r.status === "checked_in";
+    const late = isLate(r);
     const c = cfg(r.status, r);
 
     return (
       <Card
         key={r.id}
-        className={`transition-all ${isCheckedIn ? "border-emerald-500/30 bg-emerald-50/30 dark:bg-emerald-950/10" : ""}`}
+        className={`transition-all ${isCheckedIn ? "border-emerald-500/30 bg-emerald-50/30 dark:bg-emerald-950/10" : late ? "border-red-500/40 bg-red-50/30 dark:bg-red-950/10" : ""}`}
       >
         <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0 flex-1 space-y-1.5">
