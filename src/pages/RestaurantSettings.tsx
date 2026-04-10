@@ -178,6 +178,7 @@ const RestaurantSettings = () => {
     waitlist_priority_mode: "balanced" as string,
     waitlist_enabled: false,
     max_people_per_reservation: null as number | null,
+    no_show_tolerance_minutes: 15,
   });
   const [days, setDays] = useState<Record<string, { enabled: boolean; open: string; close: string; open2: string; close2: string; hasPeriod2: boolean }>>(
     Object.fromEntries(DAYS.map((d) => [d.key, { enabled: false, open: "11:00", close: "23:00", open2: "19:00", close2: "23:00", hasPeriod2: false }]))
@@ -240,6 +241,7 @@ const RestaurantSettings = () => {
         waitlist_priority_mode: draft.waitlist_priority_mode ?? (r as any).waitlist_priority_mode ?? "balanced",
         waitlist_enabled: draft.waitlist_enabled ?? (r as any).waitlist_enabled ?? false,
         max_people_per_reservation: draft.max_people_per_reservation ?? (r as any).max_people_per_reservation ?? null,
+        no_show_tolerance_minutes: draft.no_show_tolerance_minutes ?? r.no_show_tolerance_minutes ?? 15,
       });
 
       // Build days state: merge agent draft operating_days (numeric keys) with restaurant data (named keys)
@@ -343,6 +345,7 @@ const RestaurantSettings = () => {
       waitlist_priority_mode: form.waitlist_priority_mode,
       waitlist_enabled: form.waitlist_enabled,
       max_people_per_reservation: form.max_people_per_reservation,
+      no_show_tolerance_minutes: form.no_show_tolerance_minutes,
     } as any).eq("id", restaurant.id) as any);
     setSaving(false);
 
@@ -540,6 +543,13 @@ const RestaurantSettings = () => {
                 <div className="space-y-2">
                   <Label>Cancelamento (horas antes)</Label>
                   <Input type="number" value={form.cancellation_hours} onChange={(e) => setForm((f) => ({ ...f, cancellation_hours: +e.target.value }))} min={0} />
+                </div>
+              </div>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-2">
+                  <Label>Tolerância para no-show (min)</Label>
+                  <Input type="number" value={form.no_show_tolerance_minutes} onChange={(e) => setForm((f) => ({ ...f, no_show_tolerance_minutes: +e.target.value }))} min={0} />
+                  <p className="text-xs text-muted-foreground">Tempo de atraso permitido antes de marcar como no-show.</p>
                 </div>
               </div>
 
