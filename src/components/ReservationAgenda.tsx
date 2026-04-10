@@ -135,7 +135,8 @@ const ReservationAgenda = ({
   const todayKey = format(new Date(), "yyyy-MM-dd");
   const isTodayInView = days.some((d) => isToday(d));
   const todayReservations = reservationsByDate.get(todayKey) || [];
-  const todayWaiting = todayReservations.filter((r) => r.status === "confirmed");
+  const todayWaiting = todayReservations.filter((r) => r.status === "confirmed" && !isLate(r));
+  const todayLate = todayReservations.filter((r) => isLate(r));
   const todayCheckedIn = todayReservations.filter((r) => r.status === "checked_in");
   const todayPending = todayReservations.filter((r) => r.status === "pending");
 
