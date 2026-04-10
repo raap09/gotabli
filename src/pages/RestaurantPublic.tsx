@@ -64,6 +64,7 @@ const RestaurantPublic = () => {
   const [timeSlot, setTimeSlot] = useState("");
   const [peopleCount, setPeopleCount] = useState("2");
   const [environmentId, setEnvironmentId] = useState("");
+  const [showLargeGroupInput, setShowLargeGroupInput] = useState(false);
 
   // Step 2 — Identification
   const [guestName, setGuestName] = useState("");
