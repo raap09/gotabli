@@ -243,6 +243,7 @@ const RestaurantSettings = () => {
         waitlist_enabled: draft.waitlist_enabled ?? (r as any).waitlist_enabled ?? false,
         max_people_per_reservation: draft.max_people_per_reservation ?? (r as any).max_people_per_reservation ?? null,
         no_show_tolerance_minutes: draft.no_show_tolerance_minutes ?? r.no_show_tolerance_minutes ?? 15,
+        large_group_threshold: (r as any).large_group_threshold ?? null,
       });
 
       // Build days state: merge agent draft operating_days (numeric keys) with restaurant data (named keys)
@@ -347,6 +348,7 @@ const RestaurantSettings = () => {
       waitlist_enabled: form.waitlist_enabled,
       max_people_per_reservation: form.max_people_per_reservation,
       no_show_tolerance_minutes: form.no_show_tolerance_minutes,
+      large_group_threshold: form.large_group_threshold,
     } as any).eq("id", restaurant.id) as any);
     setSaving(false);
 
