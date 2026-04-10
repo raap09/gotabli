@@ -1,72 +1,82 @@
-Objetivo
+## Permitir alteração de email de login e senha
 
-Eliminar de forma definitiva o flash da tela de escolha de onboarding ao entrar em `/admin`.
+### Objetivo
 
-Causa raiz
+Adicionar uma aba "Conta" na página de configurações do restaurante onde o usuário pode alterar o email usado para login e a senha da conta.
 
-O problema agora é um race condition entre os hooks:
+### Como funciona
 
-- `useUserRestaurant` pode encerrar o loading antes da decisão final sobre o restaurante estar realmente estabilizada.
-- `useOnboardingGuard` trata `restaurant === null` cedo demais como estado final e também usa defaults perigosos (`isOnboarded=false`, `isManualMode=false`).
-- Quando o restaurante chega e a checagem de `onboarding_sessions` ainda não terminou, a tela de escolha aparece por alguns frames antes do redirect.
+O Supabase Auth tem suporte nativo para ambas as operações via `supabase.auth.updateUser()`. As duas ações são independentes — cada uma tem seu próprio formulário e botão. O email só muda depois que o usuário clica no link de confirmação enviado para o novo endereço — até lá, o email atual permanece ativo. A senha muda imediatamente após a confirmação.
 
-Implementação
+### Implementação
 
-1. Refatorar `src/hooks/useUserRestaurant.ts`
+**1. Nova aba "Conta" em** `src/pages/RestaurantSettings.tsx`
 
-- Manter `loading=true` enquanto auth/role ainda não estiverem resolvidos.
-- Só considerar “sem restaurante” depois que a busca terminar de fato.
-- Fazer `setLoading(true)` sempre que uma nova busca começar.
-- Limpar `restaurant` ao trocar usuário ou sair, para evitar estado antigo.
+Adicionar `<TabsTrigger value="account">Conta</TabsTrigger>` na lista de abas existentes.
 
-2. Refatorar `src/hooks/useOnboardingGuard.ts`
+Criar `<TabsContent value="account">` com dois Cards separados, empilhados verticalmente:
 
-- Trocar a lógica baseada em booleans default por um estado explícito, por exemplo:
-  - `loading`
-  - `not_started`
-  - `manual`
-  - `completed`
-  - `no_restaurant`
-- Só resolver esse estado depois que estes pré-requisitos estiverem prontos:
-  - auth carregado
-  - role resolvido
-  - restaurante carregado
-- Nunca fazer `checkingOnboarding=false` enquanto `restaurantLoading` ainda estiver em andamento.
-- Ao iniciar a consulta em `onboarding_sessions`, voltar explicitamente para estado `loading`.
-- Mapear o resultado assim:
-  - `completed` → dashboard
-  - `skipped` → dashboard
-  - sem sessão → tela de escolha
-  - sem restaurante → fluxo atual de conta em análise / cadastro
+- **Card 1 — Alterar email**
+- **Card 2 — Alterar senha**
 
-3. Ajustar os consumidores
+---
 
-- `src/components/OnboardingGuard.tsx` deve renderizar spinner até o estado final estar resolvido.
-- `src/components/OnboardingRoute.tsx` deve usar o mesmo estado estável, sem depender de flags intermediárias.
+**Card 1 — Alterar email**
 
-4. Polimento do fluxo manual
+- Campo read-only exibindo o email atual, lido de `user.email`
+- Campo de input para o novo email
+- Botão "Alterar email"
 
-- Em `src/components/OnboardingGuard.tsx`, trocar `window.location.href = "/admin"` por navegação SPA com `replace`, para evitar reload completo e reduzir qualquer transição visual desnecessária.
+Comportamento do botão:
 
-Validação
+- Desabilitar durante o envio (loading state)
+- Validar formato de email antes de enviar
+- Validar que o novo email é diferente do atual — se for igual, não chamar a API e exibir mensagem inline: *"O novo email é igual ao email atual."*
+- Chamar `supabase.auth.updateUser({ email: newEmail })`
+- **Sucesso:** toast com a mensagem *"Link de confirmação enviado para [novo email]. A alteração só será efetivada após você clicar no link."* — limpar o campo após o envio
+- **Erro:** toast com a mensagem retornada pela API (`error.message`), não uma mensagem genérica
 
-- Usuário com onboarding concluído entra em `/admin` direto no dashboard, sem ver a tela de escolha.
-- Usuário em modo manual (`skipped`) entra em `/admin` direto no dashboard, inclusive após refresh.
-- Novo usuário sem sessão de onboarding continua vendo a tela de escolha normalmente.
-- Superadmin continua acessando sem flash.
-- `/admin/onboarding` continua funcionando para iniciar ou retomar o assistente.
+Após o envio bem-sucedido, continuar exibindo o email antigo no campo read-only — lido de `user.email`, que só será atualizado pelo Supabase após a confirmação do link. Não tentar exibir o novo email como "pendente" em nenhum campo ou label.
 
-Detalhes técnicos
+---
 
-Arquivos principais:
+**Card 2 — Alterar senha**
 
-- `src/hooks/useUserRestaurant.ts`
-- `src/hooks/useOnboardingGuard.ts`
-- `src/components/OnboardingGuard.tsx`
-- `src/components/OnboardingRoute.tsx`
+- Campo de input tipo `password` para a nova senha
+- Campo de input tipo `password` para confirmação da nova senha
+- Botão "Alterar senha"
 
-Não precisa alterar banco. O problema é de sincronização de estado no frontend.  
-  
-**Um ponto que merece atenção**
+Comportamento do botão:
 
-O item sobre limpar `restaurant` ao trocar usuário precisa de cuidado na implementação. Se o cleanup acontecer de forma síncrona antes do novo usuário carregar, você pode criar brevemente um estado `no_restaurant` legítimo que dispara a tela de escolha antes da nova sessão estabilizar. A limpeza deve acontecer junto com o `setLoading(true)`, nunca isolada — idealmente dentro do mesmo fluxo do `useEffect` que detecta a mudança de auth.
+- Desabilitar durante o envio (loading state)
+- Validar que os dois campos são iguais — se diferentes, exibir mensagem inline: *"As senhas não coincidem."* sem chamar a API
+- Validar comprimento mínimo de 8 caracteres — se não atingido, exibir mensagem inline: *"A senha deve ter pelo menos 8 caracteres."*
+- Chamar `supabase.auth.updateUser({ password: newPassword })`
+- **Sucesso:** toast com a mensagem *"Senha alterada com sucesso."* — limpar ambos os campos após o envio
+- **Erro:** toast com a mensagem retornada pela API (`error.message`), não uma mensagem genérica
+
+---
+
+### Arquivos a editar
+
+- `src/pages/RestaurantSettings.tsx` — adicionar aba "Conta" com os dois formulários
+
+### Sem alterações de banco
+
+Ambas as operações usam a API nativa do Supabase Auth. Nenhuma migração necessária.
+
+### Critérios de aceitação
+
+- Aba "Conta" aparece nas configurações do restaurante
+- Card de email e card de senha são exibidos separadamente
+- Campo de email atual é read-only e exibe `user.email`
+- Botão de email desabilitado durante envio
+- Envio de email bloqueado se novo email for igual ao atual
+- Toast de sucesso de email exibe o novo endereço na mensagem
+- Email exibido no campo read-only não muda após o envio
+- Botão de senha desabilitado durante envio
+- Envio de senha bloqueado se os campos não coincidirem
+- Envio de senha bloqueado se tiver menos de 8 caracteres
+- Toast de sucesso de senha confirma a alteração
+- Ambos os campos de senha são limpos após envio bem-sucedido
+- Erros de ambos os formulários exibem a mensagem retornada pela API
