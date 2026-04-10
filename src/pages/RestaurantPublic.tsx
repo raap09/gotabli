@@ -64,6 +64,7 @@ const RestaurantPublic = () => {
   const [timeSlot, setTimeSlot] = useState("");
   const [peopleCount, setPeopleCount] = useState("2");
   const [environmentId, setEnvironmentId] = useState("");
+  const [showLargeGroupInput, setShowLargeGroupInput] = useState(false);
 
   // Step 2 — Identification
   const [guestName, setGuestName] = useState("");
@@ -406,8 +407,6 @@ const RestaurantPublic = () => {
       }
     }
 
-    const autoConfirm = restaurant.auto_confirm_reservations === true;
-
     const reservationData = {
       restaurant_id: restaurant.id,
       user_id: user?.id ?? null,
@@ -421,7 +420,6 @@ const RestaurantPublic = () => {
       table_id: tableId,
       notes: notes || null,
       source: "online" as const,
-      ...(autoConfirm ? { status: "confirmed" as const } : {}),
     };
 
     const { data: { session: currentSession } } = await supabase.auth.getSession();
@@ -864,38 +862,98 @@ const RestaurantPublic = () => {
           {/* People count */}
           <div className="space-y-2">
             <Label className="text-sm font-semibold">Quantas pessoas?</Label>
-            <div className="flex flex-wrap gap-2">
-              {[1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 15, 20]
-                .filter((n) => {
-                  const max = (restaurant as any).max_people_per_reservation;
-                  if (max != null && n > max) return false;
-                  // Experience constraints
-                  if (selectedExperience) {
-                    if (selectedExperience.min_group_size && n < selectedExperience.min_group_size) return false;
-                    if (selectedExperience.max_group_size && n > selectedExperience.max_group_size) return false;
-                  }
-                  return true;
-                })
-                .map((n) => (
-                <button
-                  key={n}
-                  type="button"
-                  onClick={() => handlePeopleChange(n.toString())}
-                  className={`flex h-10 w-10 items-center justify-center rounded-full text-sm font-medium transition-all ${
-                    parseInt(peopleCount) === n
-                      ? "bg-primary text-primary-foreground shadow-md"
-                      : "bg-muted text-foreground hover:bg-muted/80"
-                  }`}
-                >
-                  {n}
-                </button>
-              ))}
-            </div>
-            {(restaurant as any).max_people_per_reservation && (
-              <p className="text-xs text-muted-foreground">
-                Máximo de {(restaurant as any).max_people_per_reservation} pessoas por reserva.
-              </p>
-            )}
+            {(() => {
+              const maxByConfig = (restaurant as any).max_people_per_reservation as number | null;
+              const maxByCapacity = (() => {
+                if (mode === "environments") {
+                  const caps = environments.filter(e => (e as any).max_capacity != null).map(e => (e as any).max_capacity as number);
+                  return caps.length > 0 ? Math.max(...caps) : 50;
+                } else if (mode === "tables") {
+                  // Use tables from useAvailability — not available here directly, use max_capacity_per_slot or 50
+                  return (restaurant as any).max_capacity_per_slot ?? 50;
+                } else {
+                  return (restaurant as any).max_capacity_per_slot ?? 50;
+                }
+              })();
+              let maxPeople = maxByConfig ? Math.min(maxByConfig, maxByCapacity) : maxByCapacity;
+              // Experience constraints
+              if (selectedExperience?.max_group_size) {
+                maxPeople = Math.min(maxPeople, selectedExperience.max_group_size);
+              }
+              const minPeople = selectedExperience?.min_group_size ?? 1;
+              const buttonMax = Math.min(10, maxPeople);
+              const buttons = Array.from({ length: buttonMax - minPeople + 1 }, (_, i) => minPeople + i);
+              const showLargeOption = maxPeople > 10;
+
+              return (
+                <>
+                  {!showLargeGroupInput ? (
+                    <div className="flex flex-wrap gap-2">
+                      {buttons.map((n) => (
+                        <button
+                          key={n}
+                          type="button"
+                          onClick={() => handlePeopleChange(n.toString())}
+                          className={`flex h-10 w-10 items-center justify-center rounded-full text-sm font-medium transition-all ${
+                            parseInt(peopleCount) === n && !showLargeGroupInput
+                              ? "bg-primary text-primary-foreground shadow-md"
+                              : "bg-muted text-foreground hover:bg-muted/80"
+                          }`}
+                        >
+                          {n}
+                        </button>
+                      ))}
+                      {showLargeOption && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setShowLargeGroupInput(true);
+                            setPeopleCount("11");
+                            setTimeSlot("");
+                            setEnvironmentId("");
+                          }}
+                          className={`flex h-10 items-center justify-center rounded-full px-4 text-sm font-medium transition-all ${
+                            showLargeGroupInput
+                              ? "bg-primary text-primary-foreground shadow-md"
+                              : "bg-muted text-foreground hover:bg-muted/80"
+                          }`}
+                        >
+                          Grupo maior
+                        </button>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="space-y-2">
+                      <div className="flex items-center gap-3">
+                        <Input
+                          type="number"
+                          min={11}
+                          max={maxPeople}
+                          value={peopleCount}
+                          onChange={(e) => {
+                            const val = Math.max(11, Math.min(maxPeople, parseInt(e.target.value) || 11));
+                            handlePeopleChange(val.toString());
+                          }}
+                          className="w-24"
+                        />
+                        <span className="text-sm text-muted-foreground">pessoas</span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setShowLargeGroupInput(false);
+                            handlePeopleChange("2");
+                          }}
+                          className="text-xs text-primary underline"
+                        >
+                          Voltar
+                        </button>
+                      </div>
+                      <p className="text-xs text-muted-foreground">Máximo de {maxPeople} pessoas para este horário.</p>
+                    </div>
+                  )}
+                </>
+              );
+            })()}
           </div>
 
           {/* Date picker */}

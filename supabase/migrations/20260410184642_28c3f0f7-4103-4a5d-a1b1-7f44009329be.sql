@@ -1,0 +1,1 @@
+ALTER TABLE public.restaurants ADD COLUMN large_group_threshold integer DEFAULT NULL;

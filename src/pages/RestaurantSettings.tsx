@@ -179,6 +179,7 @@ const RestaurantSettings = () => {
     waitlist_enabled: false,
     max_people_per_reservation: null as number | null,
     no_show_tolerance_minutes: 15,
+    large_group_threshold: null as number | null,
   });
   const [days, setDays] = useState<Record<string, { enabled: boolean; open: string; close: string; open2: string; close2: string; hasPeriod2: boolean }>>(
     Object.fromEntries(DAYS.map((d) => [d.key, { enabled: false, open: "11:00", close: "23:00", open2: "19:00", close2: "23:00", hasPeriod2: false }]))
@@ -242,6 +243,7 @@ const RestaurantSettings = () => {
         waitlist_enabled: draft.waitlist_enabled ?? (r as any).waitlist_enabled ?? false,
         max_people_per_reservation: draft.max_people_per_reservation ?? (r as any).max_people_per_reservation ?? null,
         no_show_tolerance_minutes: draft.no_show_tolerance_minutes ?? r.no_show_tolerance_minutes ?? 15,
+        large_group_threshold: (r as any).large_group_threshold ?? null,
       });
 
       // Build days state: merge agent draft operating_days (numeric keys) with restaurant data (named keys)
@@ -346,6 +348,7 @@ const RestaurantSettings = () => {
       waitlist_enabled: form.waitlist_enabled,
       max_people_per_reservation: form.max_people_per_reservation,
       no_show_tolerance_minutes: form.no_show_tolerance_minutes,
+      large_group_threshold: form.large_group_threshold,
     } as any).eq("id", restaurant.id) as any);
     setSaving(false);
 
@@ -482,6 +485,7 @@ const RestaurantSettings = () => {
       <Tabs defaultValue="general">
         <TabsList className="mb-6 flex-wrap">
           <TabsTrigger value="general">Geral</TabsTrigger>
+          <TabsTrigger value="reservations">Reservas</TabsTrigger>
           <TabsTrigger value="hours">Horários</TabsTrigger>
           <TabsTrigger value="environments">Ambientes</TabsTrigger>
           <TabsTrigger value="tables">Mesas</TabsTrigger>
@@ -535,39 +539,6 @@ const RestaurantSettings = () => {
                   <Input value={form.phone} onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value }))} />
                 </div>
               </div>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div className="space-y-2">
-                  <Label>Duração da reserva (min)</Label>
-                  <Input type="number" value={form.table_duration_minutes} onChange={(e) => setForm((f) => ({ ...f, table_duration_minutes: +e.target.value }))} min={30} />
-                </div>
-                <div className="space-y-2">
-                  <Label>Cancelamento (horas antes)</Label>
-                  <Input type="number" value={form.cancellation_hours} onChange={(e) => setForm((f) => ({ ...f, cancellation_hours: +e.target.value }))} min={0} />
-                </div>
-              </div>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div className="space-y-2">
-                  <Label>Tolerância para no-show (min)</Label>
-                  <Input type="number" value={form.no_show_tolerance_minutes} onChange={(e) => setForm((f) => ({ ...f, no_show_tolerance_minutes: +e.target.value }))} min={0} />
-                  <p className="text-xs text-muted-foreground">Tempo de atraso permitido antes de marcar como no-show.</p>
-                </div>
-              </div>
-
-              {/* Auto-confirm reservations */}
-              <div className="flex items-center justify-between rounded-lg border p-4">
-                <div className="space-y-0.5">
-                  <Label className="text-sm font-medium">Confirmação automática de reservas</Label>
-                  <p className="text-xs text-muted-foreground">
-                    {form.auto_confirm_reservations
-                      ? "Reservas serão confirmadas automaticamente."
-                      : "Reservas entram como pendentes e precisam de aprovação manual."}
-                  </p>
-                </div>
-                <Switch
-                  checked={form.auto_confirm_reservations}
-                  onCheckedChange={(v) => setForm((f) => ({ ...f, auto_confirm_reservations: v }))}
-                />
-              </div>
 
               {/* Waitlist enabled */}
               <div className="flex items-center justify-between rounded-lg border p-4">
@@ -586,6 +557,73 @@ const RestaurantSettings = () => {
               </div>
 
               <div className="space-y-2">
+                <Label>Fotos do restaurante</Label>
+                <ImageUpload images={form.images} onChange={(imgs) => setForm((f) => ({ ...f, images: imgs }))} folder={restaurant?.id ?? "tmp"} maxImages={5} />
+              </div>
+              <Button onClick={handleSaveSettings} disabled={saving} className="gap-2">
+                <Save className="h-4 w-4" />{saving ? "Salvando..." : "Salvar configurações"}
+              </Button>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* Reservations */}
+        <TabsContent value="reservations">
+          <Card>
+            <CardHeader>
+              <CardTitle>Configurações de reservas</CardTitle>
+              <CardDescription>Controle o comportamento das reservas do seu restaurante</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              {/* Auto-confirm reservations */}
+              <div className="flex items-center justify-between rounded-lg border p-4">
+                <div className="space-y-0.5">
+                  <Label className="text-sm font-medium">Confirmação automática de reservas</Label>
+                  <p className="text-xs text-muted-foreground">
+                    {form.auto_confirm_reservations
+                      ? "Reservas serão confirmadas automaticamente."
+                      : "Reservas entram como pendentes e precisam de aprovação manual."}
+                  </p>
+                </div>
+                <Switch
+                  checked={form.auto_confirm_reservations}
+                  onCheckedChange={(v) => setForm((f) => ({ ...f, auto_confirm_reservations: v }))}
+                />
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-2">
+                  <Label>Duração da reserva (min)</Label>
+                  <Input type="number" value={form.table_duration_minutes} onChange={(e) => setForm((f) => ({ ...f, table_duration_minutes: +e.target.value }))} min={30} />
+                </div>
+                <div className="space-y-2">
+                  <Label>Cancelamento (horas antes)</Label>
+                  <Input type="number" value={form.cancellation_hours} onChange={(e) => setForm((f) => ({ ...f, cancellation_hours: +e.target.value }))} min={0} />
+                </div>
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-2">
+                  <Label>Tolerância para no-show (min)</Label>
+                  <Input type="number" value={form.no_show_tolerance_minutes} onChange={(e) => setForm((f) => ({ ...f, no_show_tolerance_minutes: +e.target.value }))} min={0} />
+                  <p className="text-xs text-muted-foreground">Tempo de atraso permitido antes de marcar como no-show.</p>
+                </div>
+                <div className="space-y-2">
+                  <Label>Máximo de pessoas por reserva</Label>
+                  <Input
+                    type="number"
+                    value={form.max_people_per_reservation ?? ""}
+                    onChange={(e) => setForm((f) => ({ ...f, max_people_per_reservation: e.target.value ? parseInt(e.target.value) : null }))}
+                    placeholder="Sem limite"
+                    min={1}
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    Limite máximo de pessoas que podem ser incluídas em uma única reserva. Deixe vazio para sem limite.
+                  </p>
+                </div>
+              </div>
+
+              <div className="space-y-2">
                 <Label>Capacidade máxima por horário (modo global)</Label>
                 <Input
                   type="number"
@@ -599,27 +637,23 @@ const RestaurantSettings = () => {
                 </p>
               </div>
 
-              {/* Max people per reservation */}
+              {/* Large group threshold */}
               <div className="space-y-2">
-                <Label>Máximo de pessoas por reserva</Label>
+                <Label>Grupos acima de X pessoas exigem aprovação manual</Label>
                 <Input
                   type="number"
-                  value={form.max_people_per_reservation ?? ""}
-                  onChange={(e) => setForm((f) => ({ ...f, max_people_per_reservation: e.target.value ? parseInt(e.target.value) : null }))}
-                  placeholder="Sem limite"
+                  value={form.large_group_threshold ?? ""}
+                  onChange={(e) => setForm((f) => ({ ...f, large_group_threshold: e.target.value ? parseInt(e.target.value) : null }))}
+                  placeholder="Desativado"
                   min={1}
                 />
                 <p className="text-xs text-muted-foreground">
-                  Limite máximo de pessoas que podem ser incluídas em uma única reserva. Deixe vazio para sem limite.
+                  Reservas com número de pessoas acima desse limite sempre ficam pendentes, independente da configuração de confirmação automática. Deixe vazio para desativar.
                 </p>
               </div>
 
-              <div className="space-y-2">
-                <Label>Fotos do restaurante</Label>
-                <ImageUpload images={form.images} onChange={(imgs) => setForm((f) => ({ ...f, images: imgs }))} folder={restaurant?.id ?? "tmp"} maxImages={5} />
-              </div>
               <Button onClick={handleSaveSettings} disabled={saving} className="gap-2">
-                <Save className="h-4 w-4" />{saving ? "Salvando..." : "Salvar configurações"}
+                <Save className="h-4 w-4" />{saving ? "Salvando..." : "Salvar configurações de reservas"}
               </Button>
             </CardContent>
           </Card>
