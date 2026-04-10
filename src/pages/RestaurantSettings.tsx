@@ -179,6 +179,7 @@ const RestaurantSettings = () => {
     waitlist_enabled: false,
     max_people_per_reservation: null as number | null,
     no_show_tolerance_minutes: 15,
+    large_group_threshold: null as number | null,
   });
   const [days, setDays] = useState<Record<string, { enabled: boolean; open: string; close: string; open2: string; close2: string; hasPeriod2: boolean }>>(
     Object.fromEntries(DAYS.map((d) => [d.key, { enabled: false, open: "11:00", close: "23:00", open2: "19:00", close2: "23:00", hasPeriod2: false }]))
