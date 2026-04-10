@@ -1549,6 +1549,7 @@ export type Database = {
           id: string
           images: string[] | null
           is_founder: boolean
+          large_group_threshold: number | null
           lead_source_id: string | null
           location: string
           max_capacity_per_slot: number | null
@@ -1578,6 +1579,7 @@ export type Database = {
           id?: string
           images?: string[] | null
           is_founder?: boolean
+          large_group_threshold?: number | null
           lead_source_id?: string | null
           location?: string
           max_capacity_per_slot?: number | null
@@ -1607,6 +1609,7 @@ export type Database = {
           id?: string
           images?: string[] | null
           is_founder?: boolean
+          large_group_threshold?: number | null
           lead_source_id?: string | null
           location?: string
           max_capacity_per_slot?: number | null
