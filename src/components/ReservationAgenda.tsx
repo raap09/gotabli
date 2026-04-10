@@ -114,7 +114,23 @@ const ReservationAgenda = ({
     ? `${format(days[0], "dd MMM", { locale: ptBR })} — ${format(days[days.length - 1], "dd MMM yyyy", { locale: ptBR })}`
     : format(anchor, "MMMM yyyy", { locale: ptBR });
 
-  const cfg = (status: string) => statusConfig[status] || statusConfig.pending;
+  // ─── Late detection ───
+  const isLate = (r: ReservationRow): boolean => {
+    if (r.status !== "confirmed") return false;
+    const today = format(new Date(), "yyyy-MM-dd");
+    if (r.date !== today) return false;
+    const [hh, mm] = r.time_slot.split(":").map(Number);
+    if (isNaN(hh) || isNaN(mm)) return false;
+    const slotTime = new Date();
+    slotTime.setHours(hh, mm, 0, 0);
+    const deadline = new Date(slotTime.getTime() + noShowToleranceMinutes * 60 * 1000);
+    return new Date() > deadline;
+  };
+
+  const cfg = (status: string, reservation?: ReservationRow) => {
+    if (reservation && isLate(reservation)) return statusConfig.late;
+    return statusConfig[status] || statusConfig.pending;
+  };
 
   const todayKey = format(new Date(), "yyyy-MM-dd");
   const isTodayInView = days.some((d) => isToday(d));
