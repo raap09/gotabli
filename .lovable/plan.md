@@ -1,36 +1,72 @@
+Objetivo
 
+Eliminar de forma definitiva o flash da tela de escolha de onboarding ao entrar em `/admin`.
 
-## Problema
+Causa raiz
 
-O `useOnboardingGuard` inicializa `checkingOnboarding = true`, mas o `userRole` do `AuthContext` é resolvido de forma assíncrona (via `setTimeout`). Isso cria uma janela onde:
+O problema agora é um race condition entre os hooks:
 
-1. `authLoading` fica `false` antes de `userRole` ser definido
-2. O effect do guard roda com `userRole = null`, consulta `onboarding_sessions`, e seta `checkingOnboarding = false`
-3. `isLoading` fica `false` antes do role ser conhecido
-4. O guard renderiza a WelcomeScreen brevemente
-5. Quando `userRole` finalmente atualiza, o effect re-roda e corrige o estado
+- `useUserRestaurant` pode encerrar o loading antes da decisão final sobre o restaurante estar realmente estabilizada.
+- `useOnboardingGuard` trata `restaurant === null` cedo demais como estado final e também usa defaults perigosos (`isOnboarded=false`, `isManualMode=false`).
+- Quando o restaurante chega e a checagem de `onboarding_sessions` ainda não terminou, a tela de escolha aparece por alguns frames antes do redirect.
 
-## Solução
+Implementação
 
-Adicionar uma verificação extra no cálculo de `isLoading`: considerar que ainda está carregando enquanto o usuário existe mas o `userRole` ainda é `null`.
+1. Refatorar `src/hooks/useUserRestaurant.ts`
 
-### Arquivo: `src/hooks/useOnboardingGuard.ts`
+- Manter `loading=true` enquanto auth/role ainda não estiverem resolvidos.
+- Só considerar “sem restaurante” depois que a busca terminar de fato.
+- Fazer `setLoading(true)` sempre que uma nova busca começar.
+- Limpar `restaurant` ao trocar usuário ou sair, para evitar estado antigo.
 
-Alterar a linha 55:
+2. Refatorar `src/hooks/useOnboardingGuard.ts`
 
-```typescript
-// Antes
-const isLoading = authLoading || restaurantLoading || checkingOnboarding;
+- Trocar a lógica baseada em booleans default por um estado explícito, por exemplo:
+  - `loading`
+  - `not_started`
+  - `manual`
+  - `completed`
+  - `no_restaurant`
+- Só resolver esse estado depois que estes pré-requisitos estiverem prontos:
+  - auth carregado
+  - role resolvido
+  - restaurante carregado
+- Nunca fazer `checkingOnboarding=false` enquanto `restaurantLoading` ainda estiver em andamento.
+- Ao iniciar a consulta em `onboarding_sessions`, voltar explicitamente para estado `loading`.
+- Mapear o resultado assim:
+  - `completed` → dashboard
+  - `skipped` → dashboard
+  - sem sessão → tela de escolha
+  - sem restaurante → fluxo atual de conta em análise / cadastro
 
-// Depois — aguardar role ser resolvido antes de considerar pronto
-const isLoading = authLoading || restaurantLoading || checkingOnboarding || (!!user && userRole === null);
-```
+3. Ajustar os consumidores
 
-Isso garante que o spinner de loading permanece visível até que o role do usuário esteja definido, eliminando o flash da tela de onboarding.
+- `src/components/OnboardingGuard.tsx` deve renderizar spinner até o estado final estar resolvido.
+- `src/components/OnboardingRoute.tsx` deve usar o mesmo estado estável, sem depender de flags intermediárias.
 
-### Impacto
-- Superadmin: spinner até role carregar, depois bypass direto (sem flash)
-- Owner com onboarding feito: spinner até role + query, depois dashboard direto
-- Novo owner: spinner até tudo carregar, depois WelcomeScreen corretamente
-- Nenhuma mudança de comportamento final, apenas eliminação do flash intermediário
+4. Polimento do fluxo manual
 
+- Em `src/components/OnboardingGuard.tsx`, trocar `window.location.href = "/admin"` por navegação SPA com `replace`, para evitar reload completo e reduzir qualquer transição visual desnecessária.
+
+Validação
+
+- Usuário com onboarding concluído entra em `/admin` direto no dashboard, sem ver a tela de escolha.
+- Usuário em modo manual (`skipped`) entra em `/admin` direto no dashboard, inclusive após refresh.
+- Novo usuário sem sessão de onboarding continua vendo a tela de escolha normalmente.
+- Superadmin continua acessando sem flash.
+- `/admin/onboarding` continua funcionando para iniciar ou retomar o assistente.
+
+Detalhes técnicos
+
+Arquivos principais:
+
+- `src/hooks/useUserRestaurant.ts`
+- `src/hooks/useOnboardingGuard.ts`
+- `src/components/OnboardingGuard.tsx`
+- `src/components/OnboardingRoute.tsx`
+
+Não precisa alterar banco. O problema é de sincronização de estado no frontend.  
+  
+**Um ponto que merece atenção**
+
+O item sobre limpar `restaurant` ao trocar usuário precisa de cuidado na implementação. Se o cleanup acontecer de forma síncrona antes do novo usuário carregar, você pode criar brevemente um estado `no_restaurant` legítimo que dispara a tela de escolha antes da nova sessão estabilizar. A limpeza deve acontecer junto com o `setLoading(true)`, nunca isolada — idealmente dentro do mesmo fluxo do `useEffect` que detecta a mudança de auth.
