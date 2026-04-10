@@ -49,7 +49,7 @@ const WelcomeScreen = ({ restaurantName, restaurantId, userId }: { restaurantNam
         setSkipping(false);
         return;
       }
-      window.location.href = "/admin";
+      navigate("/admin", { replace: true });
     } catch (err) {
       console.error("Error skipping onboarding:", err);
       toast.error("Erro ao salvar. Tente novamente.");
@@ -92,7 +92,7 @@ const WelcomeScreen = ({ restaurantName, restaurantId, userId }: { restaurantNam
 };
 
 const OnboardingGuard = ({ children }: OnboardingGuardProps) => {
-  const { isLoading, canAccessPanel, isOnboarded, isManualMode, user, restaurant } = useOnboardingGuard();
+  const { isLoading, onboardingStatus, user, restaurant } = useOnboardingGuard();
 
   if (isLoading) {
     return (
@@ -106,11 +106,11 @@ const OnboardingGuard = ({ children }: OnboardingGuardProps) => {
     return <Navigate to="/login" replace />;
   }
 
-  if (!canAccessPanel) {
+  if (onboardingStatus === "no_restaurant") {
     return <PendingApprovalScreen />;
   }
 
-  if (!isOnboarded && !isManualMode) {
+  if (onboardingStatus === "not_started") {
     return (
       <WelcomeScreen
         restaurantName={restaurant?.name || "seu restaurante"}
@@ -120,6 +120,7 @@ const OnboardingGuard = ({ children }: OnboardingGuardProps) => {
     );
   }
 
+  // completed or manual → render children
   return <>{children}</>;
 };
 
