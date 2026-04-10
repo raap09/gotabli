@@ -23,11 +23,13 @@ const statusConfig: Record<string, { label: string; color: string; dot: string }
   pending: { label: "A confirmar", color: "bg-amber-100 text-amber-800 border-amber-400/50 dark:bg-amber-900/30 dark:text-amber-300", dot: "bg-amber-500" },
   confirmed: { label: "Confirmada", color: "bg-emerald-100 text-emerald-800 border-emerald-400/50 dark:bg-emerald-900/30 dark:text-emerald-300", dot: "bg-emerald-500" },
   checked_in: { label: "Check-in", color: "bg-blue-100 text-blue-900 border-blue-400/50 dark:bg-blue-900/30 dark:text-blue-300", dot: "bg-blue-600" },
+  late: { label: "Atrasado", color: "bg-red-100 text-red-800 border-red-400/50 dark:bg-red-900/30 dark:text-red-300", dot: "bg-red-500" },
 };
 
 interface ReservationAgendaProps {
   reservations: ReservationRow[];
   restaurantId: string;
+  noShowToleranceMinutes?: number;
   onConfirm: (id: string) => void;
   onCancel: (reservation: ReservationRow) => void;
   onCheckIn: (id: string) => void;
@@ -39,7 +41,7 @@ interface ReservationAgendaProps {
 }
 
 const ReservationAgenda = ({
-  reservations, restaurantId, onConfirm, onCancel, onCheckIn, onNoShow, onEdit, onUpdate,
+  reservations, restaurantId, noShowToleranceMinutes = 15, onConfirm, onCancel, onCheckIn, onNoShow, onEdit, onUpdate,
   publicUrl, onCopyLink,
 }: ReservationAgendaProps) => {
   const [viewMode, setViewMode] = useState<ViewMode>("weekly");
@@ -112,12 +114,29 @@ const ReservationAgenda = ({
     ? `${format(days[0], "dd MMM", { locale: ptBR })} — ${format(days[days.length - 1], "dd MMM yyyy", { locale: ptBR })}`
     : format(anchor, "MMMM yyyy", { locale: ptBR });
 
-  const cfg = (status: string) => statusConfig[status] || statusConfig.pending;
+  // ─── Late detection ───
+  const isLate = (r: ReservationRow): boolean => {
+    if (r.status !== "confirmed") return false;
+    const today = format(new Date(), "yyyy-MM-dd");
+    if (r.date !== today) return false;
+    const [hh, mm] = r.time_slot.split(":").map(Number);
+    if (isNaN(hh) || isNaN(mm)) return false;
+    const slotTime = new Date();
+    slotTime.setHours(hh, mm, 0, 0);
+    const deadline = new Date(slotTime.getTime() + noShowToleranceMinutes * 60 * 1000);
+    return new Date() > deadline;
+  };
+
+  const cfg = (status: string, reservation?: ReservationRow) => {
+    if (reservation && isLate(reservation)) return statusConfig.late;
+    return statusConfig[status] || statusConfig.pending;
+  };
 
   const todayKey = format(new Date(), "yyyy-MM-dd");
   const isTodayInView = days.some((d) => isToday(d));
   const todayReservations = reservationsByDate.get(todayKey) || [];
-  const todayWaiting = todayReservations.filter((r) => r.status === "confirmed");
+  const todayWaiting = todayReservations.filter((r) => r.status === "confirmed" && !isLate(r));
+  const todayLate = todayReservations.filter((r) => isLate(r));
   const todayCheckedIn = todayReservations.filter((r) => r.status === "checked_in");
   const todayPending = todayReservations.filter((r) => r.status === "pending");
 
@@ -141,12 +160,13 @@ const ReservationAgenda = ({
     const tags = customer?.tags ?? [];
     const prefEnv = envName(r.preferred_environment_id) || envName(customer?.preferred_environment_id);
     const isCheckedIn = r.status === "checked_in";
-    const c = cfg(r.status);
+    const late = isLate(r);
+    const c = cfg(r.status, r);
 
     return (
       <Card
         key={r.id}
-        className={`transition-all ${isCheckedIn ? "border-emerald-500/30 bg-emerald-50/30 dark:bg-emerald-950/10" : ""}`}
+        className={`transition-all ${isCheckedIn ? "border-emerald-500/30 bg-emerald-50/30 dark:bg-emerald-950/10" : late ? "border-red-500/40 bg-red-50/30 dark:bg-red-950/10" : ""}`}
       >
         <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0 flex-1 space-y-1.5">
@@ -234,7 +254,7 @@ const ReservationAgenda = ({
 
   // ─── Calendar chip ───
   const renderReservationChip = (r: ReservationRow, compact = false) => {
-    const c = cfg(r.status);
+    const c = cfg(r.status, r);
     return (
       <button
         key={r.id}
@@ -337,6 +357,11 @@ const ReservationAgenda = ({
               Hoje — {format(new Date(), "dd/MM/yyyy")}
             </h3>
             <div className="flex items-center gap-2">
+              {todayLate.length > 0 && (
+                <Badge variant="outline" className="border-red-400/50 text-red-700 gap-1">
+                  <AlertTriangle className="h-3 w-3" />{todayLate.length} atrasado{todayLate.length > 1 ? "s" : ""}
+                </Badge>
+              )}
               {todayPending.length > 0 && (
                 <Badge variant="outline" className="border-amber-400/50 text-amber-700 gap-1">
                   <Clock className="h-3 w-3" />{todayPending.length} pendente{todayPending.length > 1 ? "s" : ""}
@@ -458,7 +483,7 @@ const ReservationAgenda = ({
   const renderDetailDialog = () => {
     if (!selectedReservation) return null;
     const r = selectedReservation;
-    const c = cfg(r.status);
+    const c = cfg(r.status, r);
     const customer = getCustomerByPhone(r.guest_phone);
 
     return (
