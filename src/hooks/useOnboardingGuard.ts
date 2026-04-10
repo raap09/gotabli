@@ -60,6 +60,9 @@ export const useOnboardingGuard = () => {
           setOnboardingStatus("completed");
         } else if (hasSkipped) {
           setOnboardingStatus("manual");
+        } else if (list.length === 0 && restaurant.status === "approved") {
+          // Legacy restaurant: created before onboarding existed, treat as completed
+          setOnboardingStatus("completed");
         } else {
           setOnboardingStatus("not_started");
         }
