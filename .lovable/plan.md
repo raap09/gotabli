@@ -1,54 +1,36 @@
 
-Objetivo
 
-- Fazer o botão "Configurar manualmente" realmente liberar o dashboard após salvar o modo manual.
+## Problema
 
-Causa provável
+O `useOnboardingGuard` inicializa `checkingOnboarding = true`, mas o `userRole` do `AuthContext` é resolvido de forma assíncrona (via `setTimeout`). Isso cria uma janela onde:
 
-- O problema está em `src/hooks/useOnboardingGuard.ts`.
-- Hoje o hook faz early return quando `userRole === "client"`.
-- Como restaurantes pendentes continuam com role `client`, o app não consulta `onboarding_sessions` para esse usuário.
-- Resultado: mesmo salvando `status: "skipped"`, ao voltar para `/admin` o guard continua entendendo que o onboarding ainda não foi escolhido e renderiza a tela de escolha novamente.
+1. `authLoading` fica `false` antes de `userRole` ser definido
+2. O effect do guard roda com `userRole = null`, consulta `onboarding_sessions`, e seta `checkingOnboarding = false`
+3. `isLoading` fica `false` antes do role ser conhecido
+4. O guard renderiza a WelcomeScreen brevemente
+5. Quando `userRole` finalmente atualiza, o effect re-roda e corrige o estado
 
-Implementação
+## Solução
 
-1. Ajustar `src/hooks/useOnboardingGuard.ts`
-- Remover a dependência de `userRole === "client"` para decidir se deve checar onboarding.
-- Regra correta:
-  - `superadmin`: bypass total
-  - sem restaurante: não pode seguir
-  - com restaurante: sempre consultar `onboarding_sessions`
-- Manter a derivação do estado assim:
-  - `isOnboarded`: existe sessão `completed`
-  - `isManualMode`: não existe `completed` e existe `skipped`
+Adicionar uma verificação extra no cálculo de `isLoading`: considerar que ainda está carregando enquanto o usuário existe mas o `userRole` ainda é `null`.
 
-2. Ajustar `src/components/OnboardingGuard.tsx`
-- Manter o botão manual criando a sessão com `status: "skipped"`.
-- Melhorar o fluxo para evitar loop silencioso:
-  - só recarregar/redirecionar se o insert der certo
-  - se falhar, mostrar erro ao usuário em vez de mandar para `/admin` mesmo assim
-- Se quiser deixar mais limpo, trocar o reload forçado por um refetch explícito do onboarding state; mas o mínimo necessário é corrigir o hook.
+### Arquivo: `src/hooks/useOnboardingGuard.ts`
 
-Impacto esperado
+Alterar a linha 55:
 
-- Restaurante pendente continua entrando no painel.
-- Ao clicar em “Configurar manualmente”, o dashboard abre normalmente.
-- Ao acessar `/admin` novamente, o usuário não volta para a tela de escolha.
-- O fluxo “Configurar com assistente” continua funcionando.
-- Superadmin segue sem impacto.
+```typescript
+// Antes
+const isLoading = authLoading || restaurantLoading || checkingOnboarding;
 
-Validação
+// Depois — aguardar role ser resolvido antes de considerar pronto
+const isLoading = authLoading || restaurantLoading || checkingOnboarding || (!!user && userRole === null);
+```
 
-- Usuário pendente com restaurante entra em `/admin`
-- Clica em “Configurar manualmente”
-- Dashboard abre
-- Atualiza a página e continua no dashboard
-- Entra em `/admin/onboarding` e o assistente continua acessível
-- Usuário sem restaurante continua sem acesso ao painel administrativo
+Isso garante que o spinner de loading permanece visível até que o role do usuário esteja definido, eliminando o flash da tela de onboarding.
 
-Detalhes técnicos
+### Impacto
+- Superadmin: spinner até role carregar, depois bypass direto (sem flash)
+- Owner com onboarding feito: spinner até role + query, depois dashboard direto
+- Novo owner: spinner até tudo carregar, depois WelcomeScreen corretamente
+- Nenhuma mudança de comportamento final, apenas eliminação do flash intermediário
 
-- Arquivos principais:
-  - `src/hooks/useOnboardingGuard.ts`
-  - `src/components/OnboardingGuard.tsx`
-- Não precisa migração de banco; a tabela `onboarding_sessions` já suporta o fluxo. O bug é de lógica no frontend.
