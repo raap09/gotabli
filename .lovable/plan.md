@@ -1,82 +1,147 @@
-## Permitir alteração de email de login e senha
+## Plano: Aba "Reservas", seletor dinamico de pessoas e fix de capacidade
 
-### Objetivo
+### Visao geral
 
-Adicionar uma aba "Conta" na página de configurações do restaurante onde o usuário pode alterar o email usado para login e a senha da conta.
-
-### Como funciona
-
-O Supabase Auth tem suporte nativo para ambas as operações via `supabase.auth.updateUser()`. As duas ações são independentes — cada uma tem seu próprio formulário e botão. O email só muda depois que o usuário clica no link de confirmação enviado para o novo endereço — até lá, o email atual permanece ativo. A senha muda imediatamente após a confirmação.
-
-### Implementação
-
-**1. Nova aba "Conta" em** `src/pages/RestaurantSettings.tsx`
-
-Adicionar `<TabsTrigger value="account">Conta</TabsTrigger>` na lista de abas existentes.
-
-Criar `<TabsContent value="account">` com dois Cards separados, empilhados verticalmente:
-
-- **Card 1 — Alterar email**
-- **Card 2 — Alterar senha**
+Tres mudancas: (1) nova aba "Reservas" nas configuracoes com campos reorganizados + novo campo `large_group_threshold`, (2) seletor de pessoas dinamico na pagina publica, (3) garantir que `preferred_environment_id` seja persistido.
 
 ---
 
-**Card 1 — Alterar email**
+### 1. Migration: adicionar `large_group_threshold` na tabela `restaurants`
 
-- Campo read-only exibindo o email atual, lido de `user.email`
-- Campo de input para o novo email
-- Botão "Alterar email"
+Todos os campos de reserva (`auto_confirm_reservations`, `max_people_per_reservation`, `no_show_tolerance_minutes`, etc.) vivem na tabela `restaurants`, nao em `establishment_config`. Para manter consistencia, o campo sera adicionado em `restaurants`.
 
-Comportamento do botão:
+```sql
+ALTER TABLE public.restaurants
+  ADD COLUMN large_group_threshold integer DEFAULT NULL;
+```
 
-- Desabilitar durante o envio (loading state)
-- Validar formato de email antes de enviar
-- Validar que o novo email é diferente do atual — se for igual, não chamar a API e exibir mensagem inline: *"O novo email é igual ao email atual."*
-- Chamar `supabase.auth.updateUser({ email: newEmail })`
-- **Sucesso:** toast com a mensagem *"Link de confirmação enviado para [novo email]. A alteração só será efetivada após você clicar no link."* — limpar o campo após o envio
-- **Erro:** toast com a mensagem retornada pela API (`error.message`), não uma mensagem genérica
-
-Após o envio bem-sucedido, continuar exibindo o email antigo no campo read-only — lido de `user.email`, que só será atualizado pelo Supabase após a confirmação do link. Não tentar exibir o novo email como "pendente" em nenhum campo ou label.
+Nao sera necessario `cancellation_deadline_hours` porque ja existe `cancellation_hours` na tabela `restaurants` com exatamente essa funcao.
 
 ---
 
-**Card 2 — Alterar senha**
+### 2. RestaurantSettings.tsx — Nova aba "Reservas"
 
-- Campo de input tipo `password` para a nova senha
-- Campo de input tipo `password` para confirmação da nova senha
-- Botão "Alterar senha"
+**Adicionar** `<TabsTrigger value="reservations">Reservas</TabsTrigger>` na lista de abas.
 
-Comportamento do botão:
+**Mover para a aba "Reservas"** (removendo dos locais atuais na aba "Geral"):
 
-- Desabilitar durante o envio (loading state)
-- Validar que os dois campos são iguais — se diferentes, exibir mensagem inline: *"As senhas não coincidem."* sem chamar a API
-- Validar comprimento mínimo de 8 caracteres — se não atingido, exibir mensagem inline: *"A senha deve ter pelo menos 8 caracteres."*
-- Chamar `supabase.auth.updateUser({ password: newPassword })`
-- **Sucesso:** toast com a mensagem *"Senha alterada com sucesso."* — limpar ambos os campos após o envio
-- **Erro:** toast com a mensagem retornada pela API (`error.message`), não uma mensagem genérica
+- `auto_confirm_reservations` (toggle)
+- `table_duration_minutes` (duracao da reserva)
+- `cancellation_hours` (prazo de cancelamento)
+- `no_show_tolerance_minutes` (tolerancia no-show)
+- `max_people_per_reservation` (maximo de pessoas)
+- `max_capacity_per_slot` (capacidade global por horario)
+
+**Adicionar novo campo:**
+
+- `large_group_threshold` — input numerico com label "Grupos acima de X pessoas exigem aprovacao manual" e helper text conforme especificado.
+
+**Atualizar** o estado `form` para incluir `large_group_threshold`, o `fetchData` para ler do banco, e o `handleSaveSettings` para persistir.
+
+**Manter na aba "Geral"**: nome, slug, descricao, endereco, telefone, fotos, waitlist toggle/prioridade.
 
 ---
 
-### Arquivos a editar
+### 3. RestaurantPublic.tsx — Seletor de pessoas dinamico
 
-- `src/pages/RestaurantSettings.tsx` — adicionar aba "Conta" com os dois formulários
+**Substituir** o array hardcoded `[1,2,3,...,20]` por logica dinamica:
 
-### Sem alterações de banco
+- Calcular `maxPeople` baseado no modo operacional:
+  - `environments`: maior `max_capacity` entre ambientes ativos
+  - `tables`: maior `capacity` entre mesas
+  - `establishment`: `max_capacity_per_slot` ou 50
+- Se `max_people_per_reservation` existe, usar `Math.min(maxByConfig, maxByCapacity)`
+- Renderizar botoes de 1 a `min(10, maxPeople)` em grade
+- Se `maxPeople > 10`: adicionar botao "Grupo maior" que ao clicar mostra input numerico com min=11, max=maxPeople
+- Se `maxPeople <= 10`: nao mostrar "Grupo maior"
 
-Ambas as operações usam a API nativa do Supabase Auth. Nenhuma migração necessária.
+**Logica de large_group_threshold na criacao da reserva:**
 
-### Critérios de aceitação
+## Lógica de large_group_threshold — BACKEND ONLY
 
-- Aba "Conta" aparece nas configurações do restaurante
-- Card de email e card de senha são exibidos separadamente
-- Campo de email atual é read-only e exibe `user.email`
-- Botão de email desabilitado durante envio
-- Envio de email bloqueado se novo email for igual ao atual
-- Toast de sucesso de email exibe o novo endereço na mensagem
-- Email exibido no campo read-only não muda após o envio
-- Botão de senha desabilitado durante envio
-- Envio de senha bloqueado se os campos não coincidirem
-- Envio de senha bloqueado se tiver menos de 8 caracteres
-- Toast de sucesso de senha confirma a alteração
-- Ambos os campos de senha são limpos após envio bem-sucedido
-- Erros de ambos os formulários exibem a mensagem retornada pela API
+A regra de status da reserva DEVE ser aplicada exclusivamente no servidor.
+
+NÃO implementar essa lógica em RestaurantPublic.tsx ou em qualquer arquivo do frontend.
+
+### Por quê
+
+O objeto `restaurant` lido no frontend pode ser manipulado via browser. Se a regra de status ficar no cliente, um usuário pode forçar uma reserva grande com status `confirmed` modificando o payload antes do envio.
+
+### Onde implementar
+
+Na edge function ou função de backend responsável pelo INSERT de reservas (ex: `create-reservation` ou equivalente), aplicar a seguinte lógica ANTES de persistir:
+
+```typescript
+
+const { large_group_threshold, auto_confirm_reservations } = restaurantConfig
+
+let status: string
+
+if (large_group_threshold !== null && party_size > large_group_threshold) {
+
+  status = 'pending'
+
+} else if (auto_confirm_reservations === true) {
+
+  status = 'confirmed'
+
+} else {
+
+  status = 'pending'
+
+}
+
+```
+
+### O que o frontend faz
+
+RestaurantPublic.tsx apenas envia `party_size` normalmente no payload da reserva, sem calcular ou definir `status`. O frontend não lê nem usa `large_group_threshold` para nenhuma lógica de negócio — apenas o backend decide o status final.
+
+### Critério de aceitação
+
+- Reserva com `party_size > large_group_threshold` cria com `status = 'pending'` mesmo quando `auto_confirm_reservations = true`
+
+- Não existe nenhuma referência a `large_group_threshold` em arquivos dentro de `src/` exceto para exibição do campo na aba Configurações > Reservas
+
+&nbsp;
+
+---
+
+### 4. Fix: preferred_environment_id
+
+O codigo atual (linha 420) ja faz `preferred_environment_id: environmentId || null`. O `environmentId` vem do state. Verificar que:
+
+- O state `environmentId` e preenchido quando o usuario seleciona um ambiente
+- No fluxo guest (anon), o campo e incluido no insert
+
+Apos o fix, executar query de validacao:
+
+```sql
+SELECT COUNT(*) FROM reservations
+WHERE status IN ('confirmed','checked_in')
+  AND preferred_environment_id IS NULL
+  AND restaurant_id IN (
+    SELECT id FROM restaurants WHERE id IN (
+      SELECT restaurant_id FROM environments WHERE is_active = true
+    )
+  );
+```
+
+---
+
+### Arquivos editados
+
+
+| Arquivo                            | Mudanca                                                              |
+| ---------------------------------- | -------------------------------------------------------------------- |
+| `restaurants` table                | Migration: add `large_group_threshold`                               |
+| `src/pages/RestaurantSettings.tsx` | Nova aba "Reservas", mover campos, adicionar `large_group_threshold` |
+| `src/pages/RestaurantPublic.tsx`   | Seletor dinamico de pessoas + logica large_group_threshold           |
+
+
+### Sem alteracoes
+
+- Templates de email/WhatsApp
+- Logica de garantia (Stripe)
+- `claim_guest_reservations`
+- Nenhuma nova tabela
