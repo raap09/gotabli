@@ -797,6 +797,13 @@ const RestaurantSettings = () => {
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
+              {/* Single environment warning */}
+              {environments.length === 1 && operatingMode === 'environments' && (
+                <div className="rounded-md border border-yellow-200 bg-yellow-50 px-4 py-3 text-sm text-yellow-800">
+                  Você tem apenas 1 ambiente configurado. Isso é equivalente ao modo global.
+                  Considere usar o modo global para simplificar a configuração.
+                </div>
+              )}
               {/* Exigir escolha de ambiente */}
               {environments.length > 0 && (
                 <div className="flex items-center justify-between rounded-lg border p-4">
