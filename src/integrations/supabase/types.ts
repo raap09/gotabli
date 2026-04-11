@@ -2025,6 +2025,23 @@ export type Database = {
     }
     Functions: {
       claim_guest_reservations: { Args: { _user_id: string }; Returns: number }
+      create_reservation_safe: {
+        Args: {
+          _date: string
+          _guest_email: string
+          _guest_name: string
+          _guest_phone: string
+          _notes: string
+          _people_count: number
+          _preferred_env_id: string
+          _restaurant_id: string
+          _source: string
+          _table_id: string
+          _time_slot: string
+          _user_id: string
+        }
+        Returns: Json
+      }
       get_restaurant_reservation_counts: {
         Args: never
         Returns: {
