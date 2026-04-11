@@ -189,8 +189,22 @@ const RestaurantSettings = () => {
   const [newBlock, setNewBlock] = useState({ date: "", time_slot: "", end_time: "", reason: "" });
   const [newEnv, setNewEnv] = useState({ name: "", description: "", max_capacity: "" });
 
-  // Detect operating mode
-  const operatingMode: OperatingMode = tables.length > 0 ? "tables" : environments.length > 0 ? "environments" : "establishment";
+  // Operating mode from establishment_config
+  const [operatingMode, setOperatingMode] = useState<OperatingMode>("establishment");
+
+  useEffect(() => {
+    if (!restaurant) return;
+    supabase.from("establishment_config").select("config").eq("establishment_id", restaurant.id).maybeSingle()
+      .then(({ data }) => {
+        const mode = (data?.config as any)?.operating_mode;
+        if (mode === "tables" || mode === "environments" || mode === "establishment") {
+          setOperatingMode(mode);
+        } else {
+          // Fallback: infer from data
+          setOperatingMode(tables.length > 0 ? "tables" : environments.length > 0 ? "environments" : "establishment");
+        }
+      });
+  }, [restaurant, tables.length, environments.length]);
 
   // Map numeric day keys from agent draft to named day keys
   const DRAFT_DAY_MAP: Record<string, string> = {
@@ -330,6 +344,31 @@ const RestaurantSettings = () => {
     const slugValue = form.slug.trim().toLowerCase().replace(/[^a-z0-9-]/g, "");
     if (!slugValue) { toast.error("O slug não pode ficar vazio"); return; }
 
+    // Validate max_capacity_per_slot reduction in establishment mode
+    if (operatingMode === 'establishment' && form.max_capacity_per_slot !== null) {
+      const { data: peak } = await supabase
+        .from('reservations')
+        .select('date, time_slot, people_count')
+        .eq('restaurant_id', restaurant.id)
+        .gte('date', new Date().toISOString().split('T')[0])
+        .in('status', ['confirmed', 'pending', 'checked_in']);
+
+      const slotTotals = (peak ?? []).reduce((acc, r) => {
+        const key = `${r.date}|${r.time_slot}`;
+        acc[key] = (acc[key] ?? 0) + r.people_count;
+        return acc;
+      }, {} as Record<string, number>);
+
+      const maxOccupied = Math.max(0, ...Object.values(slotTotals));
+
+      if (form.max_capacity_per_slot < maxOccupied) {
+        toast.error(
+          `Você tem reservas futuras com até ${maxOccupied} pessoas em um único horário. A capacidade mínima permitida é ${maxOccupied}.`
+        );
+        return;
+      }
+    }
+
     setSaving(true);
     const { error } = await (supabase.from("restaurants").update({
       name: form.name,
@@ -366,6 +405,10 @@ const RestaurantSettings = () => {
 
   const handleAddTable = async () => {
     if (!restaurant || !newTable.table_number.trim()) return;
+    if (!newTable.capacity || newTable.capacity <= 0) {
+      toast.error('Informe a capacidade da mesa antes de salvar.');
+      return;
+    }
     const { data, error } = await supabase.from("tables").insert({
       restaurant_id: restaurant.id,
       table_number: newTable.table_number.trim(),
@@ -390,11 +433,16 @@ const RestaurantSettings = () => {
 
   const handleAddEnvironment = async () => {
     if (!restaurant || !newEnv.name.trim()) return;
+    const parsedCapacity = newEnv.max_capacity ? parseInt(newEnv.max_capacity) : null;
+    if (!parsedCapacity || parsedCapacity <= 0) {
+      toast.error('Informe a capacidade do ambiente antes de salvar.');
+      return;
+    }
     const { data, error } = await supabase.from("environments").insert({
       restaurant_id: restaurant.id,
       name: newEnv.name.trim(),
       description: newEnv.description.trim() || null,
-      max_capacity: newEnv.max_capacity ? parseInt(newEnv.max_capacity) : null,
+      max_capacity: parsedCapacity,
     } as any).select().single();
     if (error) {
       toast.error("Erro ao adicionar ambiente");
@@ -407,6 +455,14 @@ const RestaurantSettings = () => {
 
   const handleUpdateEnvCapacity = async (envId: string, capacity: string) => {
     const val = capacity ? parseInt(capacity) : null;
+    if (val !== null && val <= 0) {
+      toast.error('A capacidade deve ser maior que zero.');
+      return;
+    }
+    if (val === null) {
+      toast.error('Informe a capacidade do ambiente.');
+      return;
+    }
     const { error } = await (supabase.from("environments").update({ max_capacity: val } as any).eq("id", envId) as any);
     if (error) toast.error("Erro ao atualizar capacidade");
     else {
@@ -422,6 +478,21 @@ const RestaurantSettings = () => {
   };
 
   const handleDeleteEnvironment = async (id: string) => {
+    // Check for future reservations
+    const { count } = await supabase
+      .from('reservations')
+      .select('id', { count: 'exact', head: true })
+      .eq('preferred_environment_id', id)
+      .gte('date', new Date().toISOString().split('T')[0])
+      .in('status', ['confirmed', 'pending']);
+
+    if (count && count > 0) {
+      toast.error(
+        `Este ambiente tem ${count} reserva(s) futura(s). Cancele ou reatribua as reservas antes de removê-lo.`
+      );
+      return;
+    }
+
     const { error } = await supabase.from("environments").delete().eq("id", id);
     if (error) toast.error("Erro ao remover ambiente");
     else { toast.success("Ambiente removido"); setEnvironments((prev) => prev.filter((e) => e.id !== id)); }
@@ -624,17 +695,25 @@ const RestaurantSettings = () => {
               </div>
 
               <div className="space-y-2">
-                <Label>Capacidade máxima por horário (modo global)</Label>
+                <Label>Capacidade máxima por horário</Label>
                 <Input
                   type="number"
                   value={form.max_capacity_per_slot ?? ""}
                   onChange={(e) => setForm((f) => ({ ...f, max_capacity_per_slot: e.target.value ? parseInt(e.target.value) : null }))}
                   placeholder="Sem limite"
                   min={1}
+                  disabled={operatingMode !== 'establishment'}
                 />
-                <p className="text-xs text-muted-foreground">
-                  Usado quando não há mesas nem ambientes cadastrados. Deixe vazio para sem limite.
-                </p>
+                {operatingMode !== 'establishment' ? (
+                  <p className="text-sm text-muted-foreground">
+                    Calculado automaticamente a partir dos{' '}
+                    {operatingMode === 'environments' ? 'ambientes' : 'mesas'} cadastrados.
+                  </p>
+                ) : (
+                  <p className="text-xs text-muted-foreground">
+                    Capacidade total do restaurante por horário no modo global. Deixe vazio para sem limite.
+                  </p>
+                )}
               </div>
 
               {/* Large group threshold */}
@@ -718,6 +797,13 @@ const RestaurantSettings = () => {
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
+              {/* Single environment warning */}
+              {environments.length === 1 && operatingMode === 'environments' && (
+                <div className="rounded-md border border-yellow-200 bg-yellow-50 px-4 py-3 text-sm text-yellow-800">
+                  Você tem apenas 1 ambiente configurado. Isso é equivalente ao modo global.
+                  Considere usar o modo global para simplificar a configuração.
+                </div>
+              )}
               {/* Exigir escolha de ambiente */}
               {environments.length > 0 && (
                 <div className="flex items-center justify-between rounded-lg border p-4">
@@ -745,6 +831,9 @@ const RestaurantSettings = () => {
                         <div className="flex-1">
                           <span className="font-medium">{env.name}</span>
                           {env.description && <span className="ml-2 text-xs text-muted-foreground">{env.description}</span>}
+                          {(env as any).max_capacity === 1 && (
+                            <p className="text-xs text-destructive mt-0.5">⚠ Capacidade não configurada — informe a capacidade real deste ambiente.</p>
+                          )}
                         </div>
                         <div className="flex items-center gap-2">
                           <Label className="text-xs whitespace-nowrap">Capacidade</Label>

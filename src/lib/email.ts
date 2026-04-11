@@ -1,6 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 
-type EmailType = "confirmation" | "cancellation" | "reminder";
+type EmailType = "confirmation" | "cancellation" | "reminder" | "pending";
 
 interface LookupData {
   restaurantId: string;

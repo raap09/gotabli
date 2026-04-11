@@ -24,6 +24,35 @@ import PendingSetupBanner from "@/components/PendingSetupBanner";
 
 type ReservationRow = Tables<"reservations">;
 
+const OperatingModeBadge = ({ restaurantId, maxCapacity }: { restaurantId: string; maxCapacity: number | null }) => {
+  const [mode, setMode] = useState("establishment");
+  const [occupied, setOccupied] = useState(0);
+
+  useEffect(() => {
+    const load = async () => {
+      const { data: ec } = await supabase.from("establishment_config").select("config").eq("establishment_id", restaurantId).maybeSingle();
+      const m = (ec?.config as any)?.operating_mode || "establishment";
+      setMode(m);
+
+      const now = new Date();
+      const todayStr = now.toISOString().split("T")[0];
+      const currentSlot = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+      const { data: active } = await supabase.from("reservations").select("people_count")
+        .eq("restaurant_id", restaurantId).eq("date", todayStr).eq("time_slot", currentSlot)
+        .in("status", ["confirmed", "pending", "checked_in"]);
+      setOccupied((active ?? []).reduce((s, r) => s + r.people_count, 0));
+    };
+    load();
+  }, [restaurantId]);
+
+  const modeLabel: Record<string, string> = { establishment: "Global", environments: "Ambientes", tables: "Mesas" };
+  return (
+    <span className="text-sm font-medium text-muted-foreground">
+      Controle: {modeLabel[mode] ?? "Global"} · {occupied}/{maxCapacity ?? "—"} pessoas agora
+    </span>
+  );
+};
+
 const AdminDashboard = () => {
   const { user, userRole } = useAuth();
   const [restaurant, setRestaurant] = useState<Tables<"restaurants"> | null>(null);
@@ -262,6 +291,7 @@ const AdminDashboard = () => {
         <div>
           <h1 className="font-serif text-2xl font-bold sm:text-3xl">{restaurant.name}</h1>
           <p className="text-sm text-muted-foreground">Painel operacional</p>
+          <OperatingModeBadge restaurantId={restaurant.id} maxCapacity={maxCapacity} />
         </div>
         <div className="flex gap-2">
           <Link to="/admin/experiences">
