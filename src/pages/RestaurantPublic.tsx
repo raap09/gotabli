@@ -72,6 +72,7 @@ const RestaurantPublic = () => {
   const [guestEmail, setGuestEmail] = useState("");
   const [notes, setNotes] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [reservationStatus, setReservationStatus] = useState<string>("pending");
   const [guaranteeAccepted, setGuaranteeAccepted] = useState(false);
   const [selectedExperienceIds, setSelectedExperienceIds] = useState<string[]>([]);
   const [selectedExperience, setSelectedExperience] = useState<import("@/hooks/useExperiences").Experience | null>(null);
