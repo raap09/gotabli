@@ -604,7 +604,7 @@ export type Database = {
           description: string | null
           id: string
           is_active: boolean
-          max_capacity: number | null
+          max_capacity: number
           name: string
           restaurant_id: string
         }
@@ -613,7 +613,7 @@ export type Database = {
           description?: string | null
           id?: string
           is_active?: boolean
-          max_capacity?: number | null
+          max_capacity?: number
           name: string
           restaurant_id: string
         }
@@ -622,7 +622,7 @@ export type Database = {
           description?: string | null
           id?: string
           is_active?: boolean
-          max_capacity?: number | null
+          max_capacity?: number
           name?: string
           restaurant_id?: string
         }
