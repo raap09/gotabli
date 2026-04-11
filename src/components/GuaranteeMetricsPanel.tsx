@@ -112,7 +112,8 @@ const GuaranteeMetricsPanel = ({ restaurantId }: Props) => {
   }, [transactions, reservations]);
 
   if (loading) return null;
-  if (!policyEnabled && (!metrics || metrics.totalHolds === 0)) return null;
+  if (!metrics) return null;
+  if (!policyEnabled && metrics.totalHolds === 0) return null;
 
   const fmt = (cents: number) =>
     `R$ ${(cents / 100).toFixed(2).replace(".", ",")}`;
