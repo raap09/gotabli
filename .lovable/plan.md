@@ -1,70 +1,109 @@
+## Plano: Seletor de Modo Operacional nas Configurações
 
+### Arquivo editado
 
-## Plano: Validação de Disponibilidade e Prevenção de Overbooking (v4)
+Apenas `src/pages/RestaurantSettings.tsx`.
 
-### Pre-flight confirmado
+### Mudanças
 
-- `reservation_source` enum: `online` e `manual` existem
-- 1 ambiente com `max_capacity` NULL/<=0 (receberá sentinela = 1)
-- 0 mesas com `capacity <= 0`
-- Campo de duração: `restaurants.table_duration_minutes` (NOT NULL, default 120)
-- 6 paths de insert direto confirmados: RestaurantPublic (3), RestaurantDetail (2), ManualReservationForm (1)
+**1. Imports** — Adicionar `AlertDialog`, `AlertDialogAction`, `AlertDialogCancel`, `AlertDialogContent`, `AlertDialogDescription`, `AlertDialogFooter`, `AlertDialogHeader`, `AlertDialogTitle` de `@/components/ui/alert-dialog`.
+
+**2. Estado** — Adicionar:
+
+- `showModeConfirmDialog: boolean` (controla modal de confirmação)
+- `pendingMode: OperatingMode | null` (modo selecionado aguardando confirmação)
+- `futureReservationCount: number` (contagem para exibir no modal)
+- `establishmentConfig: any` (config JSONB completo para merge seguro)
+
+Carregar o config completo no `useEffect` existente (linha ~197) para reutilizar no merge.
+
+**3. Função `handleModeChange(newMode)**` — Sequência:
+
+1. Validação A: verificar pré-requisitos (ambientes, mesas, capacidade global)
+2. Validação B: query reservas futuras. Se `count > 0`, abrir modal com contagem. Se 0, chamar `applyModeChange` direto.
+
+**4. Função `applyModeChange(newMode)**` — Executa:
+
+1. Merge JSONB: `{ ...establishmentConfig, operating_mode: newMode }`
+2. Recalcular `max_capacity_per_slot` para modos `environments` e `tables`
+3. Atualizar estado local + toast de sucesso
+
+**5. UI** — Substituir card estático (linhas 542-554) por:
+
+- `Select` dropdown com 3 opções (establishment, environments, tables)
+- Descrição contextual do modo ativo abaixo
+- Remover a linha "O modo é detectado automaticamente..."
+
+**6. Modal de confirmação** — `AlertDialog` controlado por `showModeConfirmDialog`:
+
+- Título: "Trocar o modo operacional?"
+- Descrição com contagem de reservas futuras
+- Botões: Cancelar / Confirmar troca
+
+### Detalhes técnicos
+
+- O merge JSONB garante que campos como `auto_confirm`, `operating_hours` etc. não sejam sobrescritos
+- O recálculo explícito de `max_capacity_per_slot` é necessário porque o trigger `sync_restaurant_capacity` só dispara em changes de `environments`/`tables`, não de `establishment_config`
+- O `Select` usa `onValueChange` que chama `handleModeChange` — o valor visual só atualiza após save bem-sucedido (usa `operatingMode` do estado, não o valor do Select)
+
+&nbsp;
+
+**Gap 1 —** `pendingMode` **não é limpo no cancelamento**
+
+O plano não menciona o que acontece ao clicar em "Cancelar" no modal. O `AlertDialogCancel` precisa chamar:
+
+typescript
+
+```typescript
+setShowModeConfirmDialog(false);
+setPendingMode(null);
+```
+
+Se `pendingMode` não for zerado, a próxima abertura do modal pode chamar `applyModeChange` com o modo anterior em vez do novo. O `AlertDialogAction` (Confirmar) chama `applyModeChange(pendingMode)` — se `pendingMode` estiver sujo de uma interação cancelada, o comportamento é imprevisível.
 
 ---
 
-### 1. Migration 1 — Constraints de integridade
+**Gap 2 —** `establishmentConfig` **null quebra o merge**
 
-Aplicar exatamente o SQL do prompt: UPDATE sentinela, ALTER NOT NULL + DEFAULT, ADD CONSTRAINT em `environments`, `tables` e `restaurants`.
+O plano carrega o config completo no `useEffect` existente, mas não trata o caso em que a query retorna null (restaurante sem registro em `establishment_config`, ou falha de rede). O spread `{ ...null, operating_mode: newMode }` em JavaScript não lança erro — ele produz `{ operating_mode: newMode }`, silenciosamente descartando todos os outros campos do config como `auto_confirm`, `operating_hours` etc.
 
-### 2. Migration 2 — Trigger `sync_restaurant_capacity`
+Adicionar fallback explícito no merge:
 
-Criar função `sync_restaurant_capacity()` com loop por `restaurant_id` (sem NEW/OLD) e triggers FOR EACH STATEMENT em `environments` e `tables`. Exatamente conforme o SQL do prompt.
+typescript
 
-### 3. Migration 3 — Função `create_reservation_safe`
+```typescript
+config: { ...(establishmentConfig ?? {}), operating_mode: newMode }
+```
 
-Criar a função Postgres SECURITY DEFINER conforme o SQL do prompt. Usa `table_duration_minutes`, `_new_status text` separado de `_mode`, lógica de overlap, auto-assign de ambiente (best fit) e mesa, e retorna `{id, status, environment_id, table_id}`.
+E tratar o caso em que `establishmentConfig` é null ao entrar em `applyModeChange`:
 
-### 4. Frontend — Substituir 6 inserts por RPC
+typescript
 
-**RestaurantPublic.tsx** (linhas ~430-468): Substituir os 3 paths (auth, guest+guarantee, guest) por `supabase.rpc('create_reservation_safe', {...})`. O RPC retorna `id` e `status` — usar `result.id` para guarantee flow e email. Tratar `NO_AVAILABILITY` e `CONFIG_ERROR`. No guest+guarantee path, não precisa mais do workaround de lookup pois o RPC retorna o ID diretamente via SECURITY DEFINER.
-
-**RestaurantDetail.tsx** (linhas ~177-192): Substituir os 2 paths (auth, guest) pelo mesmo padrão RPC.
-
-**ManualReservationForm.tsx** (linhas ~163-178): Substituir insert por RPC com `_source: 'manual'`. O admin também passa pela validação atômica.
-
-### 5. Validações em RestaurantSettings.tsx
-
-- **handleAddEnvironment** (~391): Bloquear se `max_capacity` nulo ou <= 0
-- **handleUpdateEnvCapacity** (~408): Bloquear se valor <= 0
-- **handleDeleteEnvironment** (~424): Query reservas futuras antes de deletar, bloquear se > 0
-- **handleAddTable** (~367): Validar `capacity > 0` antes do insert
-- **handleSaveSettings**: Validar redução de `max_capacity_per_slot` contra pico futuro
-- **Input `max_capacity_per_slot`**: disabled quando modo != establishment, com texto explicativo
-- **Alerta sentinela**: Inline warning para ambientes com `max_capacity === 1`
-- **Soma mesas > ambiente**: Bloquear save com mensagem; aviso inline se soma < capacidade
-
-### 6. Aviso de ambiente único
-
-Banner amarelo na aba Ambientes quando `environments.length === 1` e modo `environments`.
-
-### 7. Badge de modo ativo — AdminDashboard.tsx
-
-Badge no cabeçalho: `Controle: [Global|Ambientes|Mesas] · X/Y pessoas agora`. Query ao banco para ocupação do slot atual. Requer carregar `establishment_config` para ler o modo.
+```typescript
+if (!establishmentConfig) {
+  toast.error('Erro ao carregar configurações. Recarregue a página e tente novamente.');
+  return;
+}
+```
 
 ---
 
-### Arquivos editados
+**Gap 3 — Falha parcial em** `applyModeChange` **não é tratada**
 
-| Arquivo | Mudança |
-|---|---|
-| 3 migrations SQL | Constraints, trigger sync, função `create_reservation_safe` |
-| `src/pages/RestaurantPublic.tsx` | 3 inserts → RPC |
-| `src/pages/RestaurantDetail.tsx` | 2 inserts → RPC |
-| `src/components/ManualReservationForm.tsx` | 1 insert → RPC |
-| `src/pages/RestaurantSettings.tsx` | Validações, readonly capacity, alerta sentinela, aviso ambiente único |
-| `src/pages/AdminDashboard.tsx` | Badge modo ativo + ocupação |
+Se o update em `establishment_config` tem sucesso mas o update em `restaurants.max_capacity_per_slot` falha (timeout, RLS, qualquer erro), o sistema fica em estado inconsistente: o modo diz `environments` mas a capacidade ainda reflete o valor anterior. O toast de sucesso é exibido e o admin não sabe que o recálculo não aconteceu.
 
-### Escopo negativo confirmado
+Envolver os dois updates em try-catch com rollback visual:
 
-Sem alterações em: useAvailability.ts (além do necessário), onboarding, waitlist, simulador, métricas de overbooking.
+typescript
 
+```typescript
+try {
+  await supabase.from('establishment_config').update(...);
+  await supabase.from('restaurants').update(...); // recálculo
+  setOperatingMode(newMode);
+  toast.success('Modo operacional atualizado com sucesso.');
+} catch {
+  toast.error('Erro ao salvar o modo. Verifique sua conexão e tente novamente.');
+  // não atualizar setOperatingMode — estado local permanece no modo anterior
+}
+```
