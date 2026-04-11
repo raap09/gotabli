@@ -543,6 +543,9 @@ const RestaurantPublic = () => {
           )}
         </div>
         <h1 className="font-serif text-2xl font-bold">{isPending ? "Reserva recebida!" : "Reserva confirmada!"}</h1>
+        {isPending && (
+          <p className="mt-1 text-sm text-muted-foreground">Sua solicitação foi enviada. O restaurante irá confirmar em breve.</p>
+        )}
         <p className="mt-2 text-lg font-medium">{restaurant.name}</p>
         <div className="mt-4 flex flex-wrap justify-center gap-3 text-sm text-muted-foreground">
           <span className="flex items-center gap-1.5 rounded-full bg-muted px-3 py-1.5">
