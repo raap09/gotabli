@@ -14,6 +14,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
 import { ArrowLeft, Plus, Trash2, Save, Copy, Link2, Info, Mail, MessageSquare, Bell, Sparkles, Shield, User } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import ImageUpload from "@/components/ImageUpload";
 import GuaranteeSettings from "@/components/GuaranteeSettings";
 import type { Tables } from "@/integrations/supabase/types";
