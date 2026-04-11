@@ -165,6 +165,7 @@ const RestaurantSettings = () => {
   const [channels, setChannels] = useState<NotificationChannel[]>([]);
   const [savingChannels, setSavingChannels] = useState(false);
   const [guaranteeAddonActive, setGuaranteeAddonActive] = useState(false);
+  const [activeTab, setActiveTab] = useState("general");
 
   const [form, setForm] = useState({
     name: "",
@@ -668,18 +669,50 @@ const RestaurantSettings = () => {
         </AlertDialogContent>
       </AlertDialog>
 
-      <Tabs defaultValue="general">
-        <TabsList className="mb-6 w-full overflow-x-auto flex-nowrap justify-start">
-          <TabsTrigger value="general">Geral</TabsTrigger>
-          <TabsTrigger value="reservations">Reservas</TabsTrigger>
-          <TabsTrigger value="hours">Horários</TabsTrigger>
-          <TabsTrigger value="environments">Ambientes</TabsTrigger>
-          <TabsTrigger value="tables">Mesas</TabsTrigger>
-          <TabsTrigger value="blocks">Bloqueios</TabsTrigger>
-          <TabsTrigger value="communication" className="gap-1"><Bell className="h-3.5 w-3.5" />Comunicação</TabsTrigger>
-          <TabsTrigger value="guarantee" className="gap-1"><Shield className="h-3.5 w-3.5" />Garantia</TabsTrigger>
-          <TabsTrigger value="account" className="gap-1"><User className="h-3.5 w-3.5" />Conta</TabsTrigger>
-        </TabsList>
+      <Tabs value={activeTab} onValueChange={setActiveTab}>
+        {(() => {
+          const TAB_GROUPS = [
+            { name: "Estabelecimento", icon: Building2, items: [{ value: "general", label: "Geral" }, { value: "hours", label: "Horários" }] },
+            { name: "Capacidade", icon: LayoutGrid, items: [{ value: "environments", label: "Ambientes" }, { value: "tables", label: "Mesas" }] },
+            { name: "Regras", icon: BookOpen, items: [{ value: "reservations", label: "Reservas" }, { value: "blocks", label: "Bloqueios" }] },
+          ];
+          const activeItemLabel = (items: { value: string; label: string }[]) => items.find(i => i.value === activeTab);
+          return (
+        <div className="mb-6 inline-flex h-10 items-center gap-1 rounded-md bg-muted p-1 text-muted-foreground">
+          {TAB_GROUPS.map(group => {
+            const active = activeItemLabel(group.items);
+            const Icon = group.icon;
+            return (
+              <DropdownMenu key={group.name}>
+                <DropdownMenuTrigger asChild>
+                  <button className={`inline-flex items-center gap-1.5 rounded-sm px-3 py-1.5 text-sm font-medium transition-all ${active ? "bg-background text-foreground shadow-sm" : ""}`}>
+                    <Icon className="h-3.5 w-3.5" />
+                    {active ? `${group.name} · ${active.label}` : group.name}
+                    <ChevronDown className="h-3 w-3 opacity-50" />
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start">
+                  {group.items.map(item => (
+                    <DropdownMenuItem key={item.value} onClick={() => setActiveTab(item.value)} className={activeTab === item.value ? "bg-accent" : ""}>
+                      {item.label}
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            );
+          })}
+          <button onClick={() => setActiveTab("communication")} className={`inline-flex items-center gap-1.5 rounded-sm px-3 py-1.5 text-sm font-medium transition-all ${activeTab === "communication" ? "bg-background text-foreground shadow-sm" : ""}`}>
+            <Bell className="h-3.5 w-3.5" />Comunicação
+          </button>
+          <button onClick={() => setActiveTab("guarantee")} className={`inline-flex items-center gap-1.5 rounded-sm px-3 py-1.5 text-sm font-medium transition-all ${activeTab === "guarantee" ? "bg-background text-foreground shadow-sm" : ""}`}>
+            <Shield className="h-3.5 w-3.5" />Garantia
+          </button>
+          <button onClick={() => setActiveTab("account")} className={`inline-flex items-center gap-1.5 rounded-sm px-3 py-1.5 text-sm font-medium transition-all ${activeTab === "account" ? "bg-background text-foreground shadow-sm" : ""}`}>
+            <User className="h-3.5 w-3.5" />Conta
+          </button>
+        </div>
+          );
+        })()}
 
         {/* General */}
         <TabsContent value="general">
