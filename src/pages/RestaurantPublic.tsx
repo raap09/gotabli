@@ -531,11 +531,8 @@ const RestaurantPublic = () => {
     : "";
 
   // ─── CONFIRMED ────────────────────────────────────
-  // Read the status that was set after reservation creation (line 427)
-  const lastReservationStatus = (window as any).__lastReservationStatus as string | undefined;
-
   if (step === "confirmed") {
-    const isPending = lastReservationStatus === 'pending' || (!lastReservationStatus);
+    const isPending = reservationStatus !== 'confirmed';
     return (
       <div className="mx-auto flex min-h-[70vh] max-w-md flex-col items-center justify-center px-5 py-10 text-center">
         <div className={`mb-6 flex h-20 w-20 items-center justify-center rounded-full ${isPending ? 'bg-amber-100' : 'bg-accent/10'}`}>
