@@ -344,6 +344,31 @@ const RestaurantSettings = () => {
     const slugValue = form.slug.trim().toLowerCase().replace(/[^a-z0-9-]/g, "");
     if (!slugValue) { toast.error("O slug não pode ficar vazio"); return; }
 
+    // Validate max_capacity_per_slot reduction in establishment mode
+    if (operatingMode === 'establishment' && form.max_capacity_per_slot !== null) {
+      const { data: peak } = await supabase
+        .from('reservations')
+        .select('date, time_slot, people_count')
+        .eq('restaurant_id', restaurant.id)
+        .gte('date', new Date().toISOString().split('T')[0])
+        .in('status', ['confirmed', 'pending', 'checked_in']);
+
+      const slotTotals = (peak ?? []).reduce((acc, r) => {
+        const key = `${r.date}|${r.time_slot}`;
+        acc[key] = (acc[key] ?? 0) + r.people_count;
+        return acc;
+      }, {} as Record<string, number>);
+
+      const maxOccupied = Math.max(0, ...Object.values(slotTotals));
+
+      if (form.max_capacity_per_slot < maxOccupied) {
+        toast.error(
+          `Você tem reservas futuras com até ${maxOccupied} pessoas em um único horário. A capacidade mínima permitida é ${maxOccupied}.`
+        );
+        return;
+      }
+    }
+
     setSaving(true);
     const { error } = await (supabase.from("restaurants").update({
       name: form.name,
