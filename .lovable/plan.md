@@ -1,49 +1,63 @@
 
 
-## Plano: Corrigir RLS policies que referenciam `auth.users`
+## Plano: Agrupar tabs de Configurações em 4 grupos com dropdown
 
 ### Problema
-As duas RLS policies criadas na migration anterior (`Users can view reservations by guest_email` e `Users can update reservations by guest_email`) usam uma subquery direta na tabela `auth.users`:
-
-```sql
-USING (guest_email = (SELECT email FROM auth.users WHERE id = auth.uid()))
-```
-
-O role `authenticated` **não tem permissão de SELECT** na tabela `auth.users`, resultando em **403 — "permission denied for table users"**.
+A `TabsList` tem 9 itens horizontais que não cabem na tela, causando overflow com scroll e setas.
 
 ### Solução
-1. Criar uma função `SECURITY DEFINER` que retorna o email do usuário autenticado (ela roda com privilégios do owner, bypassing RLS):
+Substituir a `TabsList` por 6 botões na barra (4 grupos dropdown + 2 tabs avulsas), usando `DropdownMenu` para os grupos. Manter `<Tabs>` controlado com estado.
 
-```sql
-CREATE OR REPLACE FUNCTION public.get_auth_email()
-RETURNS text
-LANGUAGE sql
-STABLE SECURITY DEFINER
-SET search_path = public
-AS $$
-  SELECT email FROM auth.users WHERE id = auth.uid()
-$$;
+### Arquivo alterado
+`src/pages/RestaurantSettings.tsx` — apenas a região das tabs (linhas ~669-680).
+
+### Estrutura da barra
+
+```text
+[Estabelecimento ▾] [Capacidade ▾] [Regras ▾] [Comunicação] [🛡 Garantia] [👤 Conta]
 ```
 
-2. Dropar as duas policies quebradas e recriá-las usando a função:
+### Grupos e mapeamento
 
-```sql
-DROP POLICY IF EXISTS "Users can view reservations by guest_email" ON public.reservations;
-DROP POLICY IF EXISTS "Users can update reservations by guest_email" ON public.reservations;
-
-CREATE POLICY "Users can view reservations by guest_email"
-ON public.reservations FOR SELECT TO authenticated
-USING (guest_email = public.get_auth_email());
-
-CREATE POLICY "Users can update reservations by guest_email"
-ON public.reservations FOR UPDATE TO authenticated
-USING (guest_email = public.get_auth_email());
-```
-
-### Arquivos
-| Recurso | Mudança |
+| Grupo | Items (tab values) |
 |---|---|
-| 1 migration SQL | Cria função `get_auth_email()`, recria as 2 policies |
+| Estabelecimento | general, hours |
+| Capacidade | environments, tables |
+| Regras | reservations, blocks |
+| Comunicação | communication (item único, sem dropdown) |
 
-Nenhuma mudança no frontend — o código de `MyReservations.tsx` está correto.
+Garantia e Conta permanecem como tabs diretas (add-ons).
+
+### Mudanças técnicas
+
+1. Converter `<Tabs defaultValue="general">` para controlado: `<Tabs value={activeTab} onValueChange={setActiveTab}>`
+2. Adicionar estado `activeTab` com valor inicial `"general"`
+3. Substituir `<TabsList>` por uma `div` com flex contendo:
+   - 3 `DropdownMenu` (Estabelecimento, Capacidade, Regras) — cada trigger styled como tab, mostrando `"Grupo · Item ativo"` quando item do grupo está selecionado
+   - 1 botão direto para Comunicação (sem dropdown, só 1 item)
+   - 2 botões diretos para Garantia e Conta
+4. Cada `DropdownMenuItem` chama `setActiveTab(value)` ao clicar
+5. Remover `overflow-x-auto` e `flex-nowrap` — não é mais necessário
+6. Todos os `<TabsContent>` permanecem inalterados
+
+### Labels dos items dentro dos dropdowns
+
+| Value | Label |
+|---|---|
+| general | Geral |
+| hours | Horários |
+| environments | Ambientes |
+| tables | Mesas |
+| reservations | Reservas |
+| blocks | Bloqueios |
+
+### Comportamento visual
+- Tab-grupo ativa: fundo `bg-background shadow-sm` (mesmo estilo do TabsTrigger ativo)
+- Tab-grupo inativa: sem fundo, texto `text-muted-foreground`
+- Nome exibido: `"Estabelecimento · Geral"` quando general está ativo, apenas `"Estabelecimento"` quando nenhum item do grupo está ativo
+
+### Escopo negativo confirmado
+- Nenhum formulário, campo ou lógica interna alterado
+- Nenhuma nova seção criada
+- Nenhuma chamada ao backend modificada
 
