@@ -810,6 +810,7 @@ const RestaurantSettings = () => {
               <div className="space-y-2">
                 <Label>Capacidade máxima por horário</Label>
                 <Input
+                  ref={capacityInputRef}
                   type="number"
                   value={form.max_capacity_per_slot ?? ""}
                   onChange={(e) => setForm((f) => ({ ...f, max_capacity_per_slot: e.target.value ? parseInt(e.target.value) : null }))}
