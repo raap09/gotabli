@@ -8,7 +8,7 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
-type EventType = "confirmation" | "cancellation" | "reminder" | "modification";
+type EventType = "confirmation" | "cancellation" | "reminder" | "modification" | "pending";
 
 interface NotificationRequest {
   type: EventType;
@@ -63,18 +63,35 @@ serve(async (req: Request) => {
       resolvedId = data.id;
     }
 
+    // Resolve environment name
+    let environmentName: string | null = null;
+    if (reservation.preferred_environment_id) {
+      const { data: env } = await supabase
+        .from("environments")
+        .select("name")
+        .eq("id", reservation.preferred_environment_id)
+        .single();
+      environmentName = env?.name ?? null;
+    }
+
+    // For pending type, use "confirmation" channel config (no separate channel for pending)
+    const channelEventType = type === "pending" ? "confirmation" : type;
+
     // Get channel config for this restaurant + event type
     const { data: channelConfig } = await supabase
       .from("notification_channels")
       .select("*")
       .eq("restaurant_id", reservation.restaurant_id)
-      .eq("event_type", type)
+      .eq("event_type", channelEventType)
       .maybeSingle();
 
     const emailEnabled = channelConfig?.email_enabled ?? true;
     const whatsappEnabled = channelConfig?.whatsapp_enabled ?? false;
 
-    if (!emailEnabled && !whatsappEnabled) {
+    // For pending: never send WhatsApp (no approved contentSid for pending)
+    const shouldSendWhatsapp = whatsappEnabled && type !== "pending";
+
+    if (!emailEnabled && !shouldSendWhatsapp) {
       console.log(`Both channels disabled for ${type} on restaurant ${reservation.restaurant_id}`);
       return new Response(JSON.stringify({ success: true, skipped: true }), {
         status: 200,
@@ -110,7 +127,7 @@ serve(async (req: Request) => {
         if (!RESEND_API_KEY) throw new Error("RESEND_API_KEY not configured");
         const resend = new Resend(RESEND_API_KEY);
 
-        const { subject, html } = buildEmailContent(type, reservation, restaurant, restaurantName, dateFormatted);
+        const { subject, html } = buildEmailContent(type, reservation, restaurant, restaurantName, dateFormatted, environmentName);
 
         await resend.emails.send({
           from: "GoTabli <noreply@contato.gotabli.com>",
@@ -132,7 +149,7 @@ serve(async (req: Request) => {
     }
 
     // ---- WHATSAPP ----
-    if (whatsappEnabled && recipientPhone) {
+    if (shouldSendWhatsapp && recipientPhone) {
       try {
         const TWILIO_ACCOUNT_SID = Deno.env.get("TWILIO_ACCOUNT_SID");
         const TWILIO_AUTH_TOKEN = Deno.env.get("TWILIO_AUTH_TOKEN");
@@ -154,7 +171,7 @@ serve(async (req: Request) => {
           confirmation: "HX2a47b651ed81de7bfed6f09d2b70d4ad",
           cancellation: "HX3cf5af329af4813775f9ac33c15fed43",
           reminder: "HX6d21966e3ddbe0500af2403299de4758",
-          modification: "HX2a47b651ed81de7bfed6f09d2b70d4ad", // reuse confirmation template with updated data
+          modification: "HX2a47b651ed81de7bfed6f09d2b70d4ad",
         };
 
         const contentVariables = JSON.stringify({
@@ -194,8 +211,10 @@ serve(async (req: Request) => {
         results.push({ channel: "whatsapp", status: "failed", error: msg });
         await logCommunication(supabase, resolvedId, reservation.restaurant_id, type, "whatsapp", recipientPhone, "failed", msg);
       }
-    } else if (whatsappEnabled && !recipientPhone) {
+    } else if (shouldSendWhatsapp && !recipientPhone) {
       console.log("WhatsApp enabled but no phone available for reservation", resolvedId);
+    } else if (type === "pending") {
+      console.log("WhatsApp skipped for pending reservation (no approved contentSid)", resolvedId);
     }
 
     return new Response(JSON.stringify({ success: true, results }), {
@@ -235,15 +254,23 @@ async function logCommunication(
   });
 }
 
+function buildEnvironmentRow(environmentName: string | null): string {
+  if (!environmentName) return "";
+  return `<tr><td style="padding:8px;color:#666;">📍 Local</td><td style="padding:8px;font-weight:600;">${environmentName}</td></tr>`;
+}
+
 function buildEmailContent(
   type: EventType,
   reservation: any,
   restaurant: any,
   restaurantName: string,
   dateFormatted: string,
+  environmentName: string | null,
 ) {
   let subject = "";
   let html = "";
+
+  const envRow = buildEnvironmentRow(environmentName);
 
   if (type === "confirmation") {
     subject = `✅ Reserva confirmada - ${restaurantName}`;
@@ -259,10 +286,28 @@ function buildEmailContent(
           <tr><td style="padding:8px;color:#666;">📅 Data</td><td style="padding:8px;font-weight:600;">${dateFormatted}</td></tr>
           <tr><td style="padding:8px;color:#666;">🕐 Horário</td><td style="padding:8px;font-weight:600;">${reservation.time_slot}</td></tr>
           <tr><td style="padding:8px;color:#666;">👥 Pessoas</td><td style="padding:8px;font-weight:600;">${reservation.people_count}</td></tr>
-          ${restaurant?.location ? `<tr><td style="padding:8px;color:#666;">📍 Local</td><td style="padding:8px;">${restaurant.location}</td></tr>` : ""}
+          ${envRow}
+          ${restaurant?.location ? `<tr><td style="padding:8px;color:#666;">📍 Endereço</td><td style="padding:8px;">${restaurant.location}</td></tr>` : ""}
         </table>
         ${customMsg}
         <p style="color:#666;font-size:14px;">Até lá! 🎉</p>
+      </div>
+    `;
+  } else if (type === "pending") {
+    subject = `📩 Reserva recebida — aguardando confirmação - ${restaurantName}`;
+    html = `
+      <div style="font-family:sans-serif;max-width:500px;margin:auto;">
+        <h2 style="color:#d97706;">Reserva Recebida</h2>
+        <p>Olá, <strong>${reservation.guest_name}</strong>!</p>
+        <p>Recebemos sua solicitação de reserva no <strong>${restaurantName}</strong>. O restaurante irá confirmar em breve.</p>
+        <table style="width:100%;border-collapse:collapse;margin:16px 0;">
+          <tr><td style="padding:8px;color:#666;">📅 Data</td><td style="padding:8px;font-weight:600;">${dateFormatted}</td></tr>
+          <tr><td style="padding:8px;color:#666;">🕐 Horário</td><td style="padding:8px;font-weight:600;">${reservation.time_slot}</td></tr>
+          <tr><td style="padding:8px;color:#666;">👥 Pessoas</td><td style="padding:8px;font-weight:600;">${reservation.people_count}</td></tr>
+          ${envRow}
+          ${restaurant?.location ? `<tr><td style="padding:8px;color:#666;">📍 Endereço</td><td style="padding:8px;">${restaurant.location}</td></tr>` : ""}
+        </table>
+        <p style="color:#666;font-size:14px;">Você receberá uma notificação quando o restaurante confirmar sua reserva. 📋</p>
       </div>
     `;
   } else if (type === "cancellation") {
@@ -290,7 +335,8 @@ function buildEmailContent(
           <tr><td style="padding:8px;color:#666;">🏠 Restaurante</td><td style="padding:8px;font-weight:600;">${restaurantName}</td></tr>
           <tr><td style="padding:8px;color:#666;">🕐 Horário</td><td style="padding:8px;font-weight:600;">${reservation.time_slot}</td></tr>
           <tr><td style="padding:8px;color:#666;">👥 Pessoas</td><td style="padding:8px;font-weight:600;">${reservation.people_count}</td></tr>
-          ${restaurant?.location ? `<tr><td style="padding:8px;color:#666;">📍 Local</td><td style="padding:8px;">${restaurant.location}</td></tr>` : ""}
+          ${envRow}
+          ${restaurant?.location ? `<tr><td style="padding:8px;color:#666;">📍 Endereço</td><td style="padding:8px;">${restaurant.location}</td></tr>` : ""}
         </table>
         <p style="color:#666;font-size:14px;">Nos vemos amanhã! 😊</p>
       </div>
@@ -306,7 +352,8 @@ function buildEmailContent(
           <tr><td style="padding:8px;color:#666;">📅 Data</td><td style="padding:8px;font-weight:600;">${dateFormatted}</td></tr>
           <tr><td style="padding:8px;color:#666;">🕐 Horário</td><td style="padding:8px;font-weight:600;">${reservation.time_slot}</td></tr>
           <tr><td style="padding:8px;color:#666;">👥 Pessoas</td><td style="padding:8px;font-weight:600;">${reservation.people_count}</td></tr>
-          ${restaurant?.location ? `<tr><td style="padding:8px;color:#666;">📍 Local</td><td style="padding:8px;">${restaurant.location}</td></tr>` : ""}
+          ${envRow}
+          ${restaurant?.location ? `<tr><td style="padding:8px;color:#666;">📍 Endereço</td><td style="padding:8px;">${restaurant.location}</td></tr>` : ""}
         </table>
         <p style="color:#666;font-size:14px;">Em caso de dúvidas, entre em contato com o restaurante.</p>
       </div>
@@ -315,4 +362,3 @@ function buildEmailContent(
 
   return { subject, html };
 }
-

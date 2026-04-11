@@ -9,7 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
-import { MapPin, Phone, Users, UserCheck, Heart, CheckCircle2, Info } from "lucide-react";
+import { MapPin, Phone, Users, UserCheck, Heart, CheckCircle2, Info, Clock } from "lucide-react";
 import { toast } from "sonner";
 import { isOperatingDay } from "@/lib/operating-hours";
 import { sendReservationEmail, sendReservationEmailByLookup, notifyAdminNewReservation } from "@/lib/email";
@@ -42,6 +42,7 @@ const RestaurantDetail = () => {
   const [notes, setNotes] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [confirmed, setConfirmed] = useState(false);
+  const [reservationStatus, setReservationStatus] = useState<string>("pending");
 
   const operatingDays = (restaurant?.operating_days ?? {}) as import("@/lib/operating-hours").OperatingDays;
 
@@ -169,16 +170,17 @@ const RestaurantDetail = () => {
     }
 
     const reservationId: string | null = result?.id ?? null;
-    const reservationStatus: string = result?.status ?? 'pending';
+    const reservationStatusResult: string = result?.status ?? 'pending';
+    setReservationStatus(reservationStatusResult);
 
     // Send notifications
     if (reservationId) {
       if (currentSession?.user) {
-        sendReservationEmail(reservationStatus === 'confirmed' ? 'confirmation' : 'pending', reservationId);
+        sendReservationEmail(reservationStatusResult === 'confirmed' ? 'confirmation' : 'pending', reservationId);
         notifyAdminNewReservation(reservationId);
       } else {
         const lookup = { restaurantId: restaurant.id, date, timeSlot, guestEmail: guestEmail.trim() };
-        sendReservationEmailByLookup(reservationStatus === 'confirmed' ? 'confirmation' : 'pending', lookup);
+        sendReservationEmailByLookup(reservationStatusResult === 'confirmed' ? 'confirmation' : 'pending', lookup);
         supabase.functions.invoke("notify-admin-new-reservation", {
           body: { lookup, eventType: "new_reservation_admin" },
         }).catch((e) => console.error("Admin notification error:", e));
@@ -186,7 +188,7 @@ const RestaurantDetail = () => {
     }
 
     setConfirmed(true);
-    toast.success(reservationStatus === 'confirmed' ? "Reserva confirmada!" : "Reserva criada! Aguardando confirmação do restaurante.");
+    toast.success(reservationStatusResult === 'confirmed' ? "Reserva confirmada!" : "Reserva criada! Aguardando confirmação do restaurante.");
   };
 
   if (loading) {
@@ -246,17 +248,24 @@ const RestaurantDetail = () => {
         <Card>
           <CardHeader>
             <CardTitle className="font-serif text-xl">
-              {confirmed ? "Reserva confirmada!" : "Fazer reserva"}
+              {confirmed ? (reservationStatus === 'confirmed' ? "Reserva confirmada!" : "Reserva recebida!") : "Fazer reserva"}
             </CardTitle>
           </CardHeader>
           <CardContent>
             {confirmed ? (
               <div className="space-y-5 text-center">
-                <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-primary/10">
-                  <CheckCircle2 className="h-8 w-8 text-primary" />
+                <div className={`mx-auto flex h-16 w-16 items-center justify-center rounded-full ${reservationStatus === 'confirmed' ? 'bg-primary/10' : 'bg-amber-100'}`}>
+                  {reservationStatus === 'confirmed' ? (
+                    <CheckCircle2 className="h-8 w-8 text-primary" />
+                  ) : (
+                    <Clock className="h-8 w-8 text-amber-600" />
+                  )}
                 </div>
                 <div className="space-y-1">
                   <p className="font-semibold">{restaurant.name}</p>
+                  {reservationStatus !== 'confirmed' && (
+                    <p className="text-xs text-amber-600">Sua solicitação foi enviada. O restaurante irá confirmar em breve.</p>
+                  )}
                   <p className="text-sm text-muted-foreground">
                     📅 {date} às {timeSlot} · {peopleCount} {parseInt(peopleCount) === 1 ? "pessoa" : "pessoas"}
                   </p>

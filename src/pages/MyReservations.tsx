@@ -143,7 +143,7 @@ const MyReservations = () => {
     if (!user || claimed) return;
     const claimReservations = async () => {
       try {
-        await supabase.rpc("claim_guest_reservations", { _user_id: user.id });
+        await supabase.rpc("claim_guest_reservations", { _user_id: user.id, _user_email: user.email });
       } catch (err) {
         console.error("Error claiming reservations:", err);
       }

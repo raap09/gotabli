@@ -72,6 +72,7 @@ const RestaurantPublic = () => {
   const [guestEmail, setGuestEmail] = useState("");
   const [notes, setNotes] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [reservationStatus, setReservationStatus] = useState<string>("pending");
   const [guaranteeAccepted, setGuaranteeAccepted] = useState(false);
   const [selectedExperienceIds, setSelectedExperienceIds] = useState<string[]>([]);
   const [selectedExperience, setSelectedExperience] = useState<import("@/hooks/useExperiences").Experience | null>(null);
@@ -424,15 +425,16 @@ const RestaurantPublic = () => {
     }
 
     const reservationId: string | null = result?.id ?? null;
-    const reservationStatus: string = result?.status ?? 'pending';
+    const reservationStatusResult: string = result?.status ?? 'pending';
+    setReservationStatus(reservationStatusResult);
 
     // Send notifications
     if (reservationId) {
       if (currentSession?.user) {
-        sendReservationEmail(reservationStatus === 'confirmed' ? 'confirmation' : 'pending', reservationId);
+        sendReservationEmail(reservationStatusResult === 'confirmed' ? 'confirmation' : 'pending', reservationId);
       } else {
         const lookup = { restaurantId: restaurant.id, date, timeSlot, guestEmail: guestEmail.trim() };
-        sendReservationEmailByLookup(reservationStatus === 'confirmed' ? 'confirmation' : 'pending', lookup);
+        sendReservationEmailByLookup(reservationStatusResult === 'confirmed' ? 'confirmation' : 'pending', lookup);
       }
       notifyAdminNewReservation(reservationId);
     }
@@ -530,12 +532,20 @@ const RestaurantPublic = () => {
 
   // ─── CONFIRMED ────────────────────────────────────
   if (step === "confirmed") {
+    const isPending = reservationStatus !== 'confirmed';
     return (
       <div className="mx-auto flex min-h-[70vh] max-w-md flex-col items-center justify-center px-5 py-10 text-center">
-        <div className="mb-6 flex h-20 w-20 items-center justify-center rounded-full bg-accent/10">
-          <CheckCircle2 className="h-10 w-10 text-accent" />
+        <div className={`mb-6 flex h-20 w-20 items-center justify-center rounded-full ${isPending ? 'bg-amber-100' : 'bg-accent/10'}`}>
+          {isPending ? (
+            <Clock className="h-10 w-10 text-amber-600" />
+          ) : (
+            <CheckCircle2 className="h-10 w-10 text-accent" />
+          )}
         </div>
-        <h1 className="font-serif text-2xl font-bold">Reserva confirmada!</h1>
+        <h1 className="font-serif text-2xl font-bold">{isPending ? "Reserva recebida!" : "Reserva confirmada!"}</h1>
+        {isPending && (
+          <p className="mt-1 text-sm text-muted-foreground">Sua solicitação foi enviada. O restaurante irá confirmar em breve.</p>
+        )}
         <p className="mt-2 text-lg font-medium">{restaurant.name}</p>
         <div className="mt-4 flex flex-wrap justify-center gap-3 text-sm text-muted-foreground">
           <span className="flex items-center gap-1.5 rounded-full bg-muted px-3 py-1.5">
