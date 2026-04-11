@@ -136,7 +136,7 @@ const RestaurantDetail = () => {
 
     const { data: { session: currentSession } } = await supabase.auth.getSession();
 
-    const { data: result, error: rpcError } = await supabase.rpc('create_reservation_safe', {
+    const { data: result, error: rpcError } = await supabase.rpc('create_reservation_safe' as any, {
       _restaurant_id:    restaurant.id,
       _date:             date,
       _time_slot:        timeSlot,

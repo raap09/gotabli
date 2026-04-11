@@ -141,7 +141,7 @@ const ManualReservationForm = ({ restaurant, onCreated }: ManualReservationFormP
 
     setLoading(true);
 
-    const { data: result, error: rpcError } = await supabase.rpc('create_reservation_safe', {
+    const { data: result, error: rpcError } = await supabase.rpc('create_reservation_safe' as any, {
       _restaurant_id:    restaurant.id,
       _date:             form.date,
       _time_slot:        form.time_slot,
