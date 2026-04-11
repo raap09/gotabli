@@ -2024,12 +2024,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      claim_guest_reservations:
-        | { Args: { _user_id: string }; Returns: number }
-        | {
-            Args: { _user_email: string; _user_id: string }
-            Returns: undefined
-          }
+      claim_guest_reservations: {
+        Args: { _user_email: string; _user_id: string }
+        Returns: undefined
+      }
       create_reservation_safe: {
         Args: {
           _date: string
