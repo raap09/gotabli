@@ -1,147 +1,70 @@
-## Plano: Aba "Reservas", seletor dinamico de pessoas e fix de capacidade
 
-### Visao geral
 
-Tres mudancas: (1) nova aba "Reservas" nas configuracoes com campos reorganizados + novo campo `large_group_threshold`, (2) seletor de pessoas dinamico na pagina publica, (3) garantir que `preferred_environment_id` seja persistido.
+## Plano: Validação de Disponibilidade e Prevenção de Overbooking (v4)
 
----
+### Pre-flight confirmado
 
-### 1. Migration: adicionar `large_group_threshold` na tabela `restaurants`
-
-Todos os campos de reserva (`auto_confirm_reservations`, `max_people_per_reservation`, `no_show_tolerance_minutes`, etc.) vivem na tabela `restaurants`, nao em `establishment_config`. Para manter consistencia, o campo sera adicionado em `restaurants`.
-
-```sql
-ALTER TABLE public.restaurants
-  ADD COLUMN large_group_threshold integer DEFAULT NULL;
-```
-
-Nao sera necessario `cancellation_deadline_hours` porque ja existe `cancellation_hours` na tabela `restaurants` com exatamente essa funcao.
+- `reservation_source` enum: `online` e `manual` existem
+- 1 ambiente com `max_capacity` NULL/<=0 (receberá sentinela = 1)
+- 0 mesas com `capacity <= 0`
+- Campo de duração: `restaurants.table_duration_minutes` (NOT NULL, default 120)
+- 6 paths de insert direto confirmados: RestaurantPublic (3), RestaurantDetail (2), ManualReservationForm (1)
 
 ---
 
-### 2. RestaurantSettings.tsx — Nova aba "Reservas"
+### 1. Migration 1 — Constraints de integridade
 
-**Adicionar** `<TabsTrigger value="reservations">Reservas</TabsTrigger>` na lista de abas.
+Aplicar exatamente o SQL do prompt: UPDATE sentinela, ALTER NOT NULL + DEFAULT, ADD CONSTRAINT em `environments`, `tables` e `restaurants`.
 
-**Mover para a aba "Reservas"** (removendo dos locais atuais na aba "Geral"):
+### 2. Migration 2 — Trigger `sync_restaurant_capacity`
 
-- `auto_confirm_reservations` (toggle)
-- `table_duration_minutes` (duracao da reserva)
-- `cancellation_hours` (prazo de cancelamento)
-- `no_show_tolerance_minutes` (tolerancia no-show)
-- `max_people_per_reservation` (maximo de pessoas)
-- `max_capacity_per_slot` (capacidade global por horario)
+Criar função `sync_restaurant_capacity()` com loop por `restaurant_id` (sem NEW/OLD) e triggers FOR EACH STATEMENT em `environments` e `tables`. Exatamente conforme o SQL do prompt.
 
-**Adicionar novo campo:**
+### 3. Migration 3 — Função `create_reservation_safe`
 
-- `large_group_threshold` — input numerico com label "Grupos acima de X pessoas exigem aprovacao manual" e helper text conforme especificado.
+Criar a função Postgres SECURITY DEFINER conforme o SQL do prompt. Usa `table_duration_minutes`, `_new_status text` separado de `_mode`, lógica de overlap, auto-assign de ambiente (best fit) e mesa, e retorna `{id, status, environment_id, table_id}`.
 
-**Atualizar** o estado `form` para incluir `large_group_threshold`, o `fetchData` para ler do banco, e o `handleSaveSettings` para persistir.
+### 4. Frontend — Substituir 6 inserts por RPC
 
-**Manter na aba "Geral"**: nome, slug, descricao, endereco, telefone, fotos, waitlist toggle/prioridade.
+**RestaurantPublic.tsx** (linhas ~430-468): Substituir os 3 paths (auth, guest+guarantee, guest) por `supabase.rpc('create_reservation_safe', {...})`. O RPC retorna `id` e `status` — usar `result.id` para guarantee flow e email. Tratar `NO_AVAILABILITY` e `CONFIG_ERROR`. No guest+guarantee path, não precisa mais do workaround de lookup pois o RPC retorna o ID diretamente via SECURITY DEFINER.
 
----
+**RestaurantDetail.tsx** (linhas ~177-192): Substituir os 2 paths (auth, guest) pelo mesmo padrão RPC.
 
-### 3. RestaurantPublic.tsx — Seletor de pessoas dinamico
+**ManualReservationForm.tsx** (linhas ~163-178): Substituir insert por RPC com `_source: 'manual'`. O admin também passa pela validação atômica.
 
-**Substituir** o array hardcoded `[1,2,3,...,20]` por logica dinamica:
+### 5. Validações em RestaurantSettings.tsx
 
-- Calcular `maxPeople` baseado no modo operacional:
-  - `environments`: maior `max_capacity` entre ambientes ativos
-  - `tables`: maior `capacity` entre mesas
-  - `establishment`: `max_capacity_per_slot` ou 50
-- Se `max_people_per_reservation` existe, usar `Math.min(maxByConfig, maxByCapacity)`
-- Renderizar botoes de 1 a `min(10, maxPeople)` em grade
-- Se `maxPeople > 10`: adicionar botao "Grupo maior" que ao clicar mostra input numerico com min=11, max=maxPeople
-- Se `maxPeople <= 10`: nao mostrar "Grupo maior"
+- **handleAddEnvironment** (~391): Bloquear se `max_capacity` nulo ou <= 0
+- **handleUpdateEnvCapacity** (~408): Bloquear se valor <= 0
+- **handleDeleteEnvironment** (~424): Query reservas futuras antes de deletar, bloquear se > 0
+- **handleAddTable** (~367): Validar `capacity > 0` antes do insert
+- **handleSaveSettings**: Validar redução de `max_capacity_per_slot` contra pico futuro
+- **Input `max_capacity_per_slot`**: disabled quando modo != establishment, com texto explicativo
+- **Alerta sentinela**: Inline warning para ambientes com `max_capacity === 1`
+- **Soma mesas > ambiente**: Bloquear save com mensagem; aviso inline se soma < capacidade
 
-**Logica de large_group_threshold na criacao da reserva:**
+### 6. Aviso de ambiente único
 
-## Lógica de large_group_threshold — BACKEND ONLY
+Banner amarelo na aba Ambientes quando `environments.length === 1` e modo `environments`.
 
-A regra de status da reserva DEVE ser aplicada exclusivamente no servidor.
+### 7. Badge de modo ativo — AdminDashboard.tsx
 
-NÃO implementar essa lógica em RestaurantPublic.tsx ou em qualquer arquivo do frontend.
-
-### Por quê
-
-O objeto `restaurant` lido no frontend pode ser manipulado via browser. Se a regra de status ficar no cliente, um usuário pode forçar uma reserva grande com status `confirmed` modificando o payload antes do envio.
-
-### Onde implementar
-
-Na edge function ou função de backend responsável pelo INSERT de reservas (ex: `create-reservation` ou equivalente), aplicar a seguinte lógica ANTES de persistir:
-
-```typescript
-
-const { large_group_threshold, auto_confirm_reservations } = restaurantConfig
-
-let status: string
-
-if (large_group_threshold !== null && party_size > large_group_threshold) {
-
-  status = 'pending'
-
-} else if (auto_confirm_reservations === true) {
-
-  status = 'confirmed'
-
-} else {
-
-  status = 'pending'
-
-}
-
-```
-
-### O que o frontend faz
-
-RestaurantPublic.tsx apenas envia `party_size` normalmente no payload da reserva, sem calcular ou definir `status`. O frontend não lê nem usa `large_group_threshold` para nenhuma lógica de negócio — apenas o backend decide o status final.
-
-### Critério de aceitação
-
-- Reserva com `party_size > large_group_threshold` cria com `status = 'pending'` mesmo quando `auto_confirm_reservations = true`
-
-- Não existe nenhuma referência a `large_group_threshold` em arquivos dentro de `src/` exceto para exibição do campo na aba Configurações > Reservas
-
-&nbsp;
-
----
-
-### 4. Fix: preferred_environment_id
-
-O codigo atual (linha 420) ja faz `preferred_environment_id: environmentId || null`. O `environmentId` vem do state. Verificar que:
-
-- O state `environmentId` e preenchido quando o usuario seleciona um ambiente
-- No fluxo guest (anon), o campo e incluido no insert
-
-Apos o fix, executar query de validacao:
-
-```sql
-SELECT COUNT(*) FROM reservations
-WHERE status IN ('confirmed','checked_in')
-  AND preferred_environment_id IS NULL
-  AND restaurant_id IN (
-    SELECT id FROM restaurants WHERE id IN (
-      SELECT restaurant_id FROM environments WHERE is_active = true
-    )
-  );
-```
+Badge no cabeçalho: `Controle: [Global|Ambientes|Mesas] · X/Y pessoas agora`. Query ao banco para ocupação do slot atual. Requer carregar `establishment_config` para ler o modo.
 
 ---
 
 ### Arquivos editados
 
+| Arquivo | Mudança |
+|---|---|
+| 3 migrations SQL | Constraints, trigger sync, função `create_reservation_safe` |
+| `src/pages/RestaurantPublic.tsx` | 3 inserts → RPC |
+| `src/pages/RestaurantDetail.tsx` | 2 inserts → RPC |
+| `src/components/ManualReservationForm.tsx` | 1 insert → RPC |
+| `src/pages/RestaurantSettings.tsx` | Validações, readonly capacity, alerta sentinela, aviso ambiente único |
+| `src/pages/AdminDashboard.tsx` | Badge modo ativo + ocupação |
 
-| Arquivo                            | Mudanca                                                              |
-| ---------------------------------- | -------------------------------------------------------------------- |
-| `restaurants` table                | Migration: add `large_group_threshold`                               |
-| `src/pages/RestaurantSettings.tsx` | Nova aba "Reservas", mover campos, adicionar `large_group_threshold` |
-| `src/pages/RestaurantPublic.tsx`   | Seletor dinamico de pessoas + logica large_group_threshold           |
+### Escopo negativo confirmado
 
+Sem alterações em: useAvailability.ts (além do necessário), onboarding, waitlist, simulador, métricas de overbooking.
 
-### Sem alteracoes
-
-- Templates de email/WhatsApp
-- Logica de garantia (Stripe)
-- `claim_guest_reservations`
-- Nenhuma nova tabela
