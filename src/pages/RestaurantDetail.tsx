@@ -170,7 +170,8 @@ const RestaurantDetail = () => {
     }
 
     const reservationId: string | null = result?.id ?? null;
-    const reservationStatus: string = result?.status ?? 'pending';
+    const reservationStatusResult: string = result?.status ?? 'pending';
+    setReservationStatus(reservationStatusResult);
 
     // Send notifications
     if (reservationId) {
