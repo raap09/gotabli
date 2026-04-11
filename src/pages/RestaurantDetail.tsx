@@ -176,11 +176,11 @@ const RestaurantDetail = () => {
     // Send notifications
     if (reservationId) {
       if (currentSession?.user) {
-        sendReservationEmail(reservationStatus === 'confirmed' ? 'confirmation' : 'pending', reservationId);
+        sendReservationEmail(reservationStatusResult === 'confirmed' ? 'confirmation' : 'pending', reservationId);
         notifyAdminNewReservation(reservationId);
       } else {
         const lookup = { restaurantId: restaurant.id, date, timeSlot, guestEmail: guestEmail.trim() };
-        sendReservationEmailByLookup(reservationStatus === 'confirmed' ? 'confirmation' : 'pending', lookup);
+        sendReservationEmailByLookup(reservationStatusResult === 'confirmed' ? 'confirmation' : 'pending', lookup);
         supabase.functions.invoke("notify-admin-new-reservation", {
           body: { lookup, eventType: "new_reservation_admin" },
         }).catch((e) => console.error("Admin notification error:", e));
@@ -188,7 +188,7 @@ const RestaurantDetail = () => {
     }
 
     setConfirmed(true);
-    toast.success(reservationStatus === 'confirmed' ? "Reserva confirmada!" : "Reserva criada! Aguardando confirmação do restaurante.");
+    toast.success(reservationStatusResult === 'confirmed' ? "Reserva confirmada!" : "Reserva criada! Aguardando confirmação do restaurante.");
   };
 
   if (loading) {
@@ -248,14 +248,18 @@ const RestaurantDetail = () => {
         <Card>
           <CardHeader>
             <CardTitle className="font-serif text-xl">
-              {confirmed ? "Reserva confirmada!" : "Fazer reserva"}
+              {confirmed ? (reservationStatus === 'confirmed' ? "Reserva confirmada!" : "Reserva recebida!") : "Fazer reserva"}
             </CardTitle>
           </CardHeader>
           <CardContent>
             {confirmed ? (
               <div className="space-y-5 text-center">
-                <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-primary/10">
-                  <CheckCircle2 className="h-8 w-8 text-primary" />
+                <div className={`mx-auto flex h-16 w-16 items-center justify-center rounded-full ${reservationStatus === 'confirmed' ? 'bg-primary/10' : 'bg-amber-100'}`}>
+                  {reservationStatus === 'confirmed' ? (
+                    <CheckCircle2 className="h-8 w-8 text-primary" />
+                  ) : (
+                    <Clock className="h-8 w-8 text-amber-600" />
+                  )}
                 </div>
                 <div className="space-y-1">
                   <p className="font-semibold">{restaurant.name}</p>
