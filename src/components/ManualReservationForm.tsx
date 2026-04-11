@@ -139,55 +139,45 @@ const ManualReservationForm = ({ restaurant, onCreated }: ManualReservationFormP
       toast.error("O restaurante não funciona neste dia"); return;
     }
 
-    // Resolve table
-    let tableId: string | null = null;
-    if (mode === "tables") {
-      if (form.table_id) {
-        tableId = form.table_id;
-      } else {
-        const best = findBestTable(form.time_slot, form.environment_id === "__any" ? null : form.environment_id || null);
-        if (!best) {
-          toast.error("Não há mesa disponível para este horário e número de pessoas."); return;
-        }
-        tableId = best.id;
-      }
-    }
-
-    // Validate environment capacity
-    if (mode === "environments" && form.environment_id && form.environment_id !== "__any") {
-      const remaining = getRemainingCapacity(form.time_slot, form.environment_id);
-      if (remaining !== null && remaining < form.people_count) {
-        toast.error("Capacidade insuficiente neste ambiente."); return;
-      }
-    }
-
     setLoading(true);
-    const { error } = await supabase.from("reservations").insert({
-      restaurant_id: restaurant.id,
-      guest_name: form.guest_name.trim(),
-      guest_phone: form.guest_phone.trim(),
-      guest_email: form.guest_email.trim(),
-      date: form.date,
-      time_slot: form.time_slot,
-      people_count: form.people_count,
-      notes: form.notes.trim() || null,
-      source: "manual" as const,
-      source_details: form.source_details,
-      status: form.status as any,
-      preferred_environment_id: (form.environment_id && form.environment_id !== "__any") ? form.environment_id : null,
-      table_id: tableId,
+
+    const { data: result, error: rpcError } = await supabase.rpc('create_reservation_safe', {
+      _restaurant_id:    restaurant.id,
+      _date:             form.date,
+      _time_slot:        form.time_slot,
+      _people_count:     form.people_count,
+      _guest_name:       form.guest_name.trim(),
+      _guest_phone:      form.guest_phone.trim(),
+      _guest_email:      form.guest_email.trim(),
+      _notes:            form.notes.trim() || null,
+      _preferred_env_id: (form.environment_id && form.environment_id !== "__any") ? form.environment_id : null,
+      _table_id:         null,
+      _user_id:          null,
+      _source:           'manual',
     });
+
     setLoading(false);
 
-    if (error) {
-      console.error(error);
+    if (rpcError) {
+      console.error(rpcError);
       toast.error("Erro ao criar reserva");
-    } else {
-      toast.success("Reserva criada com sucesso");
-      resetForm();
-      setOpen(false);
-      onCreated();
+      return;
     }
+
+    if (result?.error === 'NO_AVAILABILITY') {
+      toast.error(result.message);
+      return;
+    }
+
+    if (result?.error === 'CONFIG_ERROR') {
+      toast.error(result.message);
+      return;
+    }
+
+    toast.success("Reserva criada com sucesso");
+    resetForm();
+    setOpen(false);
+    onCreated();
   };
 
   return (

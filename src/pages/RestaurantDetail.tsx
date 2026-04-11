@@ -122,26 +122,6 @@ const RestaurantDetail = () => {
     }
     if (!isOperatingDay(operatingDays, date)) { toast.error("O restaurante não funciona neste dia."); return; }
 
-    // In tables mode, find a table
-    let tableId: string | null = null;
-    if (mode === "tables") {
-      const table = findBestTable(timeSlot, environmentId || null);
-      if (!table) {
-        toast.error("Não há mesa disponível para este horário e número de pessoas.");
-        return;
-      }
-      tableId = table.id;
-    }
-
-    // In environments mode, validate environment selected and capacity
-    if (mode === "environments" && environmentId) {
-      const remaining = getRemainingCapacity(timeSlot, environmentId);
-      if (remaining !== null && remaining < parseInt(peopleCount)) {
-        toast.error("Capacidade insuficiente neste ambiente para o horário selecionado.");
-        return;
-      }
-    }
-
     setSubmitting(true);
 
     // Update profile if needed
@@ -154,59 +134,59 @@ const RestaurantDetail = () => {
       }
     }
 
-    const reservationData = {
-      restaurant_id: restaurant.id,
-      user_id: user?.id ?? null,
-      date,
-      time_slot: timeSlot,
-      people_count: parseInt(peopleCount),
-      guest_name: guestName.trim(),
-      guest_phone: guestPhone.trim(),
-      guest_email: guestEmail.trim(),
-      preferred_environment_id: environmentId || null,
-      table_id: tableId,
-      notes: notes || null,
-      source: "online" as const,
-    };
-
-    // Re-check session before inserting (session may have expired while filling form)
     const { data: { session: currentSession } } = await supabase.auth.getSession();
-    const isAuthenticated = !!currentSession?.user;
 
-    if (isAuthenticated) {
-      // Ensure user_id is set correctly with fresh session
-      reservationData.user_id = currentSession.user.id;
-      const { data: inserted, error: insertError } = await supabase.from("reservations")
-        .insert(reservationData).select("id").single();
-      setSubmitting(false);
-      if (insertError) { toast.error("Erro ao criar reserva: " + insertError.message); return; }
-      if (inserted) {
-        sendReservationEmail("confirmation", inserted.id);
-        notifyAdminNewReservation(inserted.id);
+    const { data: result, error: rpcError } = await supabase.rpc('create_reservation_safe', {
+      _restaurant_id:    restaurant.id,
+      _date:             date,
+      _time_slot:        timeSlot,
+      _people_count:     parseInt(peopleCount),
+      _guest_name:       guestName.trim(),
+      _guest_phone:      guestPhone.trim(),
+      _guest_email:      guestEmail.trim(),
+      _notes:            notes || null,
+      _preferred_env_id: environmentId || null,
+      _table_id:         null,
+      _user_id:          currentSession?.user?.id ?? null,
+      _source:           'online',
+    });
+
+    setSubmitting(false);
+
+    if (rpcError) {
+      toast.error('Erro ao processar reserva. Tente novamente.');
+      return;
+    }
+
+    if (result?.error === 'NO_AVAILABILITY') {
+      toast.error(result.message);
+      return;
+    }
+
+    if (result?.error === 'CONFIG_ERROR') {
+      toast.error(result.message);
+      return;
+    }
+
+    const reservationId: string | null = result?.id ?? null;
+    const reservationStatus: string = result?.status ?? 'pending';
+
+    // Send notifications
+    if (reservationId) {
+      if (currentSession?.user) {
+        sendReservationEmail(reservationStatus === 'confirmed' ? 'confirmation' : 'pending', reservationId);
+        notifyAdminNewReservation(reservationId);
+      } else {
+        const lookup = { restaurantId: restaurant.id, date, timeSlot, guestEmail: guestEmail.trim() };
+        sendReservationEmailByLookup(reservationStatus === 'confirmed' ? 'confirmation' : 'pending', lookup);
+        supabase.functions.invoke("notify-admin-new-reservation", {
+          body: { lookup, eventType: "new_reservation_admin" },
+        }).catch((e) => console.error("Admin notification error:", e));
       }
-    } else {
-      // Guest path: insert without .select() since anon has no SELECT policy
-      reservationData.user_id = null;
-      const { error: insertError } = await supabase.from("reservations")
-        .insert(reservationData);
-      setSubmitting(false);
-      if (insertError) { toast.error("Erro ao criar reserva: " + insertError.message); return; }
-      // Send notifications via lookup (edge function uses service role to find the reservation)
-      const lookup = {
-        restaurantId: restaurant.id,
-        date,
-        timeSlot,
-        guestEmail: guestEmail.trim(),
-      };
-      sendReservationEmailByLookup("confirmation", lookup);
-      // Admin notification also via lookup
-      supabase.functions.invoke("notify-admin-new-reservation", {
-        body: { lookup, eventType: "new_reservation_admin" },
-      }).catch((e) => console.error("Admin notification error:", e));
     }
 
     setConfirmed(true);
-    toast.success("Reserva criada com sucesso!");
+    toast.success(reservationStatus === 'confirmed' ? "Reserva confirmada!" : "Reserva criada! Aguardando confirmação do restaurante.");
   };
 
   if (loading) {

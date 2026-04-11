@@ -375,27 +375,6 @@ const RestaurantPublic = () => {
       toast.error("Você precisa aceitar a política de garantia para continuar.");
       return;
     }
-    let tableId: string | null = null;
-    if (mode === "tables") {
-      const table = findBestTable(timeSlot, environmentId || null);
-      if (!table) {
-        toast.error("Não há mesa disponível para este horário e número de pessoas.");
-        setStep("selection");
-        setTimeSlot("");
-        return;
-      }
-      tableId = table.id;
-    }
-
-    if (mode === "environments" && environmentId) {
-      const remaining = getRemainingCapacity(timeSlot, environmentId);
-      if (remaining !== null && remaining < parseInt(peopleCount)) {
-        toast.error("Capacidade insuficiente neste ambiente.");
-        setStep("selection");
-        return;
-      }
-    }
-
     setSubmitting(true);
 
     if (user) {
@@ -407,65 +386,55 @@ const RestaurantPublic = () => {
       }
     }
 
-    const reservationData = {
-      restaurant_id: restaurant.id,
-      user_id: user?.id ?? null,
-      date,
-      time_slot: timeSlot,
-      people_count: parseInt(peopleCount),
-      guest_name: guestName.trim(),
-      guest_phone: guestPhone.trim(),
-      guest_email: guestEmail.trim(),
-      preferred_environment_id: environmentId || null,
-      table_id: tableId,
-      notes: notes || null,
-      source: "online" as const,
-    };
-
     const { data: { session: currentSession } } = await supabase.auth.getSession();
-    const isAuthenticated = !!currentSession?.user;
 
-    let reservationId: string | null = null;
+    const { data: result, error: rpcError } = await supabase.rpc('create_reservation_safe', {
+      _restaurant_id:    restaurant.id,
+      _date:             date,
+      _time_slot:        timeSlot,
+      _people_count:     parseInt(peopleCount),
+      _guest_name:       guestName.trim(),
+      _guest_phone:      guestPhone.trim(),
+      _guest_email:      guestEmail.trim(),
+      _notes:            notes || null,
+      _preferred_env_id: environmentId || null,
+      _table_id:         null,
+      _user_id:          currentSession?.user?.id ?? null,
+      _source:           'online',
+    });
 
-    if (isAuthenticated) {
-      reservationData.user_id = currentSession.user.id;
-      const { data: inserted, error: insertError } = await supabase.from("reservations")
-        .insert(reservationData).select("id").single();
-      if (insertError) { setSubmitting(false); toast.error("Erro ao criar reserva: " + insertError.message); return; }
-      reservationId = inserted?.id ?? null;
-      if (inserted) {
-        sendReservationEmail("confirmation", inserted.id);
-        notifyAdminNewReservation(inserted.id);
-      }
-    } else {
-      reservationData.user_id = null;
-      // For guest flow, we need the ID for guarantee — use a workaround
-      if (guaranteeApplies) {
-        // Guest + guarantee: insert via edge function would be needed, but for now
-        // we insert and then look up
-        const { error: insertError } = await supabase.from("reservations").insert(reservationData);
-        if (insertError) { setSubmitting(false); toast.error("Erro ao criar reserva: " + insertError.message); return; }
-        // Look up the just-created reservation
-        const { data: found } = await supabase
-          .from("reservations")
-          .select("id")
-          .eq("restaurant_id", restaurant.id)
-          .eq("date", date)
-          .eq("time_slot", timeSlot)
-          .eq("guest_email", guestEmail.trim())
-          .order("created_at", { ascending: false })
-          .limit(1)
-          .maybeSingle();
-        reservationId = found?.id ?? null;
+    if (rpcError) {
+      setSubmitting(false);
+      toast.error('Erro ao processar reserva. Tente novamente.');
+      return;
+    }
+
+    if (result?.error === 'NO_AVAILABILITY') {
+      setSubmitting(false);
+      toast.error(result.message);
+      setStep("selection");
+      setTimeSlot("");
+      return;
+    }
+
+    if (result?.error === 'CONFIG_ERROR') {
+      setSubmitting(false);
+      toast.error(result.message);
+      return;
+    }
+
+    const reservationId: string | null = result?.id ?? null;
+    const reservationStatus: string = result?.status ?? 'pending';
+
+    // Send notifications
+    if (reservationId) {
+      if (currentSession?.user) {
+        sendReservationEmail(reservationStatus === 'confirmed' ? 'confirmation' : 'pending', reservationId);
       } else {
-        const { error: insertError } = await supabase.from("reservations").insert(reservationData);
-        if (insertError) { setSubmitting(false); toast.error("Erro ao criar reserva: " + insertError.message); return; }
+        const lookup = { restaurantId: restaurant.id, date, timeSlot, guestEmail: guestEmail.trim() };
+        sendReservationEmailByLookup(reservationStatus === 'confirmed' ? 'confirmation' : 'pending', lookup);
       }
-      const lookup = { restaurantId: restaurant.id, date, timeSlot, guestEmail: guestEmail.trim() };
-      sendReservationEmailByLookup("confirmation", lookup);
-      supabase.functions.invoke("notify-admin-new-reservation", {
-        body: { lookup, eventType: "new_reservation_admin" },
-      }).catch((e) => console.error("Admin notification error:", e));
+      notifyAdminNewReservation(reservationId);
     }
 
     // If guarantee applies, redirect to Stripe for hold
@@ -521,7 +490,7 @@ const RestaurantPublic = () => {
 
     setSubmitting(false);
     setStep("confirmed");
-    toast.success("Reserva criada com sucesso!");
+    toast.success(reservationStatus === 'confirmed' ? "Reserva confirmada!" : "Reserva criada! Aguardando confirmação do restaurante.");
   };
 
   // Loading state
