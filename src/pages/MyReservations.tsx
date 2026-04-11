@@ -136,29 +136,14 @@ const MyReservations = () => {
   const [reviews, setReviews] = useState<Set<string>>(new Set());
   const [showReviewFor, setShowReviewFor] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
-  const [claimed, setClaimed] = useState(false);
-
-  // Claim orphan reservations on first load after magic link auth
-  useEffect(() => {
-    if (!user || claimed) return;
-    const claimReservations = async () => {
-      try {
-        await supabase.rpc("claim_guest_reservations", { _user_id: user.id, _user_email: user.email });
-      } catch (err) {
-        console.error("Error claiming reservations:", err);
-      }
-      setClaimed(true);
-    };
-    claimReservations();
-  }, [user, claimed]);
 
   const fetchData = async () => {
-    if (!user) return;
+    if (!user?.email) return;
     const [{ data: res }, { data: rev }] = await Promise.all([
       supabase
         .from("reservations")
         .select("id, date, time_slot, people_count, status, guest_name, notes, created_at, restaurant_id, restaurants(name, location, cancellation_hours)")
-        .eq("user_id", user.id)
+        .eq("guest_email", user.email)
         .order("date", { ascending: false }),
       supabase
         .from("reviews")
@@ -171,9 +156,9 @@ const MyReservations = () => {
   };
 
   useEffect(() => {
-    if (!user || !claimed) return;
+    if (!user?.email) return;
     fetchData();
-  }, [user, claimed]);
+  }, [user]);
 
   const canCancel = (r: ReservationWithRestaurant) => {
     if (r.status !== "pending" && r.status !== "confirmed") return false;
