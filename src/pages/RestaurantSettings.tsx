@@ -189,8 +189,22 @@ const RestaurantSettings = () => {
   const [newBlock, setNewBlock] = useState({ date: "", time_slot: "", end_time: "", reason: "" });
   const [newEnv, setNewEnv] = useState({ name: "", description: "", max_capacity: "" });
 
-  // Detect operating mode
-  const operatingMode: OperatingMode = tables.length > 0 ? "tables" : environments.length > 0 ? "environments" : "establishment";
+  // Operating mode from establishment_config
+  const [operatingMode, setOperatingMode] = useState<OperatingMode>("establishment");
+
+  useEffect(() => {
+    if (!restaurant) return;
+    supabase.from("establishment_config").select("config").eq("establishment_id", restaurant.id).maybeSingle()
+      .then(({ data }) => {
+        const mode = (data?.config as any)?.operating_mode;
+        if (mode === "tables" || mode === "environments" || mode === "establishment") {
+          setOperatingMode(mode);
+        } else {
+          // Fallback: infer from data
+          setOperatingMode(tables.length > 0 ? "tables" : environments.length > 0 ? "environments" : "establishment");
+        }
+      });
+  }, [restaurant, tables.length, environments.length]);
 
   // Map numeric day keys from agent draft to named day keys
   const DRAFT_DAY_MAP: Record<string, string> = {
@@ -366,6 +380,10 @@ const RestaurantSettings = () => {
 
   const handleAddTable = async () => {
     if (!restaurant || !newTable.table_number.trim()) return;
+    if (!newTable.capacity || newTable.capacity <= 0) {
+      toast.error('Informe a capacidade da mesa antes de salvar.');
+      return;
+    }
     const { data, error } = await supabase.from("tables").insert({
       restaurant_id: restaurant.id,
       table_number: newTable.table_number.trim(),
@@ -390,11 +408,16 @@ const RestaurantSettings = () => {
 
   const handleAddEnvironment = async () => {
     if (!restaurant || !newEnv.name.trim()) return;
+    const parsedCapacity = newEnv.max_capacity ? parseInt(newEnv.max_capacity) : null;
+    if (!parsedCapacity || parsedCapacity <= 0) {
+      toast.error('Informe a capacidade do ambiente antes de salvar.');
+      return;
+    }
     const { data, error } = await supabase.from("environments").insert({
       restaurant_id: restaurant.id,
       name: newEnv.name.trim(),
       description: newEnv.description.trim() || null,
-      max_capacity: newEnv.max_capacity ? parseInt(newEnv.max_capacity) : null,
+      max_capacity: parsedCapacity,
     } as any).select().single();
     if (error) {
       toast.error("Erro ao adicionar ambiente");
@@ -407,6 +430,14 @@ const RestaurantSettings = () => {
 
   const handleUpdateEnvCapacity = async (envId: string, capacity: string) => {
     const val = capacity ? parseInt(capacity) : null;
+    if (val !== null && val <= 0) {
+      toast.error('A capacidade deve ser maior que zero.');
+      return;
+    }
+    if (val === null) {
+      toast.error('Informe a capacidade do ambiente.');
+      return;
+    }
     const { error } = await (supabase.from("environments").update({ max_capacity: val } as any).eq("id", envId) as any);
     if (error) toast.error("Erro ao atualizar capacidade");
     else {
@@ -422,6 +453,21 @@ const RestaurantSettings = () => {
   };
 
   const handleDeleteEnvironment = async (id: string) => {
+    // Check for future reservations
+    const { count } = await supabase
+      .from('reservations')
+      .select('id', { count: 'exact', head: true })
+      .eq('preferred_environment_id', id)
+      .gte('date', new Date().toISOString().split('T')[0])
+      .in('status', ['confirmed', 'pending']);
+
+    if (count && count > 0) {
+      toast.error(
+        `Este ambiente tem ${count} reserva(s) futura(s). Cancele ou reatribua as reservas antes de removê-lo.`
+      );
+      return;
+    }
+
     const { error } = await supabase.from("environments").delete().eq("id", id);
     if (error) toast.error("Erro ao remover ambiente");
     else { toast.success("Ambiente removido"); setEnvironments((prev) => prev.filter((e) => e.id !== id)); }
