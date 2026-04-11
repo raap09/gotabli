@@ -99,7 +99,8 @@ serve(async (req: Request) => {
       .maybeSingle();
 
     const ownerEmail = ownerProfile?.email;
-    const ownerPhone = ownerProfile?.phone;
+    // Priority: owner's personal phone → fallback to restaurant phone
+    const ownerPhone = ownerProfile?.phone || restaurant?.phone;
 
     const restaurantName = restaurant?.name ?? "Restaurante";
     const dateFormatted = new Date(reservation.date + "T00:00:00").toLocaleDateString("pt-BR", {

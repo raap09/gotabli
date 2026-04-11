@@ -164,6 +164,7 @@ const RestaurantSettings = () => {
   const [saving, setSaving] = useState(false);
   const [channels, setChannels] = useState<NotificationChannel[]>([]);
   const [savingChannels, setSavingChannels] = useState(false);
+  const [adminPhone, setAdminPhone] = useState("");
   const [guaranteeAddonActive, setGuaranteeAddonActive] = useState(false);
   const [activeTab, setActiveTab] = useState("general");
 
@@ -411,6 +412,17 @@ const RestaurantSettings = () => {
         ra.addon_definitions?.slug === "guarantee-fee" && ra.status !== "cancelled"
       );
       setGuaranteeAddonActive(hasGuarantee);
+
+      // Load admin phone from profile
+      if (user) {
+        const { data: profile } = await supabase
+          .from("profiles")
+          .select("phone")
+          .eq("id", user.id)
+          .maybeSingle();
+        setAdminPhone(profile?.phone ?? "");
+      }
+
       setLoading(false);
     };
     fetchData();
@@ -1165,6 +1177,25 @@ const RestaurantSettings = () => {
               <CardDescription>Configure como e quando notificar seus clientes e você mesmo por Email e WhatsApp para cada tipo de evento.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
+              {/* Admin personal phone */}
+              <div className="rounded-lg border border-primary/20 bg-primary/5 p-4 space-y-3">
+                <Label htmlFor="admin-phone" className="font-medium flex items-center gap-2">
+                  📱 Telefone pessoal para notificações
+                </Label>
+                <Input
+                  id="admin-phone"
+                  type="tel"
+                  placeholder="(11) 99999-9999"
+                  value={adminPhone}
+                  onChange={(e) => setAdminPhone(e.target.value)}
+                  className="max-w-xs"
+                />
+                <p className="text-xs text-muted-foreground">
+                  Este número será usado <strong>prioritariamente</strong> para envio de notificações WhatsApp ao admin.
+                  Se não preenchido, o sistema usará o telefone cadastrado do restaurante (<strong>{form.phone || "não definido"}</strong>) como fallback.
+                </p>
+              </div>
+
               {/* Admin notification section */}
               <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Notificações para o admin</p>
 
@@ -1413,6 +1444,15 @@ const RestaurantSettings = () => {
                       if (error) hasError = true;
                     }
                   }
+                  // Save admin phone to profile
+                  if (user) {
+                    const { error: phoneErr } = await supabase
+                      .from("profiles")
+                      .update({ phone: adminPhone.trim() || null })
+                      .eq("id", user.id);
+                    if (phoneErr) hasError = true;
+                  }
+
                   setSavingChannels(false);
                   if (hasError) toast.error("Erro ao salvar configuração");
                   else toast.success("Configuração de comunicação salva");
