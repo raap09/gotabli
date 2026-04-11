@@ -1,4 +1,4 @@
-import { useEffect, useState, FormEvent } from "react";
+import { useEffect, useState, useRef, FormEvent } from "react";
 import { trackEvent } from "@/lib/analytics";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -14,6 +14,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
 import { ArrowLeft, Plus, Trash2, Save, Copy, Link2, Info, Mail, MessageSquare, Bell, Sparkles, Shield, User } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import ImageUpload from "@/components/ImageUpload";
 import GuaranteeSettings from "@/components/GuaranteeSettings";
 import type { Tables } from "@/integrations/supabase/types";
@@ -191,20 +192,109 @@ const RestaurantSettings = () => {
 
   // Operating mode from establishment_config
   const [operatingMode, setOperatingMode] = useState<OperatingMode>("establishment");
+  const [establishmentConfig, setEstablishmentConfig] = useState<Record<string, any> | null>(null);
+  const [showModeConfirmDialog, setShowModeConfirmDialog] = useState(false);
+  const [pendingMode, setPendingMode] = useState<OperatingMode | null>(null);
+  const [futureReservationCount, setFutureReservationCount] = useState(0);
+  const capacityInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (!restaurant) return;
     supabase.from("establishment_config").select("config").eq("establishment_id", restaurant.id).maybeSingle()
       .then(({ data }) => {
-        const mode = (data?.config as any)?.operating_mode;
+        const cfg = (data?.config as Record<string, any>) ?? {};
+        setEstablishmentConfig(cfg);
+        const mode = cfg?.operating_mode;
         if (mode === "tables" || mode === "environments" || mode === "establishment") {
           setOperatingMode(mode);
         } else {
-          // Fallback: infer from data
           setOperatingMode(tables.length > 0 ? "tables" : environments.length > 0 ? "environments" : "establishment");
         }
       });
   }, [restaurant, tables.length, environments.length]);
+
+  const handleModeChange = async (newMode: OperatingMode) => {
+    if (!restaurant || newMode === operatingMode) return;
+
+    // Validation A — Prerequisites
+    if (newMode === 'environments' && environments.length === 0) {
+      toast.error('Cadastre pelo menos 1 ambiente antes de ativar o modo Ambientes.');
+      return;
+    }
+    if (newMode === 'tables' && tables.length === 0) {
+      toast.error('Cadastre pelo menos 1 mesa antes de ativar o modo Mesas.');
+      return;
+    }
+    if (newMode === 'establishment' && !form.max_capacity_per_slot) {
+      toast.error('Defina a capacidade global do restaurante antes de ativar o modo Global.');
+      setTimeout(() => capacityInputRef.current?.focus(), 100);
+      return;
+    }
+
+    // Validation B — Future reservations
+    const { count } = await supabase
+      .from('reservations')
+      .select('id', { count: 'exact', head: true })
+      .eq('restaurant_id', restaurant.id)
+      .gte('date', new Date().toISOString().split('T')[0])
+      .in('status', ['confirmed', 'pending']);
+
+    if (count && count > 0) {
+      setFutureReservationCount(count);
+      setPendingMode(newMode);
+      setShowModeConfirmDialog(true);
+    } else {
+      await applyModeChange(newMode);
+    }
+  };
+
+  const applyModeChange = async (newMode: OperatingMode) => {
+    if (!restaurant) return;
+    if (!establishmentConfig) {
+      toast.error('Erro ao carregar configurações. Recarregue a página e tente novamente.');
+      return;
+    }
+
+    try {
+      const { error: configError } = await supabase
+        .from('establishment_config')
+        .update({
+          config: { ...establishmentConfig, operating_mode: newMode }
+        } as any)
+        .eq('establishment_id', restaurant.id);
+
+      if (configError) throw configError;
+
+      // Recalculate max_capacity_per_slot for environments/tables modes
+      if (newMode === 'environments') {
+        const totalCap = environments
+          .filter(e => e.is_active)
+          .reduce((sum, e) => sum + (e.max_capacity ?? 0), 0);
+        const { error: capError } = await supabase
+          .from('restaurants')
+          .update({ max_capacity_per_slot: totalCap } as any)
+          .eq('id', restaurant.id);
+        if (capError) throw capError;
+        setForm(f => ({ ...f, max_capacity_per_slot: totalCap }));
+      } else if (newMode === 'tables') {
+        const totalCap = tables
+          .filter(t => t.is_available)
+          .reduce((sum, t) => sum + t.capacity, 0);
+        const { error: capError } = await supabase
+          .from('restaurants')
+          .update({ max_capacity_per_slot: totalCap } as any)
+          .eq('id', restaurant.id);
+        if (capError) throw capError;
+        setForm(f => ({ ...f, max_capacity_per_slot: totalCap }));
+      }
+
+      setEstablishmentConfig(prev => ({ ...(prev ?? {}), operating_mode: newMode }));
+      setOperatingMode(newMode);
+      toast.success('Modo operacional atualizado com sucesso.');
+    } catch {
+      toast.error('Erro ao salvar o modo. Verifique sua conexão e tente novamente.');
+    }
+  };
 
   // Map numeric day keys from agent draft to named day keys
   const DRAFT_DAY_MAP: Record<string, string> = {
@@ -539,19 +629,42 @@ const RestaurantSettings = () => {
         </div>
       </div>
 
-      {/* Mode indicator */}
+      {/* Mode selector */}
       <Card className="mb-6 border-primary/20 bg-primary/5">
         <CardContent className="flex items-start gap-3 p-4">
           <Info className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
-          <div>
-            <p className="text-sm font-semibold">Modo de controle ativo: <Badge variant="secondary">{modeInfo.label}</Badge></p>
-            <p className="mt-1 text-xs text-muted-foreground">{modeInfo.description}</p>
-            <p className="mt-1 text-xs text-muted-foreground">
-              O modo é detectado automaticamente: {tables.length} mesa(s) cadastrada(s), {environments.length} ambiente(s) ativo(s).
-            </p>
+          <div className="flex-1 space-y-2">
+            <p className="text-sm font-semibold">Modo de controle de capacidade</p>
+            <Select value={operatingMode} onValueChange={(val) => handleModeChange(val as OperatingMode)}>
+              <SelectTrigger className="w-full max-w-xs bg-background">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="establishment">Global — capacidade total do restaurante</SelectItem>
+                <SelectItem value="environments">Ambientes — capacidade por ambiente</SelectItem>
+                <SelectItem value="tables">Mesas — capacidade por mesa individual</SelectItem>
+              </SelectContent>
+            </Select>
+            <p className="text-xs text-muted-foreground">{modeInfo.description}</p>
           </div>
         </CardContent>
       </Card>
+
+      {/* Mode change confirmation dialog */}
+      <AlertDialog open={showModeConfirmDialog} onOpenChange={setShowModeConfirmDialog}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Trocar o modo operacional?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Você tem {futureReservationCount} reserva(s) futura(s). Reservas existentes não serão canceladas, mas a lógica de validação de capacidade para novas reservas mudará imediatamente.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={() => { setShowModeConfirmDialog(false); setPendingMode(null); }}>Cancelar</AlertDialogCancel>
+            <AlertDialogAction onClick={() => { setShowModeConfirmDialog(false); if (pendingMode) { applyModeChange(pendingMode); setPendingMode(null); } }}>Confirmar troca</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <Tabs defaultValue="general">
         <TabsList className="mb-6 w-full overflow-x-auto flex-nowrap justify-start">
@@ -697,6 +810,7 @@ const RestaurantSettings = () => {
               <div className="space-y-2">
                 <Label>Capacidade máxima por horário</Label>
                 <Input
+                  ref={capacityInputRef}
                   type="number"
                   value={form.max_capacity_per_slot ?? ""}
                   onChange={(e) => setForm((f) => ({ ...f, max_capacity_per_slot: e.target.value ? parseInt(e.target.value) : null }))}
