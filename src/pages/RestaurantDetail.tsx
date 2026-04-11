@@ -9,7 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
-import { MapPin, Phone, Users, UserCheck, Heart, CheckCircle2, Info } from "lucide-react";
+import { MapPin, Phone, Users, UserCheck, Heart, CheckCircle2, Info, Clock } from "lucide-react";
 import { toast } from "sonner";
 import { isOperatingDay } from "@/lib/operating-hours";
 import { sendReservationEmail, sendReservationEmailByLookup, notifyAdminNewReservation } from "@/lib/email";
@@ -42,6 +42,7 @@ const RestaurantDetail = () => {
   const [notes, setNotes] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [confirmed, setConfirmed] = useState(false);
+  const [reservationStatus, setReservationStatus] = useState<string>("pending");
 
   const operatingDays = (restaurant?.operating_days ?? {}) as import("@/lib/operating-hours").OperatingDays;
 
