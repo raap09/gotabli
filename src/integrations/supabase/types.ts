@@ -2045,6 +2045,7 @@ export type Database = {
         }
         Returns: Json
       }
+      get_auth_email: { Args: never; Returns: string }
       get_restaurant_reservation_counts: {
         Args: never
         Returns: {
