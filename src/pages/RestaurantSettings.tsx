@@ -831,6 +831,9 @@ const RestaurantSettings = () => {
                         <div className="flex-1">
                           <span className="font-medium">{env.name}</span>
                           {env.description && <span className="ml-2 text-xs text-muted-foreground">{env.description}</span>}
+                          {(env as any).max_capacity === 1 && (
+                            <p className="text-xs text-destructive mt-0.5">⚠ Capacidade não configurada — informe a capacidade real deste ambiente.</p>
+                          )}
                         </div>
                         <div className="flex items-center gap-2">
                           <Label className="text-xs whitespace-nowrap">Capacidade</Label>

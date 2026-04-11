@@ -262,6 +262,7 @@ const AdminDashboard = () => {
         <div>
           <h1 className="font-serif text-2xl font-bold sm:text-3xl">{restaurant.name}</h1>
           <p className="text-sm text-muted-foreground">Painel operacional</p>
+          <OperatingModeBadge restaurantId={restaurant.id} maxCapacity={maxCapacity} />
         </div>
         <div className="flex gap-2">
           <Link to="/admin/experiences">
