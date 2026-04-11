@@ -192,20 +192,109 @@ const RestaurantSettings = () => {
 
   // Operating mode from establishment_config
   const [operatingMode, setOperatingMode] = useState<OperatingMode>("establishment");
+  const [establishmentConfig, setEstablishmentConfig] = useState<Record<string, any> | null>(null);
+  const [showModeConfirmDialog, setShowModeConfirmDialog] = useState(false);
+  const [pendingMode, setPendingMode] = useState<OperatingMode | null>(null);
+  const [futureReservationCount, setFutureReservationCount] = useState(0);
+  const capacityInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (!restaurant) return;
     supabase.from("establishment_config").select("config").eq("establishment_id", restaurant.id).maybeSingle()
       .then(({ data }) => {
-        const mode = (data?.config as any)?.operating_mode;
+        const cfg = (data?.config as Record<string, any>) ?? {};
+        setEstablishmentConfig(cfg);
+        const mode = cfg?.operating_mode;
         if (mode === "tables" || mode === "environments" || mode === "establishment") {
           setOperatingMode(mode);
         } else {
-          // Fallback: infer from data
           setOperatingMode(tables.length > 0 ? "tables" : environments.length > 0 ? "environments" : "establishment");
         }
       });
   }, [restaurant, tables.length, environments.length]);
+
+  const handleModeChange = async (newMode: OperatingMode) => {
+    if (!restaurant || newMode === operatingMode) return;
+
+    // Validation A — Prerequisites
+    if (newMode === 'environments' && environments.length === 0) {
+      toast.error('Cadastre pelo menos 1 ambiente antes de ativar o modo Ambientes.');
+      return;
+    }
+    if (newMode === 'tables' && tables.length === 0) {
+      toast.error('Cadastre pelo menos 1 mesa antes de ativar o modo Mesas.');
+      return;
+    }
+    if (newMode === 'establishment' && !form.max_capacity_per_slot) {
+      toast.error('Defina a capacidade global do restaurante antes de ativar o modo Global.');
+      setTimeout(() => capacityInputRef.current?.focus(), 100);
+      return;
+    }
+
+    // Validation B — Future reservations
+    const { count } = await supabase
+      .from('reservations')
+      .select('id', { count: 'exact', head: true })
+      .eq('restaurant_id', restaurant.id)
+      .gte('date', new Date().toISOString().split('T')[0])
+      .in('status', ['confirmed', 'pending']);
+
+    if (count && count > 0) {
+      setFutureReservationCount(count);
+      setPendingMode(newMode);
+      setShowModeConfirmDialog(true);
+    } else {
+      await applyModeChange(newMode);
+    }
+  };
+
+  const applyModeChange = async (newMode: OperatingMode) => {
+    if (!restaurant) return;
+    if (!establishmentConfig) {
+      toast.error('Erro ao carregar configurações. Recarregue a página e tente novamente.');
+      return;
+    }
+
+    try {
+      const { error: configError } = await supabase
+        .from('establishment_config')
+        .update({
+          config: { ...establishmentConfig, operating_mode: newMode }
+        } as any)
+        .eq('establishment_id', restaurant.id);
+
+      if (configError) throw configError;
+
+      // Recalculate max_capacity_per_slot for environments/tables modes
+      if (newMode === 'environments') {
+        const totalCap = environments
+          .filter(e => e.is_active)
+          .reduce((sum, e) => sum + (e.max_capacity ?? 0), 0);
+        const { error: capError } = await supabase
+          .from('restaurants')
+          .update({ max_capacity_per_slot: totalCap } as any)
+          .eq('id', restaurant.id);
+        if (capError) throw capError;
+        setForm(f => ({ ...f, max_capacity_per_slot: totalCap }));
+      } else if (newMode === 'tables') {
+        const totalCap = tables
+          .filter(t => t.is_available)
+          .reduce((sum, t) => sum + t.capacity, 0);
+        const { error: capError } = await supabase
+          .from('restaurants')
+          .update({ max_capacity_per_slot: totalCap } as any)
+          .eq('id', restaurant.id);
+        if (capError) throw capError;
+        setForm(f => ({ ...f, max_capacity_per_slot: totalCap }));
+      }
+
+      setEstablishmentConfig(prev => ({ ...(prev ?? {}), operating_mode: newMode }));
+      setOperatingMode(newMode);
+      toast.success('Modo operacional atualizado com sucesso.');
+    } catch {
+      toast.error('Erro ao salvar o modo. Verifique sua conexão e tente novamente.');
+    }
+  };
 
   // Map numeric day keys from agent draft to named day keys
   const DRAFT_DAY_MAP: Record<string, string> = {
