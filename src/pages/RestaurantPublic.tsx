@@ -529,13 +529,21 @@ const RestaurantPublic = () => {
     : "";
 
   // ─── CONFIRMED ────────────────────────────────────
+  // Read the status that was set after reservation creation (line 427)
+  const lastReservationStatus = (window as any).__lastReservationStatus as string | undefined;
+
   if (step === "confirmed") {
+    const isPending = lastReservationStatus === 'pending' || (!lastReservationStatus);
     return (
       <div className="mx-auto flex min-h-[70vh] max-w-md flex-col items-center justify-center px-5 py-10 text-center">
-        <div className="mb-6 flex h-20 w-20 items-center justify-center rounded-full bg-accent/10">
-          <CheckCircle2 className="h-10 w-10 text-accent" />
+        <div className={`mb-6 flex h-20 w-20 items-center justify-center rounded-full ${isPending ? 'bg-amber-100' : 'bg-accent/10'}`}>
+          {isPending ? (
+            <Clock className="h-10 w-10 text-amber-600" />
+          ) : (
+            <CheckCircle2 className="h-10 w-10 text-accent" />
+          )}
         </div>
-        <h1 className="font-serif text-2xl font-bold">Reserva confirmada!</h1>
+        <h1 className="font-serif text-2xl font-bold">{isPending ? "Reserva recebida!" : "Reserva confirmada!"}</h1>
         <p className="mt-2 text-lg font-medium">{restaurant.name}</p>
         <div className="mt-4 flex flex-wrap justify-center gap-3 text-sm text-muted-foreground">
           <span className="flex items-center gap-1.5 rounded-full bg-muted px-3 py-1.5">
