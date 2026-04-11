@@ -263,6 +263,9 @@ const RestaurantDetail = () => {
                 </div>
                 <div className="space-y-1">
                   <p className="font-semibold">{restaurant.name}</p>
+                  {reservationStatus !== 'confirmed' && (
+                    <p className="text-xs text-amber-600">Sua solicitação foi enviada. O restaurante irá confirmar em breve.</p>
+                  )}
                   <p className="text-sm text-muted-foreground">
                     📅 {date} às {timeSlot} · {peopleCount} {parseInt(peopleCount) === 1 ? "pessoa" : "pessoas"}
                   </p>
