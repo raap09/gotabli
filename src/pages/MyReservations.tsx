@@ -156,9 +156,9 @@ const MyReservations = () => {
   };
 
   useEffect(() => {
-    if (!user || !claimed) return;
+    if (!user?.email) return;
     fetchData();
-  }, [user, claimed]);
+  }, [user]);
 
   const canCancel = (r: ReservationWithRestaurant) => {
     if (r.status !== "pending" && r.status !== "confirmed") return false;
