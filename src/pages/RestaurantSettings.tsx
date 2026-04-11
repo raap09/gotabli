@@ -695,17 +695,25 @@ const RestaurantSettings = () => {
               </div>
 
               <div className="space-y-2">
-                <Label>Capacidade máxima por horário (modo global)</Label>
+                <Label>Capacidade máxima por horário</Label>
                 <Input
                   type="number"
                   value={form.max_capacity_per_slot ?? ""}
                   onChange={(e) => setForm((f) => ({ ...f, max_capacity_per_slot: e.target.value ? parseInt(e.target.value) : null }))}
                   placeholder="Sem limite"
                   min={1}
+                  disabled={operatingMode !== 'establishment'}
                 />
-                <p className="text-xs text-muted-foreground">
-                  Usado quando não há mesas nem ambientes cadastrados. Deixe vazio para sem limite.
-                </p>
+                {operatingMode !== 'establishment' ? (
+                  <p className="text-sm text-muted-foreground">
+                    Calculado automaticamente a partir dos{' '}
+                    {operatingMode === 'environments' ? 'ambientes' : 'mesas'} cadastrados.
+                  </p>
+                ) : (
+                  <p className="text-xs text-muted-foreground">
+                    Capacidade total do restaurante por horário no modo global. Deixe vazio para sem limite.
+                  </p>
+                )}
               </div>
 
               {/* Large group threshold */}
