@@ -15,9 +15,33 @@ interface UseAvailabilityParams {
   maxCapacityPerSlot: number | null;
 }
 
+type SlotOccupancy = {
+  time_slot: string;
+  slot_start_minutes: number;
+  slot_end_minutes: number;
+  people_count: number;
+  preferred_environment_id: string | null;
+  table_id: string | null;
+};
+
 const timeToMin = (t: string): number => {
   const [h, m] = t.split(":").map(Number);
   return h * 60 + (m || 0);
+};
+
+/** Filter occupancy records that overlap with a given slot */
+const getOverlappingOccupancy = (
+  occupancy: SlotOccupancy[],
+  slotTime: string,
+  durationMins: number
+): SlotOccupancy[] => {
+  const [h, m] = slotTime.split(":").map(Number);
+  const slotStart = h * 60 + m;
+  const slotEnd = slotStart + durationMins;
+
+  return occupancy.filter(
+    (r) => r.slot_start_minutes < slotEnd && r.slot_end_minutes > slotStart
+  );
 };
 
 export const useAvailability = ({
@@ -30,7 +54,7 @@ export const useAvailability = ({
 }: UseAvailabilityParams) => {
   const [tables, setTables] = useState<Tables<"tables">[]>([]);
   const [environments, setEnvironments] = useState<(Tables<"environments"> & { max_capacity?: number | null })[]>([]);
-  const [reservations, setReservations] = useState<Tables<"reservations">[]>([]);
+  const [occupancy, setOccupancy] = useState<SlotOccupancy[]>([]);
   const [blockedSlots, setBlockedSlots] = useState<Tables<"blocked_slots">[]>([]);
   const [loading, setLoading] = useState(false);
   const [dataLoaded, setDataLoaded] = useState(false);
@@ -44,7 +68,6 @@ export const useAvailability = ({
 
   const hasEnvironments = environments.length > 0;
 
-  // Fetch structural data (tables, environments) once, reservations when date changes
   useEffect(() => {
     if (!restaurantId) return;
     setLoading(true);
@@ -54,24 +77,24 @@ export const useAvailability = ({
       const envsQ = supabase.from("environments").select("*").eq("restaurant_id", restaurantId).eq("is_active", true).order("name");
 
       if (date) {
-        const resQ = supabase.from("reservations").select("*")
-          .eq("restaurant_id", restaurantId)
-          .eq("date", date)
-          .in("status", ["pending", "confirmed", "checked_in"]);
+        const occQ = supabase.rpc("get_slot_occupancy", {
+          _restaurant_id: restaurantId,
+          _date: date,
+        });
         const blockQ = supabase.from("blocked_slots").select("*")
           .eq("restaurant_id", restaurantId)
           .eq("date", date);
 
-        const [tRes, eRes, rRes, bRes] = await Promise.all([tablesQ, envsQ, resQ, blockQ]);
+        const [tRes, eRes, oRes, bRes] = await Promise.all([tablesQ, envsQ, occQ, blockQ]);
         setTables(tRes.data ?? []);
         setEnvironments(eRes.data ?? []);
-        setReservations(rRes.data ?? []);
+        setOccupancy((oRes.data as SlotOccupancy[] | null) ?? []);
         setBlockedSlots(bRes.data ?? []);
       } else {
         const [tRes, eRes] = await Promise.all([tablesQ, envsQ]);
         setTables(tRes.data ?? []);
         setEnvironments(eRes.data ?? []);
-        setReservations([]);
+        setOccupancy([]);
         setBlockedSlots([]);
       }
       setDataLoaded(true);
@@ -89,88 +112,81 @@ export const useAvailability = ({
   const isSlotBlocked = useCallback((slot: string): boolean => {
     const slotMin = timeToMin(slot);
     return blockedSlots.some((b) => {
-      if (!b.time_slot) return true; // whole day blocked
+      if (!b.time_slot) return true;
       const blockStart = timeToMin(b.time_slot);
       const blockEnd = b.end_time ? timeToMin(b.end_time) : blockStart + 30;
       return slotMin >= blockStart && slotMin < blockEnd;
     });
   }, [blockedSlots]);
 
-  const reservationOverlaps = useCallback((rSlot: string, proposedSlot: string): boolean => {
-    const rMin = timeToMin(rSlot);
-    const sMin = timeToMin(proposedSlot);
-    return sMin >= rMin && sMin < rMin + tableDurationMinutes;
-  }, [tableDurationMinutes]);
-
   /** TABLES MODE: get free tables for a given slot, optionally filtered by environment */
   const getAvailableTablesForSlot = useCallback((slot: string, envId?: string | null): Tables<"tables">[] => {
     if (mode !== "tables") return [];
+    const overlapping = getOverlappingOccupancy(occupancy, slot, tableDurationMinutes);
     const occupiedTableIds = new Set(
-      reservations
-        .filter((r) => r.table_id && reservationOverlaps(r.time_slot, slot))
-        .map((r) => r.table_id)
+      overlapping
+        .filter((r) => r.table_id !== null)
+        .map((r) => r.table_id!)
     );
     return tables.filter((t) => {
       if (occupiedTableIds.has(t.id)) return false;
       if (t.capacity < peopleCount) return false;
       if (envId && t.environment_id !== envId) return false;
-      if (!envId && hasEnvironments) return true; // show all envs if none selected
+      if (!envId && hasEnvironments) return true;
       return true;
     });
-  }, [mode, reservations, tables, peopleCount, reservationOverlaps, hasEnvironments]);
+  }, [mode, occupancy, tables, peopleCount, tableDurationMinutes, hasEnvironments]);
 
   /** ENVIRONMENTS MODE: get environments with remaining capacity for a slot */
   const getAvailableEnvironmentsForSlot = useCallback((slot: string): typeof environments => {
     if (mode === "tables") {
-      // In tables mode, return environments that have at least one free table
       if (!hasEnvironments) return [];
       return environments.filter((env) =>
         getAvailableTablesForSlot(slot, env.id).length > 0
       );
     }
     if (mode === "environments") {
+      const overlapping = getOverlappingOccupancy(occupancy, slot, tableDurationMinutes);
       return environments.filter((env) => {
         const cap = (env as any).max_capacity as number | null;
-        if (cap == null) return true; // no limit configured
-        const occupied = reservations
-          .filter((r) => r.preferred_environment_id === env.id && reservationOverlaps(r.time_slot, slot))
+        if (cap == null) return true;
+        const occupied = overlapping
+          .filter((r) => r.preferred_environment_id === env.id)
           .reduce((sum, r) => sum + r.people_count, 0);
         return occupied + peopleCount <= cap;
       });
     }
     return [];
-  }, [mode, environments, reservations, peopleCount, reservationOverlaps, getAvailableTablesForSlot, hasEnvironments]);
+  }, [mode, environments, occupancy, peopleCount, tableDurationMinutes, getAvailableTablesForSlot, hasEnvironments]);
 
   /** Get remaining capacity for a slot */
   const getRemainingCapacity = useCallback((slot: string, envId?: string | null): number | null => {
+    const overlapping = getOverlappingOccupancy(occupancy, slot, tableDurationMinutes);
+
     if (mode === "establishment") {
-      if (maxCapacityPerSlot == null) return null; // unlimited
-      const occupied = reservations
-        .filter((r) => reservationOverlaps(r.time_slot, slot))
-        .reduce((sum, r) => sum + r.people_count, 0);
+      if (maxCapacityPerSlot == null) return null;
+      const occupied = overlapping.reduce((sum, r) => sum + r.people_count, 0);
       return Math.max(0, maxCapacityPerSlot - occupied);
     }
     if (mode === "environments" && envId) {
       const env = environments.find((e) => e.id === envId);
       const cap = (env as any)?.max_capacity as number | null;
       if (cap == null) return null;
-      const occupied = reservations
-        .filter((r) => r.preferred_environment_id === envId && reservationOverlaps(r.time_slot, slot))
+      const occupied = overlapping
+        .filter((r) => r.preferred_environment_id === envId)
         .reduce((sum, r) => sum + r.people_count, 0);
       return Math.max(0, cap - occupied);
     }
     return null;
-  }, [mode, environments, reservations, reservationOverlaps, maxCapacityPerSlot]);
+  }, [mode, environments, occupancy, tableDurationMinutes, maxCapacityPerSlot]);
 
   /** Find the best table to auto-assign (smallest that fits) */
   const findBestTable = useCallback((slot: string, envId?: string | null): Tables<"tables"> | null => {
     const available = getAvailableTablesForSlot(slot, envId);
     if (available.length === 0) return null;
-    // Pick the smallest table that fits
     return available.sort((a, b) => a.capacity - b.capacity)[0];
   }, [getAvailableTablesForSlot]);
 
-  // Calculate available slots based on mode
   const availableSlots = useMemo(() => {
     if (!date || loading || !dataLoaded) return [];
 
@@ -184,16 +200,15 @@ export const useAvailability = ({
           return getAvailableEnvironmentsForSlot(slot).length > 0;
         case "establishment": {
           if (maxCapacityPerSlot == null) return true;
-          const occupied = reservations
-            .filter((r) => reservationOverlaps(r.time_slot, slot))
-            .reduce((sum, r) => sum + r.people_count, 0);
+          const overlapping = getOverlappingOccupancy(occupancy, slot, tableDurationMinutes);
+          const occupied = overlapping.reduce((sum, r) => sum + r.people_count, 0);
           return occupied + peopleCount <= maxCapacityPerSlot;
         }
         default:
           return true;
       }
     });
-  }, [allSlots, date, loading, dataLoaded, mode, isSlotBlocked, getAvailableTablesForSlot, getAvailableEnvironmentsForSlot, reservations, peopleCount, maxCapacityPerSlot, reservationOverlaps]);
+  }, [allSlots, date, loading, dataLoaded, mode, isSlotBlocked, getAvailableTablesForSlot, getAvailableEnvironmentsForSlot, occupancy, peopleCount, maxCapacityPerSlot, tableDurationMinutes]);
 
   return {
     mode,

@@ -2049,6 +2049,17 @@ export type Database = {
           restaurant_id: string
         }[]
       }
+      get_slot_occupancy: {
+        Args: { _date: string; _restaurant_id: string }
+        Returns: {
+          people_count: number
+          preferred_environment_id: string
+          slot_end_minutes: number
+          slot_start_minutes: number
+          table_id: string
+          time_slot: string
+        }[]
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
