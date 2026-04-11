@@ -629,19 +629,42 @@ const RestaurantSettings = () => {
         </div>
       </div>
 
-      {/* Mode indicator */}
+      {/* Mode selector */}
       <Card className="mb-6 border-primary/20 bg-primary/5">
         <CardContent className="flex items-start gap-3 p-4">
           <Info className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
-          <div>
-            <p className="text-sm font-semibold">Modo de controle ativo: <Badge variant="secondary">{modeInfo.label}</Badge></p>
-            <p className="mt-1 text-xs text-muted-foreground">{modeInfo.description}</p>
-            <p className="mt-1 text-xs text-muted-foreground">
-              O modo é detectado automaticamente: {tables.length} mesa(s) cadastrada(s), {environments.length} ambiente(s) ativo(s).
-            </p>
+          <div className="flex-1 space-y-2">
+            <p className="text-sm font-semibold">Modo de controle de capacidade</p>
+            <Select value={operatingMode} onValueChange={(val) => handleModeChange(val as OperatingMode)}>
+              <SelectTrigger className="w-full max-w-xs bg-background">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="establishment">Global — capacidade total do restaurante</SelectItem>
+                <SelectItem value="environments">Ambientes — capacidade por ambiente</SelectItem>
+                <SelectItem value="tables">Mesas — capacidade por mesa individual</SelectItem>
+              </SelectContent>
+            </Select>
+            <p className="text-xs text-muted-foreground">{modeInfo.description}</p>
           </div>
         </CardContent>
       </Card>
+
+      {/* Mode change confirmation dialog */}
+      <AlertDialog open={showModeConfirmDialog} onOpenChange={setShowModeConfirmDialog}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Trocar o modo operacional?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Você tem {futureReservationCount} reserva(s) futura(s). Reservas existentes não serão canceladas, mas a lógica de validação de capacidade para novas reservas mudará imediatamente.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={() => { setShowModeConfirmDialog(false); setPendingMode(null); }}>Cancelar</AlertDialogCancel>
+            <AlertDialogAction onClick={() => { setShowModeConfirmDialog(false); if (pendingMode) { applyModeChange(pendingMode); setPendingMode(null); } }}>Confirmar troca</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <Tabs defaultValue="general">
         <TabsList className="mb-6 w-full overflow-x-auto flex-nowrap justify-start">
