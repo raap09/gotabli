@@ -431,10 +431,10 @@ const RestaurantPublic = () => {
     // Send notifications
     if (reservationId) {
       if (currentSession?.user) {
-        sendReservationEmail(reservationStatus === 'confirmed' ? 'confirmation' : 'pending', reservationId);
+        sendReservationEmail(reservationStatusResult === 'confirmed' ? 'confirmation' : 'pending', reservationId);
       } else {
         const lookup = { restaurantId: restaurant.id, date, timeSlot, guestEmail: guestEmail.trim() };
-        sendReservationEmailByLookup(reservationStatus === 'confirmed' ? 'confirmation' : 'pending', lookup);
+        sendReservationEmailByLookup(reservationStatusResult === 'confirmed' ? 'confirmation' : 'pending', lookup);
       }
       notifyAdminNewReservation(reservationId);
     }
