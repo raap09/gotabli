@@ -116,10 +116,10 @@ const differentials = [
 ];
 
 const proofPoints = [
-  { value: "100%", label: "Gratuito para começar" },
-  { value: "24/7", label: "Reservas online sempre ativas" },
-  { value: "–70%", label: "Redução esperada em no-shows" },
-  { value: "2min", label: "Para cadastrar seu restaurante" },
+  { value: "−70%", label: "Redução em no-shows" },
+  { value: "5 min", label: "Para configurar com IA" },
+  { value: "3x", label: "Ticket médio em experiências" },
+  { value: "100%", label: "Dados pertencem a você" },
 ];
 
 const Index = () => {
@@ -183,6 +183,27 @@ const Index = () => {
               </Link>
             </motion.div>
           </motion.div>
+        </div>
+      </section>
+
+      {/* ─── PROVA SOCIAL / NÚMEROS ─── */}
+      <section className="bg-primary py-16">
+        <div className="container">
+          <div className="grid gap-8 text-center sm:grid-cols-2 lg:grid-cols-4">
+            {proofPoints.map((point, i) => (
+              <motion.div
+                key={point.label}
+                custom={i}
+                initial="hidden"
+                whileInView="visible"
+                viewport={{ once: true }}
+                variants={fadeUp}
+              >
+                <p className="font-serif text-4xl font-bold text-primary-foreground">{point.value}</p>
+                <p className="mt-1 text-sm text-primary-foreground/70">{point.label}</p>
+              </motion.div>
+            ))}
+          </div>
         </div>
       </section>
 
@@ -469,27 +490,6 @@ const Index = () => {
             </Link>
             <p className="mt-3 text-xs text-muted-foreground">Sem cartão. Sem compromisso. Vagas limitadas.</p>
           </motion.div>
-        </div>
-      </section>
-
-      {/* ─── PROVA SOCIAL / NÚMEROS ─── */}
-      <section className="bg-primary py-16">
-        <div className="container">
-          <div className="grid gap-8 text-center sm:grid-cols-2 lg:grid-cols-4">
-            {proofPoints.map((point, i) => (
-              <motion.div
-                key={point.label}
-                custom={i}
-                initial="hidden"
-                whileInView="visible"
-                viewport={{ once: true }}
-                variants={fadeUp}
-              >
-                <p className="font-serif text-4xl font-bold text-primary-foreground">{point.value}</p>
-                <p className="mt-1 text-sm text-primary-foreground/70">{point.label}</p>
-              </motion.div>
-            ))}
-          </div>
         </div>
       </section>
 
