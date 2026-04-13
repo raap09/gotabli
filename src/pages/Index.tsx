@@ -426,7 +426,7 @@ const Index = () => {
       </section>
 
       {/* ─── OS 5 DIFERENCIAIS ─── */}
-      <section className="py-20" style={{ backgroundColor: '#1C1C1C' }}>
+      <section className="py-20" style={{ backgroundColor: '#F8F4EF' }}>
         <div className="mx-auto max-w-[1100px] px-6">
           <motion.div
             className="mx-auto max-w-[700px] text-center"
@@ -437,7 +437,7 @@ const Index = () => {
             <motion.p custom={0} variants={fadeUp} className="mb-3 text-[11px] font-semibold uppercase" style={{ letterSpacing: '0.18em', color: '#D84315' }}>
               Diferenciais
             </motion.p>
-            <motion.h2 custom={1} variants={fadeUp} className="font-serif text-[38px] font-bold leading-tight text-white" style={{ marginBottom: '56px' }}>
+            <motion.h2 custom={1} variants={fadeUp} className="font-serif text-[38px] font-bold leading-tight" style={{ marginBottom: '56px', color: '#1C1C1C' }}>
               Por que restaurantes que testaram outros sistemas ficam com o GoTabli
             </motion.h2>
           </motion.div>
@@ -473,18 +473,18 @@ const Index = () => {
                 viewport={{ once: true }}
                 variants={fadeUp}
                 className="rounded-2xl p-8"
-                style={{ backgroundColor: '#2A2A2A', borderLeft: '4px solid #D84315' }}
+                style={{ backgroundColor: '#FFFFFF', borderLeft: '4px solid #D84315' }}
               >
                 <p className="mb-3 text-[11px] font-semibold" style={{ letterSpacing: '0.12em', color: '#D84315' }}>{card.num}</p>
-                <h3 className="mb-2 text-[18px] font-semibold text-white">{card.title}</h3>
+                <h3 className="mb-2 text-[18px] font-semibold" style={{ color: '#1C1C1C' }}>{card.title}</h3>
                 {card.badge && (
                   <span className="mb-4 inline-block rounded-full px-[10px] py-[3px] text-[10px] font-semibold text-white" style={{ backgroundColor: '#D84315' }}>
                     {card.badge}
                   </span>
                 )}
-                <p className="mt-4 text-[14px] leading-[1.7]" style={{ color: '#AAAAAA', marginBottom: '20px' }}>{card.body}</p>
-                <div style={{ borderTop: '0.5px solid #3A3A3A', margin: '20px 0' }} />
-                <p className="text-[13px] font-medium text-white">{card.impact}</p>
+                <p className="mt-4 text-[14px] leading-[1.7]" style={{ color: '#666666', marginBottom: '20px' }}>{card.body}</p>
+                <div style={{ borderTop: '0.5px solid #E0E0E0', margin: '20px 0' }} />
+                <p className="text-[13px] font-medium" style={{ color: '#1C1C1C' }}>{card.impact}</p>
               </motion.div>
             ))}
           </div>
@@ -514,18 +514,18 @@ const Index = () => {
                 viewport={{ once: true }}
                 variants={fadeUp}
                 className="w-full max-w-[360px] rounded-2xl p-8"
-                style={{ backgroundColor: '#2A2A2A', borderLeft: '4px solid #D84315' }}
+                style={{ backgroundColor: '#FFFFFF', borderLeft: '4px solid #D84315' }}
               >
                 <p className="mb-3 text-[11px] font-semibold" style={{ letterSpacing: '0.12em', color: '#D84315' }}>{card.num}</p>
-                <h3 className="mb-2 text-[18px] font-semibold text-white">{card.title}</h3>
+                <h3 className="mb-2 text-[18px] font-semibold" style={{ color: '#1C1C1C' }}>{card.title}</h3>
                 {card.badge && (
                   <span className="mb-4 inline-block rounded-full px-[10px] py-[3px] text-[10px] font-semibold text-white" style={{ backgroundColor: '#D84315' }}>
                     {card.badge}
                   </span>
                 )}
-                <p className="mt-4 text-[14px] leading-[1.7]" style={{ color: '#AAAAAA', marginBottom: '20px' }}>{card.body}</p>
-                <div style={{ borderTop: '0.5px solid #3A3A3A', margin: '20px 0' }} />
-                <p className="text-[13px] font-medium text-white">{card.impact}</p>
+                <p className="mt-4 text-[14px] leading-[1.7]" style={{ color: '#666666', marginBottom: '20px' }}>{card.body}</p>
+                <div style={{ borderTop: '0.5px solid #E0E0E0', margin: '20px 0' }} />
+                <p className="text-[13px] font-medium" style={{ color: '#1C1C1C' }}>{card.impact}</p>
               </motion.div>
             ))}
           </div>
