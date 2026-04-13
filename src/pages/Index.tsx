@@ -39,7 +39,7 @@ const fadeUp = {
 const problems = [
   {
     icon: XCircle,
-    title: "Mesas ociosas em pico",
+    title: "Mesas ociosas",
     description: "Cada mesa vazia na sexta ou sábado representa R$150–400 que não volta.",
   },
   {
@@ -49,7 +49,7 @@ const problems = [
   },
   {
     icon: Clock,
-    title: "Caos operacional no pico",
+    title: "Caos operacional",
     description: "Equipe subdimensionada, fila sem controle, overbooking. O pico virou sinônimo de estresse.",
   },
   {
