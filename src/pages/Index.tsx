@@ -187,7 +187,7 @@ const Index = () => {
       </section>
 
       {/* ─── PROVA SOCIAL / NÚMEROS ─── */}
-      <section className="bg-primary py-16">
+      <section className="border-y border-border/40 bg-secondary/30 py-12">
         <div className="container">
           <div className="grid gap-8 text-center sm:grid-cols-2 lg:grid-cols-4">
             {proofPoints.map((point, i) => (
@@ -199,8 +199,8 @@ const Index = () => {
                 viewport={{ once: true }}
                 variants={fadeUp}
               >
-                <p className="font-serif text-4xl font-bold text-primary-foreground">{point.value}</p>
-                <p className="mt-1 text-sm text-primary-foreground/70">{point.label}</p>
+                <p className="font-serif text-3xl font-bold text-primary">{point.value}</p>
+                <p className="mt-1 text-sm text-muted-foreground">{point.label}</p>
               </motion.div>
             ))}
           </div>
