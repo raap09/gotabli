@@ -269,55 +269,65 @@ const Index = () => {
             </motion.p>
           </motion.div>
 
+          <div className="mx-auto mt-12 max-w-3xl space-y-4">
+            {[
+              {
+                left: "Você tem 38 reservas hoje",
+                right: "Taxa real de ocupação por horário, comparada com a semana anterior",
+              },
+              {
+                left: "Mesa ocupada / livre",
+                right: "Horários com desperdício e padrões de pico — identificados automaticamente",
+              },
+              {
+                left: "Confirmações pendentes",
+                right: "Receita potencial vs. receita perdida por no-show, com ação automática",
+              },
+              {
+                left: "Nada além disso —",
+                right: "Gargalos de mesa, capacidade não aproveitada e onde está o dinheiro",
+              },
+            ].map((row, i) => (
+              <motion.div
+                key={i}
+                custom={i + 3}
+                initial="hidden"
+                whileInView="visible"
+                viewport={{ once: true }}
+                variants={fadeUp}
+                className="grid grid-cols-[1fr_48px_1fr] items-stretch"
+              >
+                {/* Left — outros sistemas */}
+                <div className="flex flex-col justify-center rounded-l-xl border border-r-0 bg-muted/30 px-6 py-5">
+                  <p className="mb-1 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground/60">Outros sistemas</p>
+                  <p className="text-sm text-muted-foreground">{row.left}</p>
+                </div>
+
+                {/* Center arrow */}
+                <div className="flex items-center justify-center text-primary">
+                  <span className="text-lg">→</span>
+                </div>
+
+                {/* Right — GoTabli */}
+                <div className="flex flex-col justify-center rounded-r-xl border border-l-0 border-l-primary bg-card px-6 py-5" style={{ borderLeftWidth: '3px', borderLeftColor: 'hsl(var(--primary))' }}>
+                  <p className="mb-1 text-[10px] font-semibold uppercase tracking-widest text-primary">GoTabli mostra</p>
+                  <p className="text-sm font-medium">{row.right}</p>
+                </div>
+              </motion.div>
+            ))}
+          </div>
+
+          {/* Nota de fechamento */}
           <motion.div
-            className="mx-auto mt-12 max-w-3xl overflow-hidden rounded-xl border bg-card shadow-sm"
+            custom={7}
             initial="hidden"
             whileInView="visible"
             viewport={{ once: true }}
             variants={fadeUp}
-            custom={3}
+            className="mx-auto mt-10 flex max-w-2xl items-start gap-3 text-sm text-muted-foreground italic"
           >
-            <div className="grid grid-cols-2 items-center gap-0">
-              {/* Header */}
-              <div className="border-b bg-muted/50 px-6 py-3">
-                <p className="text-sm font-semibold text-muted-foreground">Sistemas comuns mostram</p>
-              </div>
-              <div className="border-b bg-primary/5 px-6 py-3">
-                <p className="text-sm font-semibold text-primary">GoTabli mostra</p>
-              </div>
-
-              {/* Row 1 */}
-              <div className="border-b px-6 py-4">
-                <p className="text-sm text-muted-foreground">Você tem 38 reservas hoje</p>
-              </div>
-              <div className="border-b bg-primary/5 px-6 py-4">
-                <p className="text-sm font-medium">Taxa real de ocupação por horário, comparada com a semana anterior</p>
-              </div>
-
-              {/* Row 2 */}
-              <div className="border-b px-6 py-4">
-                <p className="text-sm text-muted-foreground">Mesa ocupada / livre</p>
-              </div>
-              <div className="border-b bg-primary/5 px-6 py-4">
-                <p className="text-sm font-medium">Horários com desperdício e padrões de pico — identificados automaticamente</p>
-              </div>
-
-              {/* Row 3 */}
-              <div className="border-b px-6 py-4">
-                <p className="text-sm text-muted-foreground">Confirmações pendentes</p>
-              </div>
-              <div className="border-b bg-primary/5 px-6 py-4">
-                <p className="text-sm font-medium">Receita potencial vs. receita perdida por no-show, com ação automática</p>
-              </div>
-
-              {/* Row 4 */}
-              <div className="px-6 py-4">
-                <p className="text-sm text-muted-foreground">—</p>
-              </div>
-              <div className="bg-primary/5 px-6 py-4">
-                <p className="text-sm font-medium">Gargalos de mesa, capacidade não aproveitada e onde está o dinheiro</p>
-              </div>
-            </div>
+            <span className="mt-0.5 inline-block h-2 w-2 shrink-0 rounded-full bg-primary" />
+            <p>Mesa → métrica. Reserva → receita potencial. Ocupação → estratégia. GoTabli não organiza reservas — organiza receita.</p>
           </motion.div>
         </div>
       </section>
