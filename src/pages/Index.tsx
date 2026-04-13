@@ -265,7 +265,7 @@ const Index = () => {
               O GoTabli não é um sistema de reservas.
             </motion.h2>
             <motion.p custom={2} variants={fadeUp} className="mt-4 text-muted-foreground">
-              Sistemas de reservas contam mesas ocupadas. O GoTabli mede performance — e transforma cada dado operacional em decisão estratégica.
+              Sistemas de reservas contam mesas ocupadas. O GoTabli mede performance e transforma cada dado operacional em decisão estratégica.
             </motion.p>
           </motion.div>
 
@@ -277,12 +277,11 @@ const Index = () => {
             variants={fadeUp}
             custom={3}
           >
-            <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-0">
+            <div className="grid grid-cols-2 items-center gap-0">
               {/* Header */}
               <div className="border-b bg-muted/50 px-6 py-3">
                 <p className="text-sm font-semibold text-muted-foreground">Sistemas comuns mostram</p>
               </div>
-              <div className="border-b bg-muted/50 px-3 py-3" />
               <div className="border-b bg-primary/5 px-6 py-3">
                 <p className="text-sm font-semibold text-primary">GoTabli mostra</p>
               </div>
@@ -291,7 +290,6 @@ const Index = () => {
               <div className="border-b px-6 py-4">
                 <p className="text-sm text-muted-foreground">Você tem 38 reservas hoje</p>
               </div>
-              <div className="border-b px-3 py-4 text-center text-primary">→</div>
               <div className="border-b bg-primary/5 px-6 py-4">
                 <p className="text-sm font-medium">Taxa real de ocupação por horário, comparada com a semana anterior</p>
               </div>
@@ -300,7 +298,6 @@ const Index = () => {
               <div className="border-b px-6 py-4">
                 <p className="text-sm text-muted-foreground">Mesa ocupada / livre</p>
               </div>
-              <div className="border-b px-3 py-4 text-center text-primary">→</div>
               <div className="border-b bg-primary/5 px-6 py-4">
                 <p className="text-sm font-medium">Horários com desperdício e padrões de pico — identificados automaticamente</p>
               </div>
@@ -309,7 +306,6 @@ const Index = () => {
               <div className="border-b px-6 py-4">
                 <p className="text-sm text-muted-foreground">Confirmações pendentes</p>
               </div>
-              <div className="border-b px-3 py-4 text-center text-primary">→</div>
               <div className="border-b bg-primary/5 px-6 py-4">
                 <p className="text-sm font-medium">Receita potencial vs. receita perdida por no-show, com ação automática</p>
               </div>
@@ -318,7 +314,6 @@ const Index = () => {
               <div className="px-6 py-4">
                 <p className="text-sm text-muted-foreground">—</p>
               </div>
-              <div className="px-3 py-4 text-center text-primary">→</div>
               <div className="bg-primary/5 px-6 py-4">
                 <p className="text-sm font-medium">Gargalos de mesa, capacidade não aproveitada e onde está o dinheiro</p>
               </div>
