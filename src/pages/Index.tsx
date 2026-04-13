@@ -152,7 +152,7 @@ const Index = () => {
               variants={fadeUp}
               className="font-serif text-4xl font-bold leading-tight tracking-tight text-white md:text-6xl"
             >
-              Seu restaurante está cheio — ou apenas ocupado?
+              Pare de gerenciar reservas. Comece a orquestrar receita.
             </motion.h1>
             <motion.p
               custom={2}
