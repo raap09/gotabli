@@ -216,7 +216,7 @@ const Index = () => {
             whileInView="visible"
             viewport={{ once: true }}
           >
-            <motion.p custom={0} variants={fadeUp} className="mb-2 text-sm font-semibold uppercase tracking-wider text-primary">
+            <motion.p custom={0} variants={fadeUp} className="mb-3 text-[11px] font-semibold uppercase" style={{ letterSpacing: '0.18em', color: '#D84315' }}>
               O custo invisível
             </motion.p>
             <motion.h2 custom={1} variants={fadeUp} className="font-serif text-3xl font-bold md:text-4xl">
@@ -258,7 +258,7 @@ const Index = () => {
             whileInView="visible"
             viewport={{ once: true }}
           >
-            <motion.p custom={0} variants={fadeUp} className="mb-2 text-sm font-semibold uppercase tracking-wider text-primary">
+            <motion.p custom={0} variants={fadeUp} className="mb-3 text-[11px] font-semibold uppercase" style={{ letterSpacing: '0.18em', color: '#D84315' }}>
               A diferença
             </motion.p>
             <motion.h2 custom={1} variants={fadeUp} className="font-serif text-3xl font-bold md:text-4xl">
@@ -434,7 +434,7 @@ const Index = () => {
             whileInView="visible"
             viewport={{ once: true }}
           >
-            <motion.p custom={0} variants={fadeUp} className="mb-2 text-sm font-semibold uppercase tracking-wider text-primary">
+            <motion.p custom={0} variants={fadeUp} className="mb-3 text-[11px] font-semibold uppercase" style={{ letterSpacing: '0.18em', color: '#D84315' }}>
               Diferenciais
             </motion.p>
             <motion.h2 custom={1} variants={fadeUp} className="font-serif text-3xl font-bold md:text-4xl">
@@ -476,7 +476,7 @@ const Index = () => {
             whileInView="visible"
             viewport={{ once: true }}
           >
-            <motion.p custom={0} variants={fadeUp} className="mb-2 text-sm font-semibold uppercase tracking-wider text-primary">
+            <motion.p custom={0} variants={fadeUp} className="mb-3 text-[11px] font-semibold uppercase" style={{ letterSpacing: '0.18em', color: '#D84315' }}>
               O sistema
             </motion.p>
             <motion.h2 custom={1} variants={fadeUp} className="font-serif text-3xl font-bold md:text-4xl">
