@@ -249,7 +249,7 @@ const Index = () => {
         </div>
       </section>
 
-      {/* ─── SOLUÇÃO ─── */}
+      {/* ─── POSICIONAMENTO ─── */}
       <section className="bg-secondary/30 py-20">
         <div className="container">
           <motion.div
@@ -259,48 +259,71 @@ const Index = () => {
             viewport={{ once: true }}
           >
             <motion.p custom={0} variants={fadeUp} className="mb-2 text-sm font-semibold uppercase tracking-wider text-primary">
-              A solução
+              A diferença
             </motion.p>
             <motion.h2 custom={1} variants={fadeUp} className="font-serif text-3xl font-bold md:text-4xl">
-              Como o GoTabli transforma reservas em receita previsível
+              O GoTabli não é um sistema de reservas.
             </motion.h2>
             <motion.p custom={2} variants={fadeUp} className="mt-4 text-muted-foreground">
-              Mais controle, menos faltas e mais ocupação com uma gestão inteligente de reservas.
+              Sistemas de reservas contam mesas ocupadas. O GoTabli mede performance — e transforma cada dado operacional em decisão estratégica.
             </motion.p>
           </motion.div>
 
-          <div className="mt-12 grid gap-8 md:grid-cols-2">
-            {solutions.map((item, i) => (
-              <motion.div
-                key={item.title}
-                custom={i}
-                initial="hidden"
-                whileInView="visible"
-                viewport={{ once: true }}
-                variants={fadeUp}
-                className="flex gap-4 rounded-xl border bg-card p-6 shadow-sm"
-              >
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary/10">
-                  <item.icon className="h-5 w-5 text-primary" />
-                </div>
-                <div>
-                  <h3 className="font-serif text-lg font-semibold">{item.title}</h3>
-                  <p className="mt-1 text-sm text-muted-foreground">{item.description}</p>
-                </div>
-              </motion.div>
-            ))}
-          </div>
-
-          <motion.p
-            custom={5}
+          <motion.div
+            className="mx-auto mt-12 max-w-3xl overflow-hidden rounded-xl border bg-card shadow-sm"
             initial="hidden"
             whileInView="visible"
             viewport={{ once: true }}
             variants={fadeUp}
-            className="mx-auto mt-12 max-w-2xl text-center text-base text-muted-foreground italic"
+            custom={3}
           >
-            Se cada mesa tem um ticket médio de R$120, pequenas melhorias na ocupação podem representar milhares a mais por mês.
-          </motion.p>
+            <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-0">
+              {/* Header */}
+              <div className="border-b bg-muted/50 px-6 py-3">
+                <p className="text-sm font-semibold text-muted-foreground">Sistemas comuns mostram</p>
+              </div>
+              <div className="border-b bg-muted/50 px-3 py-3" />
+              <div className="border-b bg-primary/5 px-6 py-3">
+                <p className="text-sm font-semibold text-primary">GoTabli mostra</p>
+              </div>
+
+              {/* Row 1 */}
+              <div className="border-b px-6 py-4">
+                <p className="text-sm text-muted-foreground">Você tem 38 reservas hoje</p>
+              </div>
+              <div className="border-b px-3 py-4 text-center text-primary">→</div>
+              <div className="border-b bg-primary/5 px-6 py-4">
+                <p className="text-sm font-medium">Taxa real de ocupação por horário, comparada com a semana anterior</p>
+              </div>
+
+              {/* Row 2 */}
+              <div className="border-b px-6 py-4">
+                <p className="text-sm text-muted-foreground">Mesa ocupada / livre</p>
+              </div>
+              <div className="border-b px-3 py-4 text-center text-primary">→</div>
+              <div className="border-b bg-primary/5 px-6 py-4">
+                <p className="text-sm font-medium">Horários com desperdício e padrões de pico — identificados automaticamente</p>
+              </div>
+
+              {/* Row 3 */}
+              <div className="border-b px-6 py-4">
+                <p className="text-sm text-muted-foreground">Confirmações pendentes</p>
+              </div>
+              <div className="border-b px-3 py-4 text-center text-primary">→</div>
+              <div className="border-b bg-primary/5 px-6 py-4">
+                <p className="text-sm font-medium">Receita potencial vs. receita perdida por no-show, com ação automática</p>
+              </div>
+
+              {/* Row 4 */}
+              <div className="px-6 py-4">
+                <p className="text-sm text-muted-foreground">—</p>
+              </div>
+              <div className="px-3 py-4 text-center text-primary">→</div>
+              <div className="bg-primary/5 px-6 py-4">
+                <p className="text-sm font-medium">Gargalos de mesa, capacidade não aproveitada e onde está o dinheiro</p>
+              </div>
+            </div>
+          </motion.div>
         </div>
       </section>
 
