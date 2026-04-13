@@ -145,33 +145,38 @@ const Index = () => {
             animate="visible"
           >
             <motion.div custom={0} variants={fadeUp} className="mb-6 inline-flex items-center gap-2 rounded-full bg-white/15 px-4 py-1.5 text-sm font-medium text-white backdrop-blur-sm">
-              <UtensilsCrossed className="h-4 w-4" />
-              Plataforma para bares e restaurantes
+              Plataforma de Inteligência Operacional para Restaurantes e Bares
             </motion.div>
             <motion.h1
               custom={1}
               variants={fadeUp}
               className="font-serif text-4xl font-bold leading-tight tracking-tight text-white md:text-6xl"
             >
-              Lote suas mesas, reduza no-shows e tenha controle total da operação do seu bar ou restaurante.
+              Seu restaurante está cheio — ou apenas ocupado?
             </motion.h1>
             <motion.p
               custom={2}
               variants={fadeUp}
               className="mt-6 text-lg text-white/80 md:text-xl"
             >
-              O GoTabli é a plataforma de reservas feita para bares e restaurantes que querem mais ocupação, menos faltas e gestão profissional sem planilhas ou WhatsApp.
+              O GoTabli transforma mesas em métricas, reservas em previsibilidade e decisões no feeling em estratégia baseada em dados. Feito para o Brasil. Construído para crescer com você.
             </motion.p>
 
-            <motion.div custom={3} variants={fadeUp} className="mt-10 flex flex-col items-center">
-              <Link to={restaurantLink}>
-                <Button size="lg" className="gap-2 px-10 py-6 text-base">
-                  <UtensilsCrossed className="h-5 w-5" />
-                  {user && hasRestaurant ? "Ir para meu painel" : "Cadastrar meu estabelecimento gratuitamente"}
-                </Button>
-              </Link>
-              <p className="mt-3 text-xs text-white/50">
-                Sem cartão de crédito. Cadastro em menos de 2 minutos.
+            <motion.div custom={3} variants={fadeUp} className="mt-10 flex flex-col items-center gap-4">
+              <div className="flex flex-col sm:flex-row items-center gap-3">
+                <Link to={restaurantLink}>
+                  <Button size="lg" className="px-10 py-6 text-base">
+                    {user && hasRestaurant ? "Ir para meu painel" : "Começar agora — 14 dias grátis"}
+                  </Button>
+                </Link>
+                <a href="#demo">
+                  <Button size="lg" variant="outline" className="px-8 py-6 text-base border-white/30 text-white hover:bg-white/10 hover:text-white">
+                    Ver uma demonstração →
+                  </Button>
+                </a>
+              </div>
+              <p className="text-xs text-white/50">
+                Sem cartão de crédito. Configure em menos de 5 minutos. Cancele quando quiser.
               </p>
             </motion.div>
 
