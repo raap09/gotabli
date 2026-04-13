@@ -332,6 +332,99 @@ const Index = () => {
         </div>
       </section>
 
+      {/* ─── AS 3 CAMADAS ─── */}
+      <section className="py-20" style={{ backgroundColor: '#F8F4EF' }}>
+        <div className="mx-auto max-w-[1100px] px-6">
+          <motion.div
+            className="mx-auto max-w-2xl text-center"
+            initial="hidden"
+            whileInView="visible"
+            viewport={{ once: true }}
+          >
+            <motion.p
+              custom={0}
+              variants={fadeUp}
+              className="mb-3 text-[11px] font-semibold uppercase"
+              style={{ letterSpacing: '0.18em', color: '#D84315' }}
+            >
+              A plataforma
+            </motion.p>
+            <motion.h2 custom={1} variants={fadeUp} className="font-serif text-[40px] font-bold leading-tight" style={{ color: '#1C1C1C' }}>
+              Uma plataforma que cresce com a sua operação
+            </motion.h2>
+            <motion.p custom={2} variants={fadeUp} className="mx-auto mt-3 max-w-[560px] text-base" style={{ color: '#777777', marginBottom: '56px' }}>
+              Você entra pelo operacional e evolui naturalmente para inteligência e crescimento. Cada camada amplifica o valor da anterior.
+            </motion.p>
+          </motion.div>
+
+          <motion.div
+            initial="hidden"
+            whileInView="visible"
+            viewport={{ once: true }}
+            variants={fadeUp}
+            custom={3}
+            className="relative grid gap-4 md:grid-cols-[1fr_auto_1fr_auto_1fr]"
+          >
+            {/* Card 1 — Operacional */}
+            <div className="rounded-2xl bg-white p-8" style={{ borderTop: '4px solid #D84315' }}>
+              <p className="text-[13px] font-semibold" style={{ color: '#D84315' }}>01</p>
+              <h3 className="mt-1 font-serif text-[22px] font-bold" style={{ color: '#1C1C1C' }}>Operacional</h3>
+              <p className="mb-5 text-[13px]" style={{ color: '#999999' }}>A base da operação diária</p>
+              <ul className="space-y-1 text-[14px] leading-[2]" style={{ color: '#444444' }}>
+                {['Reservas Online', 'Agenda Operacional', 'Fila de Espera Inteligente', 'Cardápio Digital'].map((item) => (
+                  <li key={item}><span style={{ color: '#D84315' }}>•</span> {item}</li>
+                ))}
+              </ul>
+            </div>
+
+            {/* Arrow 1 */}
+            <div className="hidden items-center justify-center md:flex" style={{ color: '#CCCCCC', fontSize: '20px' }}>→</div>
+            <div className="flex items-center justify-center md:hidden" style={{ color: '#CCCCCC', fontSize: '20px' }}>↓</div>
+
+            {/* Card 2 — Inteligência */}
+            <div className="rounded-2xl bg-white p-8" style={{ borderTop: '4px solid #7B3F00' }}>
+              <p className="text-[13px] font-semibold" style={{ color: '#7B3F00' }}>02</p>
+              <h3 className="mt-1 font-serif text-[22px] font-bold" style={{ color: '#1C1C1C' }}>Inteligência</h3>
+              <p className="mb-5 text-[13px]" style={{ color: '#999999' }}>Dados que orientam decisões</p>
+              <ul className="space-y-1 text-[14px] leading-[2]" style={{ color: '#444444' }}>
+                {['Analytics e Relatórios', 'CRM Operacional', 'Comunicação Automatizada'].map((item) => (
+                  <li key={item}><span style={{ color: '#7B3F00' }}>•</span> {item}</li>
+                ))}
+              </ul>
+            </div>
+
+            {/* Arrow 2 */}
+            <div className="hidden items-center justify-center md:flex" style={{ color: '#CCCCCC', fontSize: '20px' }}>→</div>
+            <div className="flex items-center justify-center md:hidden" style={{ color: '#CCCCCC', fontSize: '20px' }}>↓</div>
+
+            {/* Card 3 — Crescimento */}
+            <div className="rounded-2xl bg-white p-8" style={{ borderTop: '4px solid #4E342E' }}>
+              <p className="text-[13px] font-semibold" style={{ color: '#4E342E' }}>03</p>
+              <h3 className="mt-1 font-serif text-[22px] font-bold" style={{ color: '#1C1C1C' }}>Crescimento</h3>
+              <p className="mb-5 text-[13px]" style={{ color: '#999999' }}>Receita e conversão avançadas</p>
+              <ul className="space-y-1 text-[14px] leading-[2]" style={{ color: '#444444' }}>
+                {['Experiências Gastronômicas', 'Taxa de Reserva Garantida', 'Onboarding com Agente de IA'].map((item) => (
+                  <li key={item}><span style={{ color: '#4E342E' }}>•</span> {item}</li>
+                ))}
+              </ul>
+            </div>
+          </motion.div>
+
+          {/* Nota de rodapé */}
+          <motion.p
+            custom={4}
+            initial="hidden"
+            whileInView="visible"
+            viewport={{ once: true }}
+            variants={fadeUp}
+            className="mt-8 text-center text-[13px] italic"
+            style={{ color: '#999999' }}
+          >
+            Tudo incluído no plano base de R$197/mês — exceto Taxa de Garantia (add-on R$67/mês) e Cardápio Digital (add-on R$37/mês).
+          </motion.p>
+        </div>
+      </section>
+
       {/* ─── DIFERENCIAIS ─── */}
       <section className="py-20">
         <div className="container">
