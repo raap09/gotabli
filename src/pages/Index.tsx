@@ -39,23 +39,23 @@ const fadeUp = {
 const problems = [
   {
     icon: XCircle,
-    title: "Mesas vazias em horário de pico",
-    description: "Cada mesa ociosa em sexta ou sábado representa receita que nunca será recuperada.",
+    title: "Mesas ociosas em pico",
+    description: "Cada mesa vazia na sexta ou sábado representa R$150–400 que não volta.",
   },
   {
     icon: Users,
     title: "No-show recorrente",
-    description: "Clientes que reservam e não aparecem podem gerar milhares em prejuízo ao longo do mês.",
+    description: "Restaurantes premium perdem até 15% da receita mensal. Sem aviso, sem penalidade.",
   },
   {
     icon: Clock,
-    title: "Overbooking e desorganização",
-    description: "Controle manual aumenta risco de conflito, atraso e experiência negativa.",
+    title: "Caos operacional no pico",
+    description: "Equipe subdimensionada, fila sem controle, overbooking. O pico virou sinônimo de estresse.",
   },
   {
     icon: BarChart3,
-    title: "Decisões sem previsibilidade",
-    description: "Sem dados claros de ocupação e comparecimento, você opera sem visão real do seu potencial de faturamento.",
+    title: "Decisões no feeling",
+    description: "Sem dados de ocupação real, você não sabe onde perde dinheiro, só sente que perde.",
   },
 ];
 
@@ -217,13 +217,13 @@ const Index = () => {
             viewport={{ once: true }}
           >
             <motion.p custom={0} variants={fadeUp} className="mb-2 text-sm font-semibold uppercase tracking-wider text-primary">
-              O desafio
+              O custo invisível
             </motion.p>
             <motion.h2 custom={1} variants={fadeUp} className="font-serif text-3xl font-bold md:text-4xl">
-              Quanto dinheiro seu bar ou restaurante está deixando na mesa?
+              Quanto dinheiro seu bar ou restaurante está deixando na mesa toda semana?
             </motion.h2>
             <motion.p custom={2} variants={fadeUp} className="mt-4 text-muted-foreground">
-              Pequenos erros na gestão de reservas podem gerar grandes perdas todos os meses.
+              Pequenos vazamentos operacionais se acumulam. A maioria dos gestores só percebe quando olha o faturamento do mês.
             </motion.p>
           </motion.div>
 
