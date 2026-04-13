@@ -437,7 +437,7 @@ const Index = () => {
             <motion.p custom={0} variants={fadeUp} className="mb-3 text-[11px] font-semibold uppercase" style={{ letterSpacing: '0.18em', color: '#D84315' }}>
               Diferenciais
             </motion.p>
-            <motion.h2 custom={1} variants={fadeUp} className="font-serif text-[38px] font-bold leading-tight text-white" style={{ marginBottom: '56px' }}>
+            <motion.h2 custom={1} variants={fadeUp} className="font-serif text-[38px] font-bold leading-tight" style={{ marginBottom: '56px', color: '#1C1C1C' }}>
               Por que restaurantes que testaram outros sistemas ficam com o GoTabli
             </motion.h2>
           </motion.div>
