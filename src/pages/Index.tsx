@@ -425,11 +425,11 @@ const Index = () => {
         </div>
       </section>
 
-      {/* ─── DIFERENCIAIS ─── */}
-      <section className="py-20">
-        <div className="container">
+      {/* ─── OS 5 DIFERENCIAIS ─── */}
+      <section className="py-20" style={{ backgroundColor: '#1C1C1C' }}>
+        <div className="mx-auto max-w-[1100px] px-6">
           <motion.div
-            className="mx-auto max-w-2xl text-center"
+            className="mx-auto max-w-[700px] text-center"
             initial="hidden"
             whileInView="visible"
             viewport={{ once: true }}
@@ -437,30 +437,95 @@ const Index = () => {
             <motion.p custom={0} variants={fadeUp} className="mb-3 text-[11px] font-semibold uppercase" style={{ letterSpacing: '0.18em', color: '#D84315' }}>
               Diferenciais
             </motion.p>
-            <motion.h2 custom={1} variants={fadeUp} className="font-serif text-3xl font-bold md:text-4xl">
-              Por que escolher o GoTabli?
+            <motion.h2 custom={1} variants={fadeUp} className="font-serif text-[38px] font-bold leading-tight text-white" style={{ marginBottom: '56px' }}>
+              Por que restaurantes que testaram outros sistemas ficam com o GoTabli
             </motion.h2>
-            <motion.p custom={2} variants={fadeUp} className="mt-4 text-muted-foreground">
-              Mais do que um sistema de reservas. Uma plataforma feita para o crescimento do seu bar ou restaurante.
-            </motion.p>
           </motion.div>
 
-          <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {differentials.map((item, i) => (
+          {/* Row 1 — 3 cards */}
+          <div className="grid gap-4 md:grid-cols-3">
+            {[
+              {
+                num: '01',
+                title: 'Onboarding com Agente de IA',
+                badge: 'único no Brasil',
+                body: 'Configure seu restaurante inteiro em 5 minutos. Nosso agente de IA conduz você por 8 etapas em linguagem natural — horários, mesas, políticas, mensagens automáticas. Sem manual. Sem treinamento.',
+                impact: 'Setup em horas nos concorrentes → 5 minutos no GoTabli',
+              },
+              {
+                num: '02',
+                title: 'Fila de Espera com Scoring Inteligente',
+                body: 'Não é uma lista de espera. É um sistema de otimização de ocupação em tempo real. 3 algoritmos configuráveis + scoring automático que sugere qual cliente acomodar com base em tamanho de grupo, tempo de espera e preferência de ambiente.',
+                impact: 'Redução de 40% na desistência de fila. Conversão automática em reserva com check-in.',
+              },
+              {
+                num: '03',
+                title: 'Taxa de Garantia com Ciclo Automatizado',
+                body: 'No-show custa R$150–300 por mesa vazia. A Taxa de Garantia faz pré-autorização do cartão, libera automaticamente no check-in e captura automaticamente no no-show. Com regras condicionais: só fins de semana, só grupos grandes, só determinados ambientes.',
+                impact: 'Redução de até 80% nos no-shows. Receita recuperada em mesas que antes ficavam vazias.',
+              },
+            ].map((card, i) => (
               <motion.div
-                key={item.title}
-                custom={i}
+                key={card.num}
+                custom={i + 2}
                 initial="hidden"
                 whileInView="visible"
                 viewport={{ once: true }}
                 variants={fadeUp}
-                className="rounded-xl border bg-card p-6 text-center shadow-sm transition-shadow hover:shadow-md"
+                className="rounded-2xl p-8"
+                style={{ backgroundColor: '#2A2A2A', borderLeft: '4px solid #D84315' }}
               >
-                <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-primary/10">
-                  <item.icon className="h-5 w-5 text-primary" />
-                </div>
-                <h3 className="font-serif text-lg font-semibold">{item.title}</h3>
-                <p className="mt-2 text-sm text-muted-foreground">{item.description}</p>
+                <p className="mb-3 text-[11px] font-semibold" style={{ letterSpacing: '0.12em', color: '#D84315' }}>{card.num}</p>
+                <h3 className="mb-2 text-[18px] font-semibold text-white">{card.title}</h3>
+                {card.badge && (
+                  <span className="mb-4 inline-block rounded-full px-[10px] py-[3px] text-[10px] font-semibold text-white" style={{ backgroundColor: '#D84315' }}>
+                    {card.badge}
+                  </span>
+                )}
+                <p className="mt-4 text-[14px] leading-[1.7]" style={{ color: '#AAAAAA', marginBottom: '20px' }}>{card.body}</p>
+                <div style={{ borderTop: '0.5px solid #3A3A3A', margin: '20px 0' }} />
+                <p className="text-[13px] font-medium text-white">{card.impact}</p>
+              </motion.div>
+            ))}
+          </div>
+
+          {/* Row 2 — 2 cards centralized */}
+          <div className="mt-4 flex flex-col items-center justify-center gap-4 md:flex-row">
+            {[
+              {
+                num: '04',
+                title: 'Experiências Gastronômicas com Pré-Pagamento',
+                body: 'Jantares harmonizados, menus degustação, eventos exclusivos — com catálogo visual, pré-pagamento via Stripe e controle de capacidade por data. O cliente escolhe a experiência antes da data, não o contrário.',
+                impact: 'Ticket médio até 3x maior. Receita antecipada garantida. No-shows zerados em eventos premium.',
+              },
+              {
+                num: '05',
+                title: 'Lembrete Confirmativo',
+                badge: 'não apenas informativo',
+                body: 'A maioria dos sistemas envia lembretes. GoTabli envia lembretes com link de confirmação ou cancelamento embutido — e rastreia a resposta. Antecedência configurável em qualquer número de horas.',
+                impact: 'Redução de até 35% nos no-shows com lembretes confirmativos. Zero trabalho manual.',
+              },
+            ].map((card, i) => (
+              <motion.div
+                key={card.num}
+                custom={i + 5}
+                initial="hidden"
+                whileInView="visible"
+                viewport={{ once: true }}
+                variants={fadeUp}
+                className="w-full max-w-[360px] rounded-2xl p-8"
+                style={{ backgroundColor: '#2A2A2A', borderLeft: '4px solid #D84315' }}
+              >
+                <p className="mb-3 text-[11px] font-semibold" style={{ letterSpacing: '0.12em', color: '#D84315' }}>{card.num}</p>
+                <h3 className="mb-2 text-[18px] font-semibold text-white">{card.title}</h3>
+                {card.badge && (
+                  <span className="mb-4 inline-block rounded-full px-[10px] py-[3px] text-[10px] font-semibold text-white" style={{ backgroundColor: '#D84315' }}>
+                    {card.badge}
+                  </span>
+                )}
+                <p className="mt-4 text-[14px] leading-[1.7]" style={{ color: '#AAAAAA', marginBottom: '20px' }}>{card.body}</p>
+                <div style={{ borderTop: '0.5px solid #3A3A3A', margin: '20px 0' }} />
+                <p className="text-[13px] font-medium text-white">{card.impact}</p>
               </motion.div>
             ))}
           </div>
