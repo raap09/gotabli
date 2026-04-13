@@ -333,7 +333,7 @@ const Index = () => {
       </section>
 
       {/* ─── AS 3 CAMADAS ─── */}
-      <section className="py-20" style={{ backgroundColor: '#F8F4EF' }}>
+      <section className="py-20">
         <div className="mx-auto max-w-[1100px] px-6">
           <motion.div
             className="mx-auto max-w-2xl text-center"
@@ -426,7 +426,7 @@ const Index = () => {
       </section>
 
       {/* ─── OS 5 DIFERENCIAIS ─── */}
-      <section className="py-20" style={{ backgroundColor: '#F8F4EF' }}>
+      <section className="bg-secondary/30 py-20">
         <div className="mx-auto max-w-[1100px] px-6">
           <motion.div
             className="mx-auto max-w-[700px] text-center"
