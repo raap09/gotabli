@@ -476,15 +476,15 @@ const Index = () => {
                 style={{ backgroundColor: '#FFFFFF', borderLeft: '4px solid #D84315' }}
               >
                 <p className="mb-3 text-[11px] font-semibold" style={{ letterSpacing: '0.12em', color: '#D84315' }}>{card.num}</p>
-                <h3 className="mb-2 text-[18px] font-semibold text-white">{card.title}</h3>
+                <h3 className="mb-2 text-[18px] font-semibold" style={{ color: '#1C1C1C' }}>{card.title}</h3>
                 {card.badge && (
                   <span className="mb-4 inline-block rounded-full px-[10px] py-[3px] text-[10px] font-semibold text-white" style={{ backgroundColor: '#D84315' }}>
                     {card.badge}
                   </span>
                 )}
-                <p className="mt-4 text-[14px] leading-[1.7]" style={{ color: '#AAAAAA', marginBottom: '20px' }}>{card.body}</p>
-                <div style={{ borderTop: '0.5px solid #3A3A3A', margin: '20px 0' }} />
-                <p className="text-[13px] font-medium text-white">{card.impact}</p>
+                <p className="mt-4 text-[14px] leading-[1.7]" style={{ color: '#666666', marginBottom: '20px' }}>{card.body}</p>
+                <div style={{ borderTop: '0.5px solid #E0E0E0', margin: '20px 0' }} />
+                <p className="text-[13px] font-medium" style={{ color: '#1C1C1C' }}>{card.impact}</p>
               </motion.div>
             ))}
           </div>
@@ -517,15 +517,15 @@ const Index = () => {
                 style={{ backgroundColor: '#FFFFFF', borderLeft: '4px solid #D84315' }}
               >
                 <p className="mb-3 text-[11px] font-semibold" style={{ letterSpacing: '0.12em', color: '#D84315' }}>{card.num}</p>
-                <h3 className="mb-2 text-[18px] font-semibold text-white">{card.title}</h3>
+                <h3 className="mb-2 text-[18px] font-semibold" style={{ color: '#1C1C1C' }}>{card.title}</h3>
                 {card.badge && (
                   <span className="mb-4 inline-block rounded-full px-[10px] py-[3px] text-[10px] font-semibold text-white" style={{ backgroundColor: '#D84315' }}>
                     {card.badge}
                   </span>
                 )}
-                <p className="mt-4 text-[14px] leading-[1.7]" style={{ color: '#AAAAAA', marginBottom: '20px' }}>{card.body}</p>
-                <div style={{ borderTop: '0.5px solid #3A3A3A', margin: '20px 0' }} />
-                <p className="text-[13px] font-medium text-white">{card.impact}</p>
+                <p className="mt-4 text-[14px] leading-[1.7]" style={{ color: '#666666', marginBottom: '20px' }}>{card.body}</p>
+                <div style={{ borderTop: '0.5px solid #E0E0E0', margin: '20px 0' }} />
+                <p className="text-[13px] font-medium" style={{ color: '#1C1C1C' }}>{card.impact}</p>
               </motion.div>
             ))}
           </div>
