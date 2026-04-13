@@ -163,18 +163,11 @@ const Index = () => {
             </motion.p>
 
             <motion.div custom={3} variants={fadeUp} className="mt-10 flex flex-col items-center gap-4">
-              <div className="flex flex-col sm:flex-row items-center gap-3">
-                <Link to={restaurantLink}>
-                  <Button size="lg" className="px-10 py-6 text-base">
-                    {user && hasRestaurant ? "Ir para meu painel" : "Começar agora — 14 dias grátis"}
-                  </Button>
-                </Link>
-                <a href="#demo">
-                  <Button size="lg" variant="outline" className="px-8 py-6 text-base border-white/30 text-white hover:bg-white/10 hover:text-white">
-                    Ver uma demonstração →
-                  </Button>
-                </a>
-              </div>
+              <Link to={restaurantLink}>
+                <Button size="lg" className="px-10 py-6 text-base">
+                  {user && hasRestaurant ? "Ir para meu painel" : "Começar agora — 14 dias grátis"}
+                </Button>
+              </Link>
               <p className="text-xs text-white/50">
                 Sem cartão de crédito. Configure em menos de 5 minutos. Cancele quando quiser.
               </p>
