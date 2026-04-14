@@ -890,7 +890,7 @@ const Index = () => {
             <motion.p custom={0} variants={fadeUp} className="mb-3 text-[11px] font-semibold uppercase" style={{ letterSpacing: '0.18em', color: '#D84315' }}>
               Por que trocar
             </motion.p>
-            <motion.h2 custom={1} variants={fadeUp} className="mx-auto mb-16 font-serif text-[40px] font-bold leading-tight" style={{ color: '#1C1C1C', maxWidth: 680 }}>
+            <motion.h2 custom={1} variants={fadeUp} <motion.h2 custom={1} variants={fadeUp} className="mx-auto mb-10 font-serif text-[40px] font-bold leading-tight" style={{ color: '#1C1C1C', maxWidth: 680 }}>>
               Você já usa alguma dessas alternativas hoje?
             </motion.h2>
           </motion.div>
