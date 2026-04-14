@@ -1,6 +1,8 @@
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Eye } from "lucide-react";
+import { useState, useEffect } from "react";
+import { Helmet } from "react-helmet-async";
 import {
   Search,
   CalendarCheck,
@@ -990,6 +992,9 @@ const Index = () => {
           </motion.div>
         </div>
       </section>
+
+      {/* ─── FAQ ─── */}
+      <FaqSection />
 
       {/* ─── EARLY PARTNERS ─── */}
       <section className="relative overflow-hidden border-y border-primary/10 bg-gradient-to-b from-primary/5 via-background to-primary/5 py-20">
