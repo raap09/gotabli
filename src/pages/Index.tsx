@@ -879,7 +879,7 @@ const Index = () => {
       </section>
 
       {/* ─── GOTABLI VS ALTERNATIVAS ─── */}
-      <section className="py-20" style={{ backgroundColor: '#FFFFFF' }}>
+      <section className="bg-secondary/30 py-20">
         <div className="mx-auto max-w-[1100px] px-6">
           <motion.div
             className="text-center"
