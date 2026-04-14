@@ -727,7 +727,7 @@ const Index = () => {
       </section>
 
       {/* ─── PREÇO TRANSPARENTE ─── */}
-      <section className="py-20" style={{ backgroundColor: '#F8F4EF' }}>
+      <section className="py-20" style={{ backgroundColor: '#FFFFFF' }}>
         <div className="mx-auto max-w-[1100px] px-6">
           <motion.div
             className="text-center"
