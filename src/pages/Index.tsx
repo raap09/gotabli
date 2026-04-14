@@ -532,6 +532,122 @@ const Index = () => {
         </div>
       </section>
 
+      {/* ─── COMO FUNCIONA ─── */}
+      <section className="py-20" style={{ backgroundColor: '#FFFFFF' }}>
+        <div className="mx-auto max-w-[1100px] px-6">
+          <motion.div
+            className="text-center"
+            initial="hidden"
+            whileInView="visible"
+            viewport={{ once: true }}
+          >
+            <motion.p custom={0} variants={fadeUp} className="mb-3 text-[11px] font-semibold uppercase" style={{ letterSpacing: '0.18em', color: '#D84315' }}>
+              Começando
+            </motion.p>
+            <motion.h2 custom={1} variants={fadeUp} className="mx-auto font-serif text-[40px] font-bold leading-tight" style={{ color: '#1C1C1C' }}>
+              Comece a receber reservas ainda hoje
+            </motion.h2>
+            <motion.p custom={2} variants={fadeUp} className="mx-auto mt-3 text-[16px]" style={{ color: '#777777', marginBottom: '64px' }}>
+              Sem implantação demorada. Sem consultoria cara. Sem treinamento de equipe.
+            </motion.p>
+          </motion.div>
+
+          {/* Steps grid */}
+          <div className="relative grid gap-12 md:grid-cols-3 md:gap-0">
+            {/* Dashed connector lines - desktop only */}
+            <div className="absolute left-0 right-0 top-[24px] z-0 hidden md:block">
+              <div className="mx-auto flex items-center justify-center">
+                <div className="w-1/3" />
+                <div className="w-1/3" style={{ borderTop: '1.5px dashed #E0D8D0' }} />
+                <div className="w-1/3" />
+              </div>
+            </div>
+            <div className="absolute left-0 right-0 top-[24px] z-0 hidden md:block">
+              <div className="mx-auto grid grid-cols-3">
+                <div />
+                <div style={{ borderTop: '1.5px dashed #E0D8D0', marginLeft: '24px', marginRight: '24px', marginTop: '0px' }} />
+                <div />
+              </div>
+            </div>
+
+            {/* Proper connector: spans from circle 1 center to circle 3 center */}
+            <div className="absolute top-[23px] z-0 hidden md:block" style={{ left: 'calc(16.666% )', right: 'calc(16.666%)', borderTop: '1.5px dashed #E0D8D0' }} />
+
+            {/* Step 1 */}
+            <motion.div
+              className="relative z-10 text-center"
+              custom={3}
+              initial="hidden"
+              whileInView="visible"
+              viewport={{ once: true }}
+              variants={fadeUp}
+            >
+              <div className="mx-auto mb-6 flex h-[48px] w-[48px] items-center justify-center rounded-full text-[18px] font-bold text-white" style={{ backgroundColor: '#D84315' }}>
+                1
+              </div>
+              <h3 className="mb-3 text-[18px] font-semibold" style={{ color: '#1C1C1C' }}>Cadastre seu estabelecimento</h3>
+              <p className="text-[14px] leading-[1.7]" style={{ color: '#777777' }}>
+                Crie sua conta em menos de 2 minutos. Sem cartão de crédito. Sem compromisso.
+              </p>
+            </motion.div>
+
+            {/* Step 2 */}
+            <motion.div
+              className="relative z-10 text-center"
+              custom={4}
+              initial="hidden"
+              whileInView="visible"
+              viewport={{ once: true }}
+              variants={fadeUp}
+            >
+              <div className="mx-auto mb-6 flex h-[48px] w-[48px] items-center justify-center rounded-full text-[18px] font-bold text-white" style={{ backgroundColor: '#D84315' }}>
+                2
+              </div>
+              <h3 className="mb-3 text-[18px] font-semibold" style={{ color: '#1C1C1C' }}>Configure com o Agente de IA</h3>
+              <p className="text-[14px] leading-[1.7]" style={{ color: '#777777' }}>
+                Nossa IA pergunta, você responde em linguagem natural. 8 etapas, 5 minutos. Ou configure manualmente — você escolhe.
+              </p>
+              <span className="mt-4 inline-block rounded-full px-[14px] py-[4px] text-[12px] font-semibold" style={{ backgroundColor: '#FFF0EB', color: '#D84315' }}>
+                5 min com IA
+              </span>
+            </motion.div>
+
+            {/* Step 3 */}
+            <motion.div
+              className="relative z-10 text-center"
+              custom={5}
+              initial="hidden"
+              whileInView="visible"
+              viewport={{ once: true }}
+              variants={fadeUp}
+            >
+              <div className="mx-auto mb-6 flex h-[48px] w-[48px] items-center justify-center rounded-full text-[18px] font-bold text-white" style={{ backgroundColor: '#D84315' }}>
+                3
+              </div>
+              <h3 className="mb-3 text-[18px] font-semibold" style={{ color: '#1C1C1C' }}>Comece a receber reservas</h3>
+              <p className="text-[14px] leading-[1.7]" style={{ color: '#777777' }}>
+                Compartilhe seu link público personalizado. Seu painel já está operacional. Você pode começar no mesmo dia.
+              </p>
+            </motion.div>
+          </div>
+
+          {/* Closing line + CTA */}
+          <div className="mt-12 text-center">
+            <p className="text-[15px] font-medium" style={{ color: '#1C1C1C' }}>
+              Você pode começar no mesmo dia.
+            </p>
+            <a href="/signup">
+              <button className="mt-4 cursor-pointer rounded-lg border-none px-8 py-[14px] text-[15px] font-semibold text-white transition-opacity hover:opacity-90" style={{ backgroundColor: '#D84315' }}>
+                Criar minha conta grátis
+              </button>
+            </a>
+            <p className="mt-2 text-[12px]" style={{ color: '#AAAAAA' }}>
+              Sem cartão de crédito. Configure em 5 minutos.
+            </p>
+          </div>
+        </div>
+      </section>
+
       {/* ─── PREVIEW DO SISTEMA ─── */}
       <section className="bg-secondary/30 py-20">
         <div className="container">
