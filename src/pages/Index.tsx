@@ -783,7 +783,7 @@ const Index = () => {
                   'Agenda Operacional com KPIs em tempo real',
                   'Analytics e Relatórios',
                   'CRM Operacional construído automaticamente',
-                  'Comunicação Automatizada por e-mail',
+                  'Comunicação Automatizada por e-mail e WhatsApp',
                   'Fila de Espera Inteligente com QR Code e scoring',
                   'Experiências Gastronômicas + pré-pagamento Stripe',
                   'Onboarding com Agente de IA conversacional',
