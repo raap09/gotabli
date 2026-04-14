@@ -878,6 +878,119 @@ const Index = () => {
         </div>
       </section>
 
+      {/* ─── GOTABLI VS ALTERNATIVAS ─── */}
+      <section className="py-20" style={{ backgroundColor: '#FFFFFF' }}>
+        <div className="mx-auto max-w-[1100px] px-6">
+          <motion.div
+            className="text-center"
+            initial="hidden"
+            whileInView="visible"
+            viewport={{ once: true }}
+          >
+            <motion.p custom={0} variants={fadeUp} className="mb-3 text-[11px] font-semibold uppercase" style={{ letterSpacing: '0.18em', color: '#D84315' }}>
+              Por que trocar
+            </motion.p>
+            <motion.h2 custom={1} variants={fadeUp} className="mx-auto mb-16 font-serif text-[40px] font-bold leading-tight" style={{ color: '#1C1C1C', maxWidth: 680 }}>
+              Você já usa alguma dessas alternativas hoje?
+            </motion.h2>
+          </motion.div>
+
+          {/* Bloco 1 — GoTabli vs WhatsApp */}
+          <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} className="mb-14">
+            <motion.p custom={0} variants={fadeUp} className="mb-4 text-[13px] font-semibold uppercase" style={{ letterSpacing: '0.08em', color: '#1C1C1C' }}>
+              GoTabli vs WhatsApp
+            </motion.p>
+            <motion.div custom={1} variants={fadeUp} className="overflow-hidden rounded-xl" style={{ border: '0.5px solid #E8E0D8' }}>
+              <table className="w-full border-collapse text-left">
+                <thead>
+                  <tr style={{ backgroundColor: '#F8F4EF' }}>
+                    <th className="py-3.5 px-5 text-[11px] font-bold uppercase" style={{ letterSpacing: '0.12em', color: '#AAAAAA', width: '35%' }}>Aspecto</th>
+                    <th className="py-3.5 px-5 text-[11px] font-bold uppercase" style={{ letterSpacing: '0.12em', color: '#D84315', width: '32.5%' }}>GoTabli</th>
+                    <th className="py-3.5 px-5 text-[11px] font-bold uppercase" style={{ letterSpacing: '0.12em', color: '#AAAAAA', width: '32.5%' }}>WhatsApp</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {[
+                    ['Controle de capacidade', 'Automático em tempo real', 'Inexistente — risco de overbooking'],
+                    ['Dados do cliente', 'CRM automático com histórico completo', 'Perdidos em conversas'],
+                    ['No-shows', 'Taxa de garantia + lembrete confirmativo', 'Sem controle possível'],
+                    ['Fila de espera', 'QR Code + scoring inteligente', 'Caderno ou memória'],
+                    ['Analytics', 'Dashboard com heatmap e tendências', 'Zero dados'],
+                    ['Tempo do gestor por dia', '~5 minutos', '2–4 horas'],
+                  ].map(([aspecto, gotabli, whatsapp], i) => (
+                    <tr key={i} style={{ backgroundColor: i % 2 === 0 ? '#FFFFFF' : '#F8F4EF', borderTop: '0.5px solid #E8E0D8' }}>
+                      <td className="py-4 px-5 text-[14px] leading-normal" style={{ fontWeight: 500, color: '#1C1C1C' }}>{aspecto}</td>
+                      <td className="py-4 px-5 text-[14px] leading-normal" style={{ fontWeight: 500, color: '#2E7D32' }}>{gotabli}</td>
+                      <td className="py-4 px-5 text-[14px] leading-normal" style={{ color: '#AAAAAA' }}>{whatsapp}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </motion.div>
+          </motion.div>
+
+          {/* Bloco 2 — GoTabli vs Concorrentes */}
+          <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }}>
+            <motion.p custom={0} variants={fadeUp} className="mb-4 text-[13px] font-semibold uppercase" style={{ letterSpacing: '0.08em', color: '#1C1C1C' }}>
+              GoTabli vs Concorrentes
+            </motion.p>
+            <motion.div custom={1} variants={fadeUp} className="overflow-hidden rounded-xl" style={{ border: '0.5px solid #E8E0D8' }}>
+              <table className="w-full border-collapse text-left">
+                <thead>
+                  <tr style={{ backgroundColor: '#F8F4EF' }}>
+                    <th className="py-3.5 px-5 text-[11px] font-bold uppercase" style={{ letterSpacing: '0.12em', color: '#AAAAAA', width: '28%' }}>Feature</th>
+                    <th className="py-3.5 px-5 text-[11px] font-bold uppercase" style={{ letterSpacing: '0.12em', color: '#D84315', width: '24%' }}>GoTabli</th>
+                    <th className="py-3.5 px-5 text-[11px] font-bold uppercase" style={{ letterSpacing: '0.12em', color: '#AAAAAA', width: '24%' }}>GetIn</th>
+                    <th className="py-3.5 px-5 text-[11px] font-bold uppercase" style={{ letterSpacing: '0.12em', color: '#AAAAAA', width: '24%' }}>SevenRooms</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {([
+                    ['Onboarding com IA', '✓ Agente conversacional', '✗ Wizard manual', '✗ Setup complexo e demorado'],
+                    ['Fila inteligente', '✓ 3 algoritmos + scoring', '△ FIFO básico', '✗ Básica'],
+                    ['Taxa de garantia condicional', '✓ Regras granulares e automáticas', '△ No-show limitado', '△ Valor fixo apenas'],
+                    ['Experiências gastronômicas', '✓ Catálogo completo + pré-pagamento', '✗ Não disponível', '△ Eventos limitados'],
+                    ['Idioma nativo', '✓ pt-BR 100% nativo', '✓ pt-BR nativo', '△ Inglês com tradução parcial'],
+                    ['Conformidade LGPD', '✓ Totalmente nativa', '△ Parcial', '△ Baseada em GDPR'],
+                    ['Preço inicial', '✓ R$197/mês (melhor custo-benefício)', '✗ Sob consulta (a partir de R$289/mês)', '✗ Sob consulta (muito mais caro)'],
+                  ] as [string, string, string, string][]).map(([feature, gotabli, getin, seven], i) => {
+                    const cellColor = (val: string) => {
+                      if (val.startsWith('✓')) return { color: '#2E7D32', fontWeight: 500 };
+                      if (val.startsWith('✗')) return { color: '#C62828' };
+                      if (val.startsWith('△')) return { color: '#F57F17' };
+                      return { color: '#AAAAAA' };
+                    };
+                    return (
+                      <tr key={i} style={{ backgroundColor: i % 2 === 0 ? '#FFFFFF' : '#F8F4EF', borderTop: '0.5px solid #E8E0D8' }}>
+                        <td className="py-4 px-5 text-[14px] leading-normal" style={{ fontWeight: 500, color: '#1C1C1C' }}>{feature}</td>
+                        <td className="py-4 px-5 text-[14px] leading-normal" style={{ fontWeight: 500, color: '#2E7D32' }}>{gotabli}</td>
+                        <td className="py-4 px-5 text-[14px] leading-normal" style={cellColor(getin)}>{getin}</td>
+                        <td className="py-4 px-5 text-[14px] leading-normal" style={cellColor(seven)}>{seven}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </motion.div>
+          </motion.div>
+
+          {/* Nota de rodapé */}
+          <motion.div
+            initial="hidden"
+            whileInView="visible"
+            viewport={{ once: true }}
+            variants={fadeUp}
+            custom={0}
+            className="mx-auto mt-12 max-w-[600px] rounded-xl p-5"
+            style={{ backgroundColor: '#F8F4EF', borderLeft: '3px solid #D84315' }}
+          >
+            <p className="text-[14px] italic leading-relaxed" style={{ color: '#444444', lineHeight: 1.7 }}>
+              GoTabli foi construído para o Brasil: português nativo, precificação em Reais, conformidade LGPD e integração WhatsApp real — não é uma tradução de produto gringo.
+            </p>
+          </motion.div>
+        </div>
+      </section>
+
       {/* ─── EARLY PARTNERS ─── */}
       <section className="relative overflow-hidden border-y border-primary/10 bg-gradient-to-b from-primary/5 via-background to-primary/5 py-20">
         <div className="container">
