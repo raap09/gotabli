@@ -741,7 +741,7 @@ const Index = () => {
             <motion.h2 custom={1} variants={fadeUp} className="mx-auto font-serif text-[40px] font-bold leading-tight" style={{ color: '#1C1C1C' }}>
               Preço fixo. Sem surpresa. Sem comissão por reserva.
             </motion.h2>
-            <motion.p custom={2} variants={fadeUp} className="mx-auto mt-3 max-w-[540px] text-[16px]" style={{ color: '#777777', marginBottom: '64px' }}>
+            <motion.p custom={2} variants={fadeUp} className="mx-auto mt-3 max-w-[540px] text-[16px]" style={{ color: '#777777', marginBottom: '40px' }}>
               Você paga uma assinatura mensal previsível. Nenhum percentual vai embora a cada reserva.
             </motion.p>
           </motion.div>
