@@ -2,7 +2,6 @@ import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Eye } from "lucide-react";
 import { useState, useEffect } from "react";
-import { Helmet } from "react-helmet-async";
 import {
   Search,
   CalendarCheck,
