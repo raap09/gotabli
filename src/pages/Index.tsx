@@ -1112,162 +1112,93 @@ const Index = () => {
       {/* ─── FAQ ─── */}
       <FaqSection />
 
-      {/* ─── EARLY PARTNERS ─── */}
-      <section className="relative overflow-hidden border-y border-primary/10 bg-gradient-to-b from-primary/5 via-background to-primary/5 py-20">
-        <div className="container">
+      {/* ─── CTA FINAL ─── */}
+      <section style={{ backgroundColor: "#F8F4EF" }} className="py-20">
+        <div className="mx-auto max-w-[720px] px-6">
           <motion.div
-            className="mx-auto max-w-2xl text-center"
+            className="rounded-3xl px-8 py-12 text-center md:px-14 md:py-16"
+            style={{ backgroundColor: "#D84315" }}
             initial="hidden"
             whileInView="visible"
             viewport={{ once: true }}
           >
-            <motion.div custom={0} variants={fadeUp} className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-primary/10">
-              <Star className="h-5 w-5 text-primary" />
-            </motion.div>
-            <motion.h2 custom={1} variants={fadeUp} className="font-serif text-3xl font-bold md:text-4xl">
-              Programa Fundadores GoTabli
+            <motion.h2
+              custom={0}
+              variants={fadeUp}
+              className="mx-auto mb-4 font-serif text-[36px] font-bold leading-[1.2]"
+              style={{ color: "#FFFFFF" }}
+            >
+              Pronto para parar de perder mesas por falta de controle?
             </motion.h2>
-            <motion.p custom={2} variants={fadeUp} className="mt-4 text-lg text-muted-foreground">
-              Os primeiros bares e restaurantes parceiros terão acesso vitalício gratuito ao plano profissional da plataforma.
+            <motion.p
+              custom={1}
+              variants={fadeUp}
+              className="mx-auto mb-10 text-[16px]"
+              style={{ color: "rgba(255,255,255,0.80)" }}
+            >
+              Comece agora. Configure em 5 minutos. Receba reservas ainda hoje.
             </motion.p>
-          </motion.div>
 
-          <motion.div
-            custom={3}
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true }}
-            variants={fadeUp}
-            className="mx-auto mt-10 max-w-xl text-center"
-          >
-            <div className="space-y-4 text-sm leading-relaxed text-muted-foreground">
-              <p>
-                Estamos selecionando até 20 estabelecimentos para participar do Programa Fundadores GoTabli.
+            <motion.div custom={2} variants={fadeUp}>
+              <Link to="/register-restaurant" className="mx-auto block" style={{ maxWidth: 400 }}>
+                <button
+                  className="w-full rounded-lg px-9 py-4 text-[15px] font-bold transition-colors duration-200"
+                  style={{
+                    backgroundColor: "#FFFFFF",
+                    color: "#D84315",
+                    border: "none",
+                    cursor: "pointer",
+                  }}
+                  onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = "#F8F4EF")}
+                  onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = "#FFFFFF")}
+                >
+                  Começar meu período gratuito de 14 dias
+                </button>
+              </Link>
+              <p className="mx-auto mt-3 mb-6 text-[12px]" style={{ color: "rgba(255,255,255,0.65)" }}>
+                Sem cartão de crédito. Sem contrato. Cancele quando quiser.
               </p>
-              <p>
-                Os parceiros fundadores terão acesso vitalício gratuito ao plano profissional e participarão ativamente da evolução da plataforma nos primeiros meses.
-              </p>
-              <p>
-                Buscamos bares e restaurantes que queiram organizar suas reservas, reduzir no-show e contribuir com feedback real para aprimorar o sistema.
-              </p>
-            </div>
+              <a
+                href="#"
+                className="inline-block text-[14px] underline transition-colors duration-200"
+                style={{
+                  color: "rgba(255,255,255,0.80)",
+                  textUnderlineOffset: "3px",
+                  cursor: "pointer",
+                }}
+                onMouseEnter={(e) => (e.currentTarget.style.color = "#FFFFFF")}
+                onMouseLeave={(e) => (e.currentTarget.style.color = "rgba(255,255,255,0.80)")}
+              >
+                Quero ver uma demonstração primeiro →
+              </a>
+            </motion.div>
 
-            <div className="mt-8 grid gap-3 sm:grid-cols-2">
+            <div style={{ borderTop: "1px solid rgba(255,255,255,0.20)", margin: "40px 0" }} />
+
+            <motion.div
+              custom={3}
+              variants={fadeUp}
+              className="flex flex-wrap items-center justify-center gap-8"
+            >
               {[
-                "Acesso vitalício gratuito ao plano profissional",
-                "Prioridade em novas funcionalidades",
-                "Destaque no marketplace",
-                "Canal direto com os fundadores",
-                "Participação ativa na evolução do produto",
-              ].map((item) => (
-                <div key={item} className="flex items-center gap-2 rounded-lg border bg-card px-4 py-3 text-left text-sm">
-                  <CheckCircle2 className="h-4 w-4 shrink-0 text-primary" />
-                  {item}
+                "Contrato mensal · sem fidelidade",
+                "Seus dados sempre pertencem a você",
+                "Suporte incluso no plano",
+              ].map((text) => (
+                <div key={text} className="flex items-center gap-2">
+                  <div
+                    className="shrink-0 rounded-full"
+                    style={{ width: 8, height: 8, backgroundColor: "rgba(255,255,255,0.50)" }}
+                  />
+                  <span className="text-[13px]" style={{ color: "rgba(255,255,255,0.75)" }}>
+                    {text}
+                  </span>
                 </div>
               ))}
-            </div>
-
-            <p className="mt-8 text-xs text-muted-foreground">
-              O acesso vitalício é destinado a estabelecimentos que utilizarem ativamente a plataforma durante o período inicial.
-            </p>
-
-            <Link to="/register-restaurant" className="mt-6 inline-block">
-              <Button size="lg" className="gap-2 text-base shadow-md">
-                Quero participar do Programa Fundadores
-              </Button>
-            </Link>
-            <p className="mt-3 text-xs text-muted-foreground">Sem cartão. Sem compromisso. Vagas limitadas.</p>
-          </motion.div>
-        </div>
-      </section>
-
-      {/* ─── COMO FUNCIONA (passo a passo B2B) ─── */}
-      <section className="bg-secondary/30 py-20">
-        <div className="container">
-          <motion.div
-            className="mx-auto max-w-2xl text-center"
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true }}
-          >
-            <motion.h2 custom={0} variants={fadeUp} className="font-serif text-3xl font-bold">
-              Comece a organizar suas reservas em poucos minutos
-            </motion.h2>
-            <motion.p custom={1} variants={fadeUp} className="mt-4 text-muted-foreground">
-              Sem complexidade. Sem implantação demorada.
-            </motion.p>
-          </motion.div>
-
-          <div className="mx-auto mt-12 grid max-w-3xl gap-8 md:grid-cols-3">
-            {[
-              { step: "1", title: "Cadastre seu estabelecimento", desc: "Crie sua conta gratuitamente em menos de 2 minutos." },
-              { step: "2", title: "Configure suas regras", desc: "Defina horários, capacidade, confirmação automática e políticas de tolerância." },
-              { step: "3", title: "Comece a receber reservas", desc: "Visualize tudo no painel e tenha controle total da ocupação do seu bar ou restaurante." },
-            ].map((item, i) => (
-              <motion.div
-                key={item.step}
-                custom={i}
-                initial="hidden"
-                whileInView="visible"
-                viewport={{ once: true }}
-                variants={fadeUp}
-                className="text-center"
-              >
-                <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-primary font-serif text-lg font-bold text-primary-foreground">
-                  {item.step}
-                </div>
-                <h3 className="font-serif text-lg font-semibold">{item.title}</h3>
-                <p className="mt-1 text-sm text-muted-foreground">{item.desc}</p>
-              </motion.div>
-            ))}
-          </div>
-
-          <motion.p
-            custom={4}
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true }}
-            variants={fadeUp}
-            className="mt-10 text-center text-sm text-muted-foreground"
-          >
-            Você pode começar no mesmo dia.
-          </motion.p>
-        </div>
-      </section>
-
-      {/* ─── CTA FINAL ─── */}
-      <section className="py-20">
-        <div className="container">
-          <motion.div
-            className="mx-auto max-w-2xl rounded-2xl bg-primary p-10 text-center md:p-16"
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true }}
-          >
-            <motion.h2 custom={0} variants={fadeUp} className="font-serif text-3xl font-bold text-primary-foreground md:text-4xl">
-              Pronto para ter mais controle e menos mesas vazias?
-            </motion.h2>
-            <motion.p custom={1} variants={fadeUp} className="mt-4 text-primary-foreground/80">
-              Garanta sua vaga como estabelecimento fundador e organize suas reservas de forma profissional desde o primeiro dia.
-            </motion.p>
-            <motion.p custom={2} variants={fadeUp} className="mt-3 text-sm text-primary-foreground/60">
-              Após o lançamento oficial, o acesso será via assinatura mensal.
-            </motion.p>
-            <motion.div custom={3} variants={fadeUp} className="mt-8">
-              <Link to="/register-restaurant">
-                <Button size="lg" variant="secondary" className="gap-2 text-base shadow-md">
-                  <CheckCircle2 className="h-5 w-5" />
-                  Garantir acesso vitalício como fundador
-                </Button>
-              </Link>
             </motion.div>
-            <motion.p custom={4} variants={fadeUp} className="mt-4 text-xs text-primary-foreground/60">
-              Sem cartão. Sem compromisso. Vagas limitadas.
-            </motion.p>
           </motion.div>
         </div>
       </section>
-
       {/* ─── VISIBILIDADE / MARKETPLACE ─── */}
       <section className="py-16">
         <div className="container">
