@@ -37,7 +37,124 @@ const fadeUp = {
   }),
 };
 
-const problems = [
+
+const faqItems = [
+  {
+    q: "Quanto tempo leva para começar a receber reservas?",
+    a: "Você pode ter seu restaurante configurado e o link público ativo no mesmo dia do cadastro. Com o agente de IA, a configuração leva em média 5 minutos. Sem IA, você configura manualmente no seu tempo.",
+  },
+  {
+    q: "Preciso trocar meu sistema atual para usar o GoTabli?",
+    a: "Não. O GoTabli é a nova base da sua operação — mais completa e mais inteligente. Se você usa WhatsApp ou planilha hoje, o GoTabli substitui completamente sem perda de dados históricos que você queira importar.",
+  },
+  {
+    q: "O WhatsApp está incluído na comunicação automatizada?",
+    a: "Sim. O GoTabli envia notificações automáticas por WhatsApp e e-mail — confirmações, lembretes e cancelamentos pelos dois canais, incluídos no plano base. O lembrete confirmativo, com link para o cliente confirmar ou cancelar diretamente pelo WhatsApp, também está incluso.",
+  },
+  {
+    q: "Meus dados de clientes ficam comigo?",
+    a: "Sempre. Seus dados nunca são compartilhados com terceiros ou marketplaces. O GoTabli não é um intermediário — é uma ferramenta sua. Em conformidade total com a LGPD.",
+  },
+  {
+    q: "Posso cancelar quando quiser?",
+    a: "Sim. Não há fidelidade mínima nem multa de cancelamento. Se decidir sair, você recebe seus dados exportados. Mas a maioria dos restaurantes fica porque os resultados aparecem nos primeiros 30 dias.",
+  },
+  {
+    q: "O que acontece com a Taxa de Garantia se o cliente cancelar no prazo?",
+    a: "O valor pré-autorizado é liberado automaticamente, sem nenhuma ação manual sua. O ciclo completo é automático: hold na reserva, liberação no check-in ou cancelamento dentro do prazo, captura automática no no-show.",
+  },
+  {
+    q: "Funciona para bar com alta rotatividade?",
+    a: "Sim. O GoTabli tem 3 modos operacionais: controle por mesas individuais, por ambientes ou pelo estabelecimento como um todo. Você escolhe o que faz mais sentido para o seu formato de operação — seja fine dining ou bar com alta rotatividade.",
+  },
+];
+
+const faqJsonLd = {
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  mainEntity: faqItems.map((item) => ({
+    "@type": "Question",
+    name: item.q,
+    acceptedAnswer: {
+      "@type": "Answer",
+      text: item.a,
+    },
+  })),
+};
+
+function FaqSection() {
+  const [openIndex, setOpenIndex] = useState(0);
+
+  useEffect(() => {
+    const script = document.createElement("script");
+    script.type = "application/ld+json";
+    script.textContent = JSON.stringify(faqJsonLd);
+    script.id = "faq-jsonld";
+    document.head.appendChild(script);
+    return () => {
+      const el = document.getElementById("faq-jsonld");
+      if (el) el.remove();
+    };
+  }, []);
+
+  return (
+    <section style={{ backgroundColor: "#F8F4EF" }} className="py-20">
+      <div className="mx-auto max-w-[720px] px-6">
+        <motion.div className="text-center" initial="hidden" whileInView="visible" viewport={{ once: true }}>
+          <motion.p custom={0} variants={fadeUp} className="mb-3 text-[11px] font-semibold uppercase" style={{ letterSpacing: "0.18em", color: "#D84315" }}>
+            Perguntas Frequentes
+          </motion.p>
+          <motion.h2 custom={1} variants={fadeUp} className="mx-auto mb-14 font-serif text-[40px] font-bold leading-tight" style={{ color: "#1C1C1C" }}>
+            Tudo que você precisa saber antes de decidir
+          </motion.h2>
+        </motion.div>
+
+        <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }}>
+          {faqItems.map((item, i) => {
+            const isOpen = openIndex === i;
+            return (
+              <motion.div
+                key={i}
+                custom={i}
+                variants={fadeUp}
+                className="mb-2 overflow-hidden rounded-xl"
+                style={{ backgroundColor: "#FFFFFF", border: "0.5px solid #E8E0D8" }}
+              >
+                <button
+                  className="flex w-full cursor-pointer items-center justify-between px-6 py-5 text-left"
+                  onClick={() => setOpenIndex(isOpen ? -1 : i)}
+                >
+                  <span className="text-[15px] font-semibold" style={{ color: "#1C1C1C" }}>
+                    {item.q}
+                  </span>
+                  <span className="ml-4 shrink-0 text-[20px] font-light" style={{ color: "#D84315" }}>
+                    {isOpen ? "−" : "+"}
+                  </span>
+                </button>
+                <div
+                  style={{
+                    maxHeight: isOpen ? 300 : 0,
+                    transition: "max-height 0.25s ease",
+                    overflow: "hidden",
+                  }}
+                >
+                  <div className="px-6 pb-5">
+                    <div style={{ borderTop: "0.5px solid #E8E0D8", margin: "0 0 16px 0" }} />
+                    <p className="text-[14px]" style={{ color: "#777777", lineHeight: 1.8 }}>
+                      {item.a}
+                    </p>
+                  </div>
+                </div>
+              </motion.div>
+            );
+          })}
+        </motion.div>
+      </div>
+    </section>
+  );
+}
+
+
   {
     icon: XCircle,
     title: "Mesas ociosas",
