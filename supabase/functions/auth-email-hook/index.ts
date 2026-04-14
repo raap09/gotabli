@@ -17,12 +17,12 @@ const corsHeaders = {
 }
 
 const EMAIL_SUBJECTS: Record<string, string> = {
-  signup: 'Confirm your email',
-  invite: "You've been invited",
-  magiclink: 'Your login link',
-  recovery: 'Reset your password',
-  email_change: 'Confirm your new email',
-  reauthentication: 'Your verification code',
+  signup: 'Confirme seu email no GoTabli',
+  invite: 'Você foi convidado para o GoTabli',
+  magiclink: 'Seu link de acesso ao GoTabli',
+  recovery: 'Redefinir sua senha no GoTabli',
+  email_change: 'Confirme a alteração de email no GoTabli',
+  reauthentication: 'Seu código de verificação do GoTabli',
 }
 
 // Template mapping
