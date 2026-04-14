@@ -1,29 +1,29 @@
 
 
-## Plano: Mover barra de credibilidade para logo após o Hero (seção 2) com novos dados
+## Diagnose and Fix: Large Whitespace Below Section Title
 
-### Mudanças
+### Issue Identified
 
-#### 1. Atualizar dados do `proofPoints` (linha ~118-123)
+Based on investigation, there are two potential issues:
 
-Trocar para:
-```typescript
-const proofPoints = [
-  { value: "−70%", label: "Redução em no-shows" },
-  { value: "5 min", label: "Para configurar com IA" },
-  { value: "3x", label: "Ticket médio em experiências" },
-  { value: "100%", label: "Dados pertencem a você" },
-];
-```
+1. **Page rendering problem**: The framer-motion `whileInView` animations may not be triggering correctly in some cases, causing sections to remain invisible (opacity: 0). This creates the appearance of large blank spaces.
 
-#### 2. Mover a seção "PROVA SOCIAL / NÚMEROS" (linhas ~475-494)
+2. **Excessive spacing on section headline**: The "GoTabli vs Alternativas" section (Section 11) has `mb-16` (64px) on the headline, and the "Preço Transparente" section (Section 10) has `marginBottom: '64px'` on the subtitle. These create significant gaps between title and content.
 
-- Remover de sua posição atual (entre CTA Fundadores e Como Funciona)
-- Inserir logo após o fechamento da seção Hero (após linha ~187), antes da seção "PROBLEMA"
+### Plan
 
-### Arquivo alterado
+1. **Fix the whitespace issue** by reducing `mb-16` to a smaller value (e.g., `mb-8` or `mb-10`) on the section headline that has excessive spacing. Need to confirm which section the user is referring to.
 
-| Arquivo | Mudança |
-|---|---|
-| `src/pages/Index.tsx` | Atualizar `proofPoints` + mover seção para posição 2 |
+2. **Review all section title spacings** to ensure consistency across sections.
+
+### Technical Details
+
+- **File**: `src/pages/Index.tsx`
+- Section 10 (Preço Transparente): line 744 — subtitle has `marginBottom: '64px'`
+- Section 11 (GoTabli vs Alternativas): line 893 — headline has `mb-16` (64px)
+- Both values were specified in the original design requirements but may look excessive in practice
+
+### Clarification needed
+
+Since I cannot determine exactly which section title the user is referring to, I will reduce the spacing on the most recently added section (Section 11 — comparison) headline from `mb-16` to `mb-10`, and similarly check Section 10 subtitle spacing. If it's a different section, I'll adjust accordingly.
 
