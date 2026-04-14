@@ -1199,47 +1199,4 @@ const Index = () => {
           </motion.div>
         </div>
       </section>
-      {/* ─── VISIBILIDADE / MARKETPLACE ─── */}
-      <section className="py-16">
-        <div className="container">
-          <motion.div
-            className="mx-auto max-w-2xl text-center"
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true }}
-          >
-            <motion.h2 custom={0} variants={fadeUp} className="font-serif text-2xl font-bold md:text-3xl">
-              Mais visibilidade para o seu estabelecimento
-            </motion.h2>
-            <motion.p custom={1} variants={fadeUp} className="mt-4 text-sm text-muted-foreground leading-relaxed">
-              Além de organizar suas reservas, o GoTabli permite que seu bar ou restaurante apareça para novos clientes que já estão buscando onde reservar.
-            </motion.p>
-
-            <motion.ul custom={2} variants={fadeUp} className="mt-6 inline-flex flex-col gap-2 text-left text-sm text-muted-foreground">
-              <li className="flex items-center gap-2">
-                <CheckCircle2 className="h-4 w-4 shrink-0 text-primary/60" />
-                Exposição no marketplace GoTabli
-              </li>
-              <li className="flex items-center gap-2">
-                <CheckCircle2 className="h-4 w-4 shrink-0 text-primary/60" />
-                Novos clientes orgânicos
-              </li>
-              <li className="flex items-center gap-2">
-                <CheckCircle2 className="h-4 w-4 shrink-0 text-primary/60" />
-                Mais ocupação sem depender apenas de redes sociais
-              </li>
-            </motion.ul>
-
-            <motion.div custom={3} variants={fadeUp} className="mt-6">
-              <Link to="/restaurants" className="text-sm text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground">
-                Explorar marketplace →
-              </Link>
-            </motion.div>
-          </motion.div>
-        </div>
-      </section>
-    </>
-  );
-};
-
 export default Index;
