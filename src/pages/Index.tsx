@@ -726,6 +726,158 @@ const Index = () => {
         </div>
       </section>
 
+      {/* ─── PREÇO TRANSPARENTE ─── */}
+      <section className="py-20" style={{ backgroundColor: '#F8F4EF' }}>
+        <div className="mx-auto max-w-[1100px] px-6">
+          <motion.div
+            className="text-center"
+            initial="hidden"
+            whileInView="visible"
+            viewport={{ once: true }}
+          >
+            <motion.p custom={0} variants={fadeUp} className="mb-3 text-[11px] font-semibold uppercase" style={{ letterSpacing: '0.18em', color: '#D84315' }}>
+              Investimento
+            </motion.p>
+            <motion.h2 custom={1} variants={fadeUp} className="mx-auto font-serif text-[40px] font-bold leading-tight" style={{ color: '#1C1C1C' }}>
+              Preço fixo. Sem surpresa. Sem comissão por reserva.
+            </motion.h2>
+            <motion.p custom={2} variants={fadeUp} className="mx-auto mt-3 max-w-[540px] text-[16px]" style={{ color: '#777777', marginBottom: '64px' }}>
+              Você paga uma assinatura mensal previsível. Nenhum percentual vai embora a cada reserva.
+            </motion.p>
+          </motion.div>
+
+          {/* Grid: Plano Base + Add-ons */}
+          <div className="grid gap-6 md:grid-cols-[1.4fr_1fr]" style={{ alignItems: 'start' }}>
+
+            {/* Card Plano Base */}
+            <motion.div
+              className="rounded-2xl p-10"
+              style={{ backgroundColor: '#FFFFFF', border: '1.5px solid #D84315' }}
+              initial="hidden"
+              whileInView="visible"
+              viewport={{ once: true }}
+              variants={fadeUp}
+              custom={3}
+            >
+              <span className="mb-5 inline-block rounded-full px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-white" style={{ backgroundColor: '#D84315', letterSpacing: '0.12em' }}>
+                Plano Base
+              </span>
+
+              <div className="flex items-baseline gap-1">
+                <span className="text-[64px] font-extrabold leading-none" style={{ color: '#1C1C1C' }}>R$197</span>
+                <span className="text-[18px] font-normal" style={{ color: '#AAAAAA' }}>/mês</span>
+              </div>
+              <p className="mt-2 text-[13px]" style={{ color: '#AAAAAA', marginBottom: '32px' }}>
+                14 dias grátis para começar · Sem cartão de crédito
+              </p>
+
+              <div style={{ borderTop: '0.5px solid #E8E0D8', marginBottom: '28px' }} />
+
+              <p className="mb-4 text-[12px] font-semibold uppercase" style={{ letterSpacing: '0.1em', color: '#AAAAAA' }}>
+                O que está incluso:
+              </p>
+
+              <ul className="flex flex-col gap-3">
+                {[
+                  'Reservas Online com link público personalizado',
+                  'Agenda Operacional com KPIs em tempo real',
+                  'Analytics e Relatórios',
+                  'CRM Operacional construído automaticamente',
+                  'Comunicação Automatizada por e-mail',
+                  'Fila de Espera Inteligente com QR Code e scoring',
+                  'Experiências Gastronômicas + pré-pagamento Stripe',
+                  'Onboarding com Agente de IA conversacional',
+                ].map((item) => (
+                  <li key={item} className="flex items-start gap-2 text-[14px]" style={{ color: '#444444' }}>
+                    <span className="mt-0.5 text-[14px] font-bold" style={{ color: '#D84315' }}>✓</span>
+                    {item}
+                  </li>
+                ))}
+              </ul>
+
+              <div style={{ borderTop: '0.5px solid #E8E0D8', margin: '28px 0' }} />
+
+              <a href="/signup" className="block">
+                <button className="w-full cursor-pointer rounded-lg border-none py-4 text-[15px] font-semibold text-white transition-opacity hover:opacity-90" style={{ backgroundColor: '#D84315' }}>
+                  Começar 14 dias grátis
+                </button>
+              </a>
+              <p className="mt-2.5 text-center text-[12px]" style={{ color: '#AAAAAA' }}>
+                Sem cartão. Cancele quando quiser.
+              </p>
+            </motion.div>
+
+            {/* Add-ons */}
+            <div className="flex flex-col gap-4">
+              {/* Add-on 1 */}
+              <motion.div
+                className="rounded-xl p-7"
+                style={{ backgroundColor: '#FFFFFF', border: '0.5px solid #E8E0D8' }}
+                initial="hidden"
+                whileInView="visible"
+                viewport={{ once: true }}
+                variants={fadeUp}
+                custom={4}
+              >
+                <p className="text-[10px] font-bold uppercase" style={{ letterSpacing: '0.12em', color: '#D84315' }}>ADD-ON</p>
+                <h4 className="my-1.5 text-[16px] font-semibold" style={{ color: '#1C1C1C' }}>Taxa de Reserva Garantida</h4>
+                <div className="flex items-baseline gap-1">
+                  <span className="text-[32px] font-bold leading-none" style={{ color: '#1C1C1C' }}>R$67</span>
+                  <span className="text-[14px]" style={{ color: '#AAAAAA' }}>/mês</span>
+                </div>
+                <span className="mt-2 inline-block rounded-full px-2.5 py-[3px] text-[11px] font-semibold" style={{ backgroundColor: '#FFF0EB', color: '#D84315' }}>
+                  7 dias grátis
+                </span>
+                <div style={{ borderTop: '0.5px solid #E8E0D8', margin: '16px 0' }} />
+                <p className="text-[13px] leading-relaxed" style={{ color: '#777777' }}>
+                  Pré-autorização de cartão com captura automática no no-show. Reduz até 80% das faltas.
+                </p>
+              </motion.div>
+
+              {/* Add-on 2 */}
+              <motion.div
+                className="rounded-xl p-7"
+                style={{ backgroundColor: '#FFFFFF', border: '0.5px solid #E8E0D8' }}
+                initial="hidden"
+                whileInView="visible"
+                viewport={{ once: true }}
+                variants={fadeUp}
+                custom={5}
+              >
+                <p className="text-[10px] font-bold uppercase" style={{ letterSpacing: '0.12em', color: '#D84315' }}>ADD-ON</p>
+                <h4 className="my-1.5 text-[16px] font-semibold" style={{ color: '#1C1C1C' }}>Cardápio Digital</h4>
+                <div className="flex items-baseline gap-1">
+                  <span className="text-[32px] font-bold leading-none" style={{ color: '#1C1C1C' }}>R$37</span>
+                  <span className="text-[14px]" style={{ color: '#AAAAAA' }}>/mês</span>
+                </div>
+                <div style={{ borderTop: '0.5px solid #E8E0D8', margin: '16px 0' }} />
+                <p className="text-[13px] leading-relaxed" style={{ color: '#777777' }}>
+                  Cardápio online com QR Code, analytics de visualização por item e atualização instantânea.
+                </p>
+              </motion.div>
+
+              <p className="mt-2 text-[12px] leading-relaxed" style={{ color: '#AAAAAA' }}>
+                Add-ons podem ser contratados e cancelados a qualquer momento, independentemente do plano base.
+              </p>
+            </div>
+          </div>
+
+          {/* Linha de Garantia */}
+          <div className="mt-12 flex flex-wrap items-center justify-center gap-8">
+            {[
+              'Contrato mensal · sem fidelidade',
+              'Seus dados sempre pertencem a você',
+              'Suporte incluso no plano',
+            ].map((text) => (
+              <div key={text} className="flex items-center gap-2">
+                <div className="h-3 w-3 rounded-full" style={{ backgroundColor: '#D84315' }} />
+                <span className="text-[13px]" style={{ color: '#777777' }}>{text}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {/* ─── EARLY PARTNERS ─── */}
       <section className="relative overflow-hidden border-y border-primary/10 bg-gradient-to-b from-primary/5 via-background to-primary/5 py-20">
         <div className="container">
