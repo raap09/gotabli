@@ -154,7 +154,7 @@ function FaqSection() {
   );
 }
 
-
+const problems = [
   {
     icon: XCircle,
     title: "Mesas ociosas",
