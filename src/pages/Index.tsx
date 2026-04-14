@@ -1199,4 +1199,8 @@ const Index = () => {
           </motion.div>
         </div>
       </section>
+    </>
+  );
+};
+
 export default Index;
