@@ -165,7 +165,7 @@ const RestaurantDetail = () => {
     }
 
     if (result?.error === 'CONFIG_ERROR') {
-      toast.error(result.message);
+      toast.error('Este restaurante não está aceitando reservas no momento. Tente novamente mais tarde.');
       return;
     }
 
