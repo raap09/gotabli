@@ -1,29 +1,53 @@
 
 
-## Diagnose and Fix: Large Whitespace Below Section Title
+## Correções — Feedback Hocus Pocus Station
 
-### Issue Identified
+### Resumo
 
-Based on investigation, there are two potential issues:
+Corrigir 3 problemas: (1) reservas falhando por falta de `establishment_config`, (2) deadlock no campo de capacidade global, (3) mensagem técnica exposta ao cliente. Apenas o Hocus Pocus será corrigido no banco — nenhum outro estabelecimento será alterado.
 
-1. **Page rendering problem**: The framer-motion `whileInView` animations may not be triggering correctly in some cases, causing sections to remain invisible (opacity: 0). This creates the appearance of large blank spaces.
+---
 
-2. **Excessive spacing on section headline**: The "GoTabli vs Alternativas" section (Section 11) has `mb-16` (64px) on the headline, and the "Preço Transparente" section (Section 10) has `marginBottom: '64px'` on the subtitle. These create significant gaps between title and content.
+### 1. Migration: Criar `establishment_config` APENAS para o Hocus Pocus + trigger para novos restaurantes
 
-### Plan
+```sql
+-- Inserir config APENAS para o Hocus Pocus (id: 64c81703-...)
+INSERT INTO establishment_config (establishment_id, config)
+VALUES ('64c81703-9b11-46f1-94a1-204b2307abd0', '{"operating_mode": "environments"}')
+ON CONFLICT DO NOTHING;
 
-1. **Fix the whitespace issue** by reducing `mb-16` to a smaller value (e.g., `mb-8` or `mb-10`) on the section headline that has excessive spacing. Need to confirm which section the user is referring to.
+-- Trigger para futuros restaurantes (não altera dados existentes)
+CREATE OR REPLACE FUNCTION create_default_establishment_config()
+RETURNS TRIGGER ...
+  INSERT INTO establishment_config (establishment_id, config)
+  VALUES (NEW.id, '{"operating_mode": "establishment"}');
+```
 
-2. **Review all section title spacings** to ensure consistency across sections.
+### 2. Corrigir deadlock do campo de capacidade (`RestaurantSettings.tsx`)
 
-### Technical Details
+- **Linha 866**: Remover `disabled={operatingMode !== 'establishment'}` — campo sempre editável
+- **Linha 232-236**: Remover validação que bloqueia troca para Global se capacidade vazia — permitir que o admin preencha e troque no mesmo fluxo
+- **Linha 257-259**: Em `applyModeChange`, quando `establishmentConfig` for null, fazer `INSERT` (upsert) em vez de falhar
 
-- **File**: `src/pages/Index.tsx`
-- Section 10 (Preço Transparente): line 744 — subtitle has `marginBottom: '64px'`
-- Section 11 (GoTabli vs Alternativas): line 893 — headline has `mb-16` (64px)
-- Both values were specified in the original design requirements but may look excessive in practice
+### 3. Mascarar CONFIG_ERROR para clientes
 
-### Clarification needed
+- **`RestaurantPublic.tsx` L421**: Trocar `toast.error(result.message)` por mensagem genérica
+- **`RestaurantDetail.tsx` L167**: Idem
+- `ManualReservationForm.tsx` mantém a mensagem técnica (é admin)
 
-Since I cannot determine exactly which section title the user is referring to, I will reduce the spacing on the most recently added section (Section 11 — comparison) headline from `mb-16` to `mb-10`, and similarly check Section 10 subtitle spacing. If it's a different section, I'll adjust accordingly.
+### 4. Email de alteração de conta
+
+Configurar o domínio de email para que os emails de autenticação (alteração de email, reset de senha) usem a mesma infraestrutura Resend já configurada.
+
+---
+
+### Arquivos alterados
+
+| Arquivo | Alteração |
+|---------|-----------|
+| Migration SQL | Insert config Hocus Pocus + trigger novos restaurantes |
+| `RestaurantSettings.tsx` | Remover disabled, upsert na applyModeChange |
+| `RestaurantPublic.tsx` | Mensagem genérica para CONFIG_ERROR |
+| `RestaurantDetail.tsx` | Mensagem genérica para CONFIG_ERROR |
+| Email domain | Configurar domínio auth emails |
 
