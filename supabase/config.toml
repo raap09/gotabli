@@ -1,37 +1,29 @@
 project_id = "qetvmsdziaznkslxkivk"
 
-[functions.send-reservation-email]
-verify_jwt = false
-
-[functions.send-reservation-reminders]
-verify_jwt = false
-
-[functions.send-reservation-notification]
-verify_jwt = false
-
-[functions.notify-superadmin-new-user]
-verify_jwt = false
-
-[functions.notify-admin-new-reservation]
-verify_jwt = false
-
-[functions.stripe-webhook]
-verify_jwt = false
-
-[functions.handle-reminder-response]
-verify_jwt = false
-
-[functions.notify-waitlist-called]
-verify_jwt = false
-
-[functions.send-onboarding-reminders]
-verify_jwt = false
-
-[functions.create-guarantee-hold]
-verify_jwt = false
-
-[functions.manage-guarantee]
-verify_jwt = false
-
-[functions.process-email-queue]
-verify_jwt = true
+[functions]
+  [functions.auth-email-hook]
+    verify_jwt = false
+  [functions.create-guarantee-hold]
+    verify_jwt = false
+  [functions.handle-reminder-response]
+    verify_jwt = false
+  [functions.manage-guarantee]
+    verify_jwt = false
+  [functions.notify-admin-new-reservation]
+    verify_jwt = false
+  [functions.notify-superadmin-new-user]
+    verify_jwt = false
+  [functions.notify-waitlist-called]
+    verify_jwt = false
+  [functions.process-email-queue]
+    verify_jwt = true
+  [functions.send-onboarding-reminders]
+    verify_jwt = false
+  [functions.send-reservation-email]
+    verify_jwt = false
+  [functions.send-reservation-notification]
+    verify_jwt = false
+  [functions.send-reservation-reminders]
+    verify_jwt = false
+  [functions.stripe-webhook]
+    verify_jwt = false
