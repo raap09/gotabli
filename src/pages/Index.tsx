@@ -98,7 +98,7 @@ function FaqSection() {
   }, []);
 
   return (
-    <section style={{ backgroundColor: "#F8F4EF" }} className="py-20">
+    <section style={{ backgroundColor: "#FFFFFF" }} className="py-20">
       <div className="mx-auto max-w-[720px] px-6">
         <motion.div className="text-center" initial="hidden" whileInView="visible" viewport={{ once: true }}>
           <motion.p custom={0} variants={fadeUp} className="mb-3 text-[11px] font-semibold uppercase" style={{ letterSpacing: "0.18em", color: "#D84315" }}>
