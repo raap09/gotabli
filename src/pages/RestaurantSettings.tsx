@@ -229,11 +229,7 @@ const RestaurantSettings = () => {
       toast.error('Cadastre pelo menos 1 mesa antes de ativar o modo Mesas.');
       return;
     }
-    if (newMode === 'establishment' && !form.max_capacity_per_slot) {
-      toast.error('Defina a capacidade global do restaurante antes de ativar o modo Global.');
-      setTimeout(() => capacityInputRef.current?.focus(), 100);
-      return;
-    }
+    // No longer block — capacity can be set after switching to Global
 
     // Validation B — Future reservations
     const { count } = await supabase
@@ -254,18 +250,18 @@ const RestaurantSettings = () => {
 
   const applyModeChange = async (newMode: OperatingMode) => {
     if (!restaurant) return;
-    if (!establishmentConfig) {
-      toast.error('Erro ao carregar configurações. Recarregue a página e tente novamente.');
-      return;
-    }
 
     try {
-      const { error: configError } = await supabase
-        .from('establishment_config')
-        .update({
-          config: { ...establishmentConfig, operating_mode: newMode }
-        } as any)
-        .eq('establishment_id', restaurant.id);
+      const newConfig = { ...(establishmentConfig || {}), operating_mode: newMode };
+
+      const { error: configError } = establishmentConfig
+        ? await supabase
+            .from('establishment_config')
+            .update({ config: newConfig } as any)
+            .eq('establishment_id', restaurant.id)
+        : await supabase
+            .from('establishment_config')
+            .insert({ establishment_id: restaurant.id, config: newConfig } as any);
 
       if (configError) throw configError;
 
@@ -863,7 +859,7 @@ const RestaurantSettings = () => {
                   onChange={(e) => setForm((f) => ({ ...f, max_capacity_per_slot: e.target.value ? parseInt(e.target.value) : null }))}
                   placeholder="Sem limite"
                   min={1}
-                  disabled={operatingMode !== 'establishment'}
+                  disabled={false}
                 />
                 {operatingMode !== 'establishment' ? (
                   <p className="text-sm text-muted-foreground">
