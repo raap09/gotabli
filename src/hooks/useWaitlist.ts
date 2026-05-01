@@ -31,6 +31,10 @@ export interface WaitlistMatch {
   match_reason: string;
 }
 
+export interface WaitlistEnvironmentMatch extends WaitlistMatch {
+  prefers_this_environment: boolean;
+}
+
 interface UseWaitlistParams {
   restaurantId: string | null;
 }
@@ -144,6 +148,53 @@ export const useWaitlist = ({ restaurantId }: UseWaitlistParams) => {
       return (data as any as WaitlistMatch[]) ?? [];
     },
     []
+  );
+
+  const getSuggestionsByEnvironment = useCallback(
+    async (environmentId: string): Promise<WaitlistEnvironmentMatch[]> => {
+      const { data, error } = await supabase.rpc(
+        "suggest_waitlist_match_by_environment" as any,
+        {
+          _environment_id: environmentId,
+          _limit: 5,
+        } as any
+      );
+      if (error) {
+        console.error("Error fetching environment suggestions:", error);
+        return [];
+      }
+      return (data as any as WaitlistEnvironmentMatch[]) ?? [];
+    },
+    []
+  );
+
+  const logEnvironmentMatch = useCallback(
+    async (params: {
+      entryId: string;
+      environmentId: string;
+      score: number;
+      rank: number;
+      reason: string;
+      wasAccepted: boolean;
+      algorithm?: string | null;
+    }) => {
+      if (!restaurantId) return;
+      const { error } = await supabase.from("waitlist_match_logs" as any).insert({
+        restaurant_id: restaurantId,
+        environment_id: params.environmentId,
+        table_id: null,
+        waitlist_entry_id: params.entryId,
+        score: params.score,
+        rank: params.rank,
+        reason: params.reason,
+        was_accepted: params.wasAccepted,
+        algorithm_used: params.algorithm ?? null,
+      } as any);
+      if (error) {
+        console.error("Error logging environment match:", error);
+      }
+    },
+    [restaurantId]
   );
 
   const callEntry = useCallback(
@@ -308,6 +359,8 @@ export const useWaitlist = ({ restaurantId }: UseWaitlistParams) => {
     calledCount,
     addToWaitlist,
     getSuggestions,
+    getSuggestionsByEnvironment,
+    logEnvironmentMatch,
     callEntry,
     seatEntry,
     cancelEntry,
