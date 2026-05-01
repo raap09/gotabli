@@ -518,14 +518,27 @@ const WaitlistContent = ({ restaurant }: { restaurant: Tables<"restaurants"> }) 
               </p>
             </div>
           )}
+          {selectedEnvironment && (
+            <div className="rounded-lg border bg-muted/30 p-3 mb-2">
+              <p className="font-semibold">{selectedEnvironment.name}</p>
+              <p className="text-sm text-muted-foreground">
+                Capacidade total: até {(selectedEnvironment as any).max_capacity ?? 0} pessoas
+              </p>
+            </div>
+          )}
           {loadingSuggestions ? (
             <div className="py-8 text-center text-muted-foreground">Calculando melhor encaixe...</div>
-          ) : suggestions.length === 0 ? (
+          ) : selectedTableId && suggestions.length === 0 ? (
             <div className="py-8 text-center text-muted-foreground">
               <AlertCircle className="mx-auto mb-2 h-8 w-8 opacity-30" />
               <p>Nenhum cliente da fila é compatível com esta mesa</p>
             </div>
-          ) : (
+          ) : selectedEnvironmentId && envSuggestions.length === 0 ? (
+            <div className="py-8 text-center text-muted-foreground">
+              <AlertCircle className="mx-auto mb-2 h-8 w-8 opacity-30" />
+              <p>Nenhum candidato disponível para este ambiente.</p>
+            </div>
+          ) : selectedTableId ? (
             <div className="space-y-2">
               {suggestions.map((s, i) => (
                 <div
@@ -557,6 +570,56 @@ const WaitlistContent = ({ restaurant }: { restaurant: Tables<"restaurants"> }) 
                     <UserCheck className="h-3.5 w-3.5" />
                     Chamar
                   </Button>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="space-y-2">
+              {envSuggestions.map((s, i) => (
+                <div
+                  key={s.waitlist_entry_id}
+                  className={`flex items-center justify-between rounded-lg border p-3 ${
+                    i === 0 ? "border-primary/40 bg-primary/5" : ""
+                  }`}
+                >
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <p className="font-semibold truncate">{s.guest_name}</p>
+                      {i === 0 && (
+                        <Badge variant="default" className="text-[10px] px-1.5 py-0">
+                          Melhor encaixe
+                        </Badge>
+                      )}
+                      {s.prefers_this_environment && (
+                        <Badge variant="secondary" className="text-[10px] px-1.5 py-0">
+                          Pediu este ambiente
+                        </Badge>
+                      )}
+                    </div>
+                    <p className="text-sm text-muted-foreground">
+                      {s.people_count} pessoa{s.people_count > 1 ? "s" : ""} · {Math.round(s.wait_minutes)} min de espera
+                    </p>
+                    <p className="text-xs text-muted-foreground/70 mt-0.5">{s.match_reason}</p>
+                  </div>
+                  <div className="flex flex-col gap-1.5 shrink-0 ml-3">
+                    <Button
+                      size="sm"
+                      variant={i === 0 ? "default" : "outline"}
+                      className="gap-1"
+                      onClick={() => handleEnvironmentCall(s, i + 1)}
+                    >
+                      <UserCheck className="h-3.5 w-3.5" />
+                      Chamar
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="text-xs"
+                      onClick={() => handleEnvironmentIgnore(s, i + 1)}
+                    >
+                      Ignorar
+                    </Button>
+                  </div>
                 </div>
               ))}
             </div>
