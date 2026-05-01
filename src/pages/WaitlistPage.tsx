@@ -345,6 +345,38 @@ const WaitlistContent = ({ restaurant }: { restaurant: Tables<"restaurants"> }) 
         </Card>
       )}
 
+      {/* Environments with suggestion buttons (modo ambientes) */}
+      {hasEnvironments && !hasTables && waitingCount > 0 && (
+        <Card className="mb-6">
+          <CardHeader className="pb-3">
+            <CardTitle className="text-lg flex items-center gap-2">
+              <Sparkles className="h-4 w-4 text-primary" />
+              Sugerir da Fila por Ambiente
+            </CardTitle>
+            <CardDescription>Selecione um ambiente para receber sugestão inteligente da fila</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="grid gap-2 sm:grid-cols-2 md:grid-cols-3">
+              {environments.map((env) => (
+                <button
+                  key={env.id}
+                  onClick={() => handleEnvironmentSuggest(env.id)}
+                  className="flex items-center justify-between rounded-lg border p-3 text-left hover:bg-accent/50 transition-colors group"
+                >
+                  <div>
+                    <p className="font-semibold text-sm">{env.name}</p>
+                    <p className="text-xs text-muted-foreground">
+                      até {(env as any).max_capacity ?? 0} pessoas
+                    </p>
+                  </div>
+                  <ChevronRight className="h-4 w-4 text-muted-foreground group-hover:text-primary transition-colors" />
+                </button>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
       {/* Waiting list */}
       <div className="space-y-6">
         {/* Called entries */}
