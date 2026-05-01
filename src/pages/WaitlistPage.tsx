@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
-import { useWaitlist, type WaitlistEntry, type WaitlistMatch } from "@/hooks/useWaitlist";
+import { useWaitlist, type WaitlistEntry, type WaitlistMatch, type WaitlistEnvironmentMatch } from "@/hooks/useWaitlist";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -63,14 +63,17 @@ const WaitlistContent = ({ restaurant }: { restaurant: Tables<"restaurants"> }) 
   const {
     entries, tables, environments, loading,
     waitingCount, calledCount,
-    addToWaitlist, getSuggestions, callEntry, seatEntry, cancelEntry, noShowEntry, refresh,
+    addToWaitlist, getSuggestions, getSuggestionsByEnvironment, logEnvironmentMatch,
+    callEntry, seatEntry, cancelEntry, noShowEntry, refresh,
   } = useWaitlist({ restaurantId: restaurant.id });
 
   const [addOpen, setAddOpen] = useState(false);
   const [qrOpen, setQrOpen] = useState(false);
   const [suggestOpen, setSuggestOpen] = useState(false);
   const [selectedTableId, setSelectedTableId] = useState<string | null>(null);
+  const [selectedEnvironmentId, setSelectedEnvironmentId] = useState<string | null>(null);
   const [suggestions, setSuggestions] = useState<WaitlistMatch[]>([]);
+  const [envSuggestions, setEnvSuggestions] = useState<WaitlistEnvironmentMatch[]>([]);
   const [loadingSuggestions, setLoadingSuggestions] = useState(false);
   const [priorityMode, setPriorityMode] = useState<string>((restaurant as any).waitlist_priority_mode ?? "balanced");
   const [savingMode, setSavingMode] = useState(false);
@@ -99,6 +102,7 @@ const WaitlistContent = ({ restaurant }: { restaurant: Tables<"restaurants"> }) 
   const [formNotes, setFormNotes] = useState("");
 
   const hasTables = tables.length > 0;
+  const hasEnvironments = environments.length > 0;
 
   const waitingEntries = useMemo(() => entries.filter((e) => e.status === "waiting"), [entries]);
   const calledEntries = useMemo(() => entries.filter((e) => e.status === "called"), [entries]);
@@ -126,6 +130,8 @@ const WaitlistContent = ({ restaurant }: { restaurant: Tables<"restaurants"> }) 
 
   const handleTableSuggest = async (tableId: string) => {
     setSelectedTableId(tableId);
+    setSelectedEnvironmentId(null);
+    setEnvSuggestions([]);
     setLoadingSuggestions(true);
     setSuggestOpen(true);
     const results = await getSuggestions(tableId);
@@ -143,7 +149,48 @@ const WaitlistContent = ({ restaurant }: { restaurant: Tables<"restaurants"> }) 
     await callEntry(entryId);
   };
 
+  const handleEnvironmentSuggest = async (environmentId: string) => {
+    setSelectedEnvironmentId(environmentId);
+    setSelectedTableId(null);
+    setSuggestions([]);
+    setLoadingSuggestions(true);
+    setSuggestOpen(true);
+    const results = await getSuggestionsByEnvironment(environmentId);
+    setEnvSuggestions(results);
+    setLoadingSuggestions(false);
+  };
+
+  const handleEnvironmentCall = async (s: WaitlistEnvironmentMatch, rank: number) => {
+    if (!selectedEnvironmentId) return;
+    await callEntry(s.waitlist_entry_id);
+    await logEnvironmentMatch({
+      entryId: s.waitlist_entry_id,
+      environmentId: selectedEnvironmentId,
+      score: s.score,
+      rank,
+      reason: s.match_reason,
+      wasAccepted: true,
+      algorithm: priorityMode,
+    });
+    setEnvSuggestions((prev) => prev.filter((e) => e.waitlist_entry_id !== s.waitlist_entry_id));
+  };
+
+  const handleEnvironmentIgnore = async (s: WaitlistEnvironmentMatch, rank: number) => {
+    if (!selectedEnvironmentId) return;
+    await logEnvironmentMatch({
+      entryId: s.waitlist_entry_id,
+      environmentId: selectedEnvironmentId,
+      score: s.score,
+      rank,
+      reason: s.match_reason,
+      wasAccepted: false,
+      algorithm: priorityMode,
+    });
+    setEnvSuggestions((prev) => prev.filter((e) => e.waitlist_entry_id !== s.waitlist_entry_id));
+  };
+
   const selectedTable = tables.find((t) => t.id === selectedTableId);
+  const selectedEnvironment = environments.find((e) => e.id === selectedEnvironmentId);
 
   const getWaitTime = (joinedAt: string) => {
     const mins = Math.round((Date.now() - new Date(joinedAt).getTime()) / 60000);
