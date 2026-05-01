@@ -1,53 +1,49 @@
+## Problema
 
+Ao clicar em **"Entrar na fila"** na página pública do Hocus Pocus Station (`/r/hocus-pocus-station/fila`), a tela fica em branco.
 
-## Correções — Feedback Hocus Pocus Station
+## Causa raiz
 
-### Resumo
+Em `src/pages/WaitlistPublic.tsx` (linha 274), o seletor de ambiente preferido usa um `<SelectItem>` do Radix com `value=""`:
 
-Corrigir 3 problemas: (1) reservas falhando por falta de `establishment_config`, (2) deadlock no campo de capacidade global, (3) mensagem técnica exposta ao cliente. Apenas o Hocus Pocus será corrigido no banco — nenhum outro estabelecimento será alterado.
-
----
-
-### 1. Migration: Criar `establishment_config` APENAS para o Hocus Pocus + trigger para novos restaurantes
-
-```sql
--- Inserir config APENAS para o Hocus Pocus (id: 64c81703-...)
-INSERT INTO establishment_config (establishment_id, config)
-VALUES ('64c81703-9b11-46f1-94a1-204b2307abd0', '{"operating_mode": "environments"}')
-ON CONFLICT DO NOTHING;
-
--- Trigger para futuros restaurantes (não altera dados existentes)
-CREATE OR REPLACE FUNCTION create_default_establishment_config()
-RETURNS TRIGGER ...
-  INSERT INTO establishment_config (establishment_id, config)
-  VALUES (NEW.id, '{"operating_mode": "establishment"}');
+```tsx
+<SelectItem value="">Sem preferência</SelectItem>
 ```
 
-### 2. Corrigir deadlock do campo de capacidade (`RestaurantSettings.tsx`)
+O Radix UI **proíbe `value=""`** em `SelectItem` — isso lança a exceção `A <Select.Item /> must have a value prop that is not an empty string` e crasha a renderização da página inteira (tela em branco).
 
-- **Linha 866**: Remover `disabled={operatingMode !== 'establishment'}` — campo sempre editável
-- **Linha 232-236**: Remover validação que bloqueia troca para Global se capacidade vazia — permitir que o admin preencha e troque no mesmo fluxo
-- **Linha 257-259**: Em `applyModeChange`, quando `establishmentConfig` for null, fazer `INSERT` (upsert) em vez de falhar
+O bug só se manifesta para restaurantes que **têm pelo menos um ambiente ativo**, porque o bloco `<Select>` está dentro de `{environments.length > 0 && (...)}`. O Hocus Pocus Station tem 3 ambientes ativos (Primeiro andar, Segundo andar, Área externa), então sempre cai nesse caminho.
 
-### 3. Mascarar CONFIG_ERROR para clientes
+Outros restaurantes sem ambientes ativos não viam o problema, o que explica por que a fila funcionou para o Bar do Ronaldo no passado (provavelmente sem ambientes na época do teste).
 
-- **`RestaurantPublic.tsx` L421**: Trocar `toast.error(result.message)` por mensagem genérica
-- **`RestaurantDetail.tsx` L167**: Idem
-- `ManualReservationForm.tsx` mantém a mensagem técnica (é admin)
+## Correção
 
-### 4. Email de alteração de conta
+Substituir o item com `value=""` por um valor sentinela e tratar a conversão no estado / submissão. Mudanças mínimas em `src/pages/WaitlistPublic.tsx`:
 
-Configurar o domínio de email para que os emails de autenticação (alteração de email, reset de senha) usem a mesma infraestrutura Resend já configurada.
+1. **Trocar o item "Sem preferência"** para usar um valor sentinela como `"none"`:
+   ```tsx
+   <SelectItem value="none">Sem preferência</SelectItem>
+   ```
 
----
+2. **Inicializar `envId`** com `"none"` em vez de `""`.
 
-### Arquivos alterados
+3. **No submit**, mapear o sentinela para `null` antes do insert:
+   ```ts
+   preferred_environment_id: envId && envId !== "none" ? envId : null,
+   ```
 
-| Arquivo | Alteração |
-|---------|-----------|
-| Migration SQL | Insert config Hocus Pocus + trigger novos restaurantes |
-| `RestaurantSettings.tsx` | Remover disabled, upsert na applyModeChange |
-| `RestaurantPublic.tsx` | Mensagem genérica para CONFIG_ERROR |
-| `RestaurantDetail.tsx` | Mensagem genérica para CONFIG_ERROR |
-| Email domain | Configurar domínio auth emails |
+4. **No reset do formulário** (botão "Adicionar outra pessoa"), restaurar `setEnvId("none")` em vez de `""`.
 
+Esse padrão já é usado em outras partes do projeto onde o Radix Select aparece com opção "nenhum/sem preferência".
+
+## Verificação
+
+Após a correção, navegar em `/r/hocus-pocus-station/fila` no preview, garantir que:
+- A página renderiza o formulário sem tela branca.
+- O console não mostra mais o erro do Radix sobre `value=""`.
+- Submeter a fila com "Sem preferência" salva `preferred_environment_id = null` no banco.
+- Submeter selecionando um ambiente real persiste o UUID correto.
+
+## Escopo
+
+Arquivo único: `src/pages/WaitlistPublic.tsx`. Sem alterações de schema, RLS ou edge functions.
