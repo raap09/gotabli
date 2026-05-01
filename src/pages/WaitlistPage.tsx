@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
-import { useWaitlist, type WaitlistEntry, type WaitlistMatch } from "@/hooks/useWaitlist";
+import { useWaitlist, type WaitlistEntry, type WaitlistMatch, type WaitlistEnvironmentMatch } from "@/hooks/useWaitlist";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -63,14 +63,17 @@ const WaitlistContent = ({ restaurant }: { restaurant: Tables<"restaurants"> }) 
   const {
     entries, tables, environments, loading,
     waitingCount, calledCount,
-    addToWaitlist, getSuggestions, callEntry, seatEntry, cancelEntry, noShowEntry, refresh,
+    addToWaitlist, getSuggestions, getSuggestionsByEnvironment, logEnvironmentMatch,
+    callEntry, seatEntry, cancelEntry, noShowEntry, refresh,
   } = useWaitlist({ restaurantId: restaurant.id });
 
   const [addOpen, setAddOpen] = useState(false);
   const [qrOpen, setQrOpen] = useState(false);
   const [suggestOpen, setSuggestOpen] = useState(false);
   const [selectedTableId, setSelectedTableId] = useState<string | null>(null);
+  const [selectedEnvironmentId, setSelectedEnvironmentId] = useState<string | null>(null);
   const [suggestions, setSuggestions] = useState<WaitlistMatch[]>([]);
+  const [envSuggestions, setEnvSuggestions] = useState<WaitlistEnvironmentMatch[]>([]);
   const [loadingSuggestions, setLoadingSuggestions] = useState(false);
   const [priorityMode, setPriorityMode] = useState<string>((restaurant as any).waitlist_priority_mode ?? "balanced");
   const [savingMode, setSavingMode] = useState(false);
@@ -99,6 +102,7 @@ const WaitlistContent = ({ restaurant }: { restaurant: Tables<"restaurants"> }) 
   const [formNotes, setFormNotes] = useState("");
 
   const hasTables = tables.length > 0;
+  const hasEnvironments = environments.length > 0;
 
   const waitingEntries = useMemo(() => entries.filter((e) => e.status === "waiting"), [entries]);
   const calledEntries = useMemo(() => entries.filter((e) => e.status === "called"), [entries]);
@@ -126,6 +130,8 @@ const WaitlistContent = ({ restaurant }: { restaurant: Tables<"restaurants"> }) 
 
   const handleTableSuggest = async (tableId: string) => {
     setSelectedTableId(tableId);
+    setSelectedEnvironmentId(null);
+    setEnvSuggestions([]);
     setLoadingSuggestions(true);
     setSuggestOpen(true);
     const results = await getSuggestions(tableId);
@@ -143,7 +149,48 @@ const WaitlistContent = ({ restaurant }: { restaurant: Tables<"restaurants"> }) 
     await callEntry(entryId);
   };
 
+  const handleEnvironmentSuggest = async (environmentId: string) => {
+    setSelectedEnvironmentId(environmentId);
+    setSelectedTableId(null);
+    setSuggestions([]);
+    setLoadingSuggestions(true);
+    setSuggestOpen(true);
+    const results = await getSuggestionsByEnvironment(environmentId);
+    setEnvSuggestions(results);
+    setLoadingSuggestions(false);
+  };
+
+  const handleEnvironmentCall = async (s: WaitlistEnvironmentMatch, rank: number) => {
+    if (!selectedEnvironmentId) return;
+    await callEntry(s.waitlist_entry_id);
+    await logEnvironmentMatch({
+      entryId: s.waitlist_entry_id,
+      environmentId: selectedEnvironmentId,
+      score: s.score,
+      rank,
+      reason: s.match_reason,
+      wasAccepted: true,
+      algorithm: priorityMode,
+    });
+    setEnvSuggestions((prev) => prev.filter((e) => e.waitlist_entry_id !== s.waitlist_entry_id));
+  };
+
+  const handleEnvironmentIgnore = async (s: WaitlistEnvironmentMatch, rank: number) => {
+    if (!selectedEnvironmentId) return;
+    await logEnvironmentMatch({
+      entryId: s.waitlist_entry_id,
+      environmentId: selectedEnvironmentId,
+      score: s.score,
+      rank,
+      reason: s.match_reason,
+      wasAccepted: false,
+      algorithm: priorityMode,
+    });
+    setEnvSuggestions((prev) => prev.filter((e) => e.waitlist_entry_id !== s.waitlist_entry_id));
+  };
+
   const selectedTable = tables.find((t) => t.id === selectedTableId);
+  const selectedEnvironment = environments.find((e) => e.id === selectedEnvironmentId);
 
   const getWaitTime = (joinedAt: string) => {
     const mins = Math.round((Date.now() - new Date(joinedAt).getTime()) / 60000);
@@ -298,6 +345,38 @@ const WaitlistContent = ({ restaurant }: { restaurant: Tables<"restaurants"> }) 
         </Card>
       )}
 
+      {/* Environments with suggestion buttons (modo ambientes) */}
+      {hasEnvironments && !hasTables && waitingCount > 0 && (
+        <Card className="mb-6">
+          <CardHeader className="pb-3">
+            <CardTitle className="text-lg flex items-center gap-2">
+              <Sparkles className="h-4 w-4 text-primary" />
+              Sugerir da Fila por Ambiente
+            </CardTitle>
+            <CardDescription>Selecione um ambiente para receber sugestão inteligente da fila</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="grid gap-2 sm:grid-cols-2 md:grid-cols-3">
+              {environments.map((env) => (
+                <button
+                  key={env.id}
+                  onClick={() => handleEnvironmentSuggest(env.id)}
+                  className="flex items-center justify-between rounded-lg border p-3 text-left hover:bg-accent/50 transition-colors group"
+                >
+                  <div>
+                    <p className="font-semibold text-sm">{env.name}</p>
+                    <p className="text-xs text-muted-foreground">
+                      até {(env as any).max_capacity ?? 0} pessoas
+                    </p>
+                  </div>
+                  <ChevronRight className="h-4 w-4 text-muted-foreground group-hover:text-primary transition-colors" />
+                </button>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
       {/* Waiting list */}
       <div className="space-y-6">
         {/* Called entries */}
@@ -439,14 +518,27 @@ const WaitlistContent = ({ restaurant }: { restaurant: Tables<"restaurants"> }) 
               </p>
             </div>
           )}
+          {selectedEnvironment && (
+            <div className="rounded-lg border bg-muted/30 p-3 mb-2">
+              <p className="font-semibold">{selectedEnvironment.name}</p>
+              <p className="text-sm text-muted-foreground">
+                Capacidade total: até {(selectedEnvironment as any).max_capacity ?? 0} pessoas
+              </p>
+            </div>
+          )}
           {loadingSuggestions ? (
             <div className="py-8 text-center text-muted-foreground">Calculando melhor encaixe...</div>
-          ) : suggestions.length === 0 ? (
+          ) : selectedTableId && suggestions.length === 0 ? (
             <div className="py-8 text-center text-muted-foreground">
               <AlertCircle className="mx-auto mb-2 h-8 w-8 opacity-30" />
               <p>Nenhum cliente da fila é compatível com esta mesa</p>
             </div>
-          ) : (
+          ) : selectedEnvironmentId && envSuggestions.length === 0 ? (
+            <div className="py-8 text-center text-muted-foreground">
+              <AlertCircle className="mx-auto mb-2 h-8 w-8 opacity-30" />
+              <p>Nenhum candidato disponível para este ambiente.</p>
+            </div>
+          ) : selectedTableId ? (
             <div className="space-y-2">
               {suggestions.map((s, i) => (
                 <div
@@ -478,6 +570,56 @@ const WaitlistContent = ({ restaurant }: { restaurant: Tables<"restaurants"> }) 
                     <UserCheck className="h-3.5 w-3.5" />
                     Chamar
                   </Button>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="space-y-2">
+              {envSuggestions.map((s, i) => (
+                <div
+                  key={s.waitlist_entry_id}
+                  className={`flex items-center justify-between rounded-lg border p-3 ${
+                    i === 0 ? "border-primary/40 bg-primary/5" : ""
+                  }`}
+                >
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <p className="font-semibold truncate">{s.guest_name}</p>
+                      {i === 0 && (
+                        <Badge variant="default" className="text-[10px] px-1.5 py-0">
+                          Melhor encaixe
+                        </Badge>
+                      )}
+                      {s.prefers_this_environment && (
+                        <Badge variant="secondary" className="text-[10px] px-1.5 py-0">
+                          Pediu este ambiente
+                        </Badge>
+                      )}
+                    </div>
+                    <p className="text-sm text-muted-foreground">
+                      {s.people_count} pessoa{s.people_count > 1 ? "s" : ""} · {Math.round(s.wait_minutes)} min de espera
+                    </p>
+                    <p className="text-xs text-muted-foreground/70 mt-0.5">{s.match_reason}</p>
+                  </div>
+                  <div className="flex flex-col gap-1.5 shrink-0 ml-3">
+                    <Button
+                      size="sm"
+                      variant={i === 0 ? "default" : "outline"}
+                      className="gap-1"
+                      onClick={() => handleEnvironmentCall(s, i + 1)}
+                    >
+                      <UserCheck className="h-3.5 w-3.5" />
+                      Chamar
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="text-xs"
+                      onClick={() => handleEnvironmentIgnore(s, i + 1)}
+                    >
+                      Ignorar
+                    </Button>
+                  </div>
                 </div>
               ))}
             </div>

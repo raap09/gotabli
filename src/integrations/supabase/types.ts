@@ -2071,42 +2071,55 @@ export type Database = {
       }
       waitlist_match_logs: {
         Row: {
+          algorithm_used: string | null
           created_at: string
+          environment_id: string | null
           id: string
           override_reason: string | null
           rank: number
           reason: string | null
           restaurant_id: string
           score: number
-          table_id: string
+          table_id: string | null
           waitlist_entry_id: string
           was_accepted: boolean | null
         }
         Insert: {
+          algorithm_used?: string | null
           created_at?: string
+          environment_id?: string | null
           id?: string
           override_reason?: string | null
           rank?: number
           reason?: string | null
           restaurant_id: string
           score?: number
-          table_id: string
+          table_id?: string | null
           waitlist_entry_id: string
           was_accepted?: boolean | null
         }
         Update: {
+          algorithm_used?: string | null
           created_at?: string
+          environment_id?: string | null
           id?: string
           override_reason?: string | null
           rank?: number
           reason?: string | null
           restaurant_id?: string
           score?: number
-          table_id?: string
+          table_id?: string | null
           waitlist_entry_id?: string
           was_accepted?: boolean | null
         }
         Relationships: [
+          {
+            foreignKeyName: "waitlist_match_logs_environment_id_fkey"
+            columns: ["environment_id"]
+            isOneToOne: false
+            referencedRelation: "environments"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "waitlist_match_logs_restaurant_id_fkey"
             columns: ["restaurant_id"]
@@ -2233,6 +2246,18 @@ export type Database = {
           guest_name: string
           match_reason: string
           people_count: number
+          score: number
+          wait_minutes: number
+          waitlist_entry_id: string
+        }[]
+      }
+      suggest_waitlist_match_by_environment: {
+        Args: { _environment_id: string; _limit?: number }
+        Returns: {
+          guest_name: string
+          match_reason: string
+          people_count: number
+          prefers_this_environment: boolean
           score: number
           wait_minutes: number
           waitlist_entry_id: string
