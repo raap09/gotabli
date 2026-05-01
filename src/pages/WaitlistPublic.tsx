@@ -25,7 +25,7 @@ const WaitlistPublic = () => {
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [people, setPeople] = useState(2);
-  const [envId, setEnvId] = useState("");
+  const [envId, setEnvId] = useState("none");
   const [notes, setNotes] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [position, setPosition] = useState<number | null>(null);
@@ -83,7 +83,7 @@ const WaitlistPublic = () => {
         guest_phone: phone.trim(),
         guest_email: email.trim(),
         people_count: people,
-        preferred_environment_id: envId || null,
+        preferred_environment_id: envId && envId !== "none" ? envId : null,
         notes: notes.trim() || null,
         user_id: null,
       });
@@ -170,7 +170,7 @@ const WaitlistPublic = () => {
             setPhone("");
             setEmail("");
             setPeople(2);
-            setEnvId("");
+            setEnvId("none");
             setNotes("");
           }}
         >
@@ -271,7 +271,7 @@ const WaitlistPublic = () => {
             <Select value={envId} onValueChange={setEnvId}>
               <SelectTrigger><SelectValue placeholder="Sem preferência" /></SelectTrigger>
               <SelectContent>
-                <SelectItem value="">Sem preferência</SelectItem>
+                <SelectItem value="none">Sem preferência</SelectItem>
                 {environments.map((env) => (
                   <SelectItem key={env.id} value={env.id}>{env.name}</SelectItem>
                 ))}
