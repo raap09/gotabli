@@ -95,7 +95,7 @@ const WaitlistContent = ({ restaurant }: { restaurant: Tables<"restaurants"> }) 
   const [formPhone, setFormPhone] = useState("");
   const [formEmail, setFormEmail] = useState("");
   const [formPeople, setFormPeople] = useState(2);
-  const [formEnvId, setFormEnvId] = useState<string>("");
+  const [formEnvId, setFormEnvId] = useState<string>("none");
   const [formNotes, setFormNotes] = useState("");
 
   const hasTables = tables.length > 0;
@@ -112,7 +112,7 @@ const WaitlistContent = ({ restaurant }: { restaurant: Tables<"restaurants"> }) 
       guest_phone: formPhone.trim(),
       guest_email: formEmail.trim(),
       people_count: formPeople,
-      preferred_environment_id: formEnvId || null,
+      preferred_environment_id: formEnvId && formEnvId !== "none" ? formEnvId : null,
       notes: formNotes.trim(),
     });
     setAddOpen(false);
@@ -121,7 +121,7 @@ const WaitlistContent = ({ restaurant }: { restaurant: Tables<"restaurants"> }) 
 
   const resetForm = () => {
     setFormName(""); setFormPhone(""); setFormEmail("");
-    setFormPeople(2); setFormEnvId(""); setFormNotes("");
+    setFormPeople(2); setFormEnvId("none"); setFormNotes("");
   };
 
   const handleTableSuggest = async (tableId: string) => {
@@ -399,7 +399,7 @@ const WaitlistContent = ({ restaurant }: { restaurant: Tables<"restaurants"> }) 
                 <Select value={formEnvId} onValueChange={setFormEnvId}>
                   <SelectTrigger><SelectValue placeholder="Qualquer" /></SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="">Qualquer</SelectItem>
+                    <SelectItem value="none">Qualquer</SelectItem>
                     {environments.map((env) => (
                       <SelectItem key={env.id} value={env.id}>{env.name}</SelectItem>
                     ))}
