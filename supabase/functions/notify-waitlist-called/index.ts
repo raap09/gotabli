@@ -45,6 +45,28 @@ serve(async (req: Request) => {
 
     const results: { channel: string; status: string; error?: string }[] = [];
 
+    // Helper: persist each channel attempt to communication_logs
+    const logComm = async (
+      channel: "email" | "whatsapp" | "sms" | "in_app",
+      recipient: string,
+      ok: boolean,
+      errMsg?: string
+    ) => {
+      try {
+        await supabase.from("communication_logs").insert({
+          restaurant_id: entry.restaurant_id,
+          waitlist_entry_id: entry.id,
+          event_type: "waitlist_called",
+          channel,
+          recipient: recipient || "—",
+          status: ok ? "sent" : "failed",
+          error_message: ok ? null : (errMsg ?? null),
+        });
+      } catch (logErr) {
+        console.error("communication_logs insert failed:", logErr);
+      }
+    };
+
     // ---- EMAIL ----
     if (guestEmail) {
       try {
@@ -76,10 +98,12 @@ serve(async (req: Request) => {
         });
 
         results.push({ channel: "email", status: "sent" });
+        await logComm("email", guestEmail, true);
       } catch (emailErr: unknown) {
         const msg = emailErr instanceof Error ? emailErr.message : "Unknown error";
         console.error("Email send failed:", msg);
         results.push({ channel: "email", status: "failed", error: msg });
+        await logComm("email", guestEmail, false, msg);
       }
     }
 
@@ -130,10 +154,12 @@ serve(async (req: Request) => {
         }
 
         results.push({ channel: "whatsapp", status: "sent" });
+        await logComm("whatsapp", guestPhone, true);
       } catch (waErr: unknown) {
         const msg = waErr instanceof Error ? waErr.message : "Unknown error";
         console.error("WhatsApp send failed:", msg);
         results.push({ channel: "whatsapp", status: "failed", error: msg });
+        await logComm("whatsapp", guestPhone, false, msg);
       }
     }
 
@@ -175,10 +201,12 @@ serve(async (req: Request) => {
         }
 
         results.push({ channel: "sms", status: "sent" });
+        await logComm("sms", guestPhone, true);
       } catch (smsErr: unknown) {
         const msg = smsErr instanceof Error ? smsErr.message : "Unknown error";
         console.error("SMS send failed:", msg);
         results.push({ channel: "sms", status: "failed", error: msg });
+        await logComm("sms", guestPhone, false, msg);
       }
     }
 
@@ -191,6 +219,7 @@ serve(async (req: Request) => {
         message: `${guestName}, sua mesa no ${restaurantName} está pronta.${tableName ? ` Mesa: ${tableName}.` : ""} Dirija-se à recepção.`,
       });
       results.push({ channel: "in_app", status: "sent" });
+      await logComm("in_app", entry.user_id, true);
     }
 
     return new Response(JSON.stringify({ success: true, results }), {
