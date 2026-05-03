@@ -14,6 +14,7 @@ import { Badge } from "@/components/ui/badge";
 import {
   Users, Plus, Clock, ArrowRight, Sparkles, UserCheck, X, Phone,
   Mail, ChevronRight, Timer, AlertCircle, Armchair, BarChart3, QrCode, Printer,
+  MessageSquare, Smartphone, Bell, CheckCircle2, AlertTriangle,
 } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { toast } from "sonner";
@@ -747,6 +748,7 @@ const WaitlistEntryCard = ({
             <><span>·</span><span>{envName(entry.preferred_environment_id)}</span></>
           )}
         </div>
+        {isCalled && <WaitlistCommBadges entryId={entry.id} />}
         {entry.notes && <p className="text-xs text-muted-foreground/60 mt-0.5 truncate">{entry.notes}</p>}
       </div>
       <div className="flex gap-1.5 shrink-0">
