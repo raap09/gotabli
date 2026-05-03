@@ -1,104 +1,72 @@
 
-## Sugestão Inteligente da Fila para modo Environments
+# Logging persistente das comunicações da fila
 
-Adiciona um fluxo paralelo de sugestão para restaurantes que operam por ambientes (como Hocus Pocus), sem tocar no fluxo existente de mesas. Destrava o scoring inteligente e o registro em `waitlist_match_logs` para esses estabelecimentos.
+Hoje a edge function `notify-waitlist-called` envia Email/WhatsApp/SMS quando um cliente é chamado, mas **não grava nada em `communication_logs`**. Resultado: o admin da Hocus Pocus não tem como saber se a mensagem chegou, e nós não conseguimos auditar falhas. Este plano destrava observabilidade ponta a ponta sem mudar o fluxo do operador.
 
-### 1. Migração SQL
+## Objetivos
 
-Pré-checagem (rodar antes da migração; se retornar > 0, limpar antes):
-```sql
-SELECT COUNT(*) FROM waitlist_match_logs WHERE table_id IS NULL;
-```
+1. Cada chamada da fila gera linhas em `communication_logs` (uma por canal tentado), iguais em formato às de reservas.
+2. O card do cliente "chamado" passa a mostrar discretamente quais canais saíram com sucesso.
+3. Falhas de Twilio/Resend deixam de ser silenciosas — viram `status='failed'` com mensagem de erro persistida.
 
-Migration única em `waitlist_match_logs`:
-- `ALTER COLUMN table_id DROP NOT NULL`
-- `ADD COLUMN environment_id uuid NULL` com FK para `environments(id) ON DELETE CASCADE`
-- `ADD COLUMN algorithm_used text NULL`
-- `ADD CONSTRAINT chk_match_target CHECK (table_id IS NOT NULL OR environment_id IS NOT NULL)`
-- Índice em `environment_id`
+## Mudanças
 
-RLS atual (`is_admin_of_restaurant(restaurant_id)`) já cobre as novas colunas. Sem alterações em `waitlist_entries`.
+### 1. Migration em `communication_logs`
 
-### 2. Nova RPC `suggest_waitlist_match_by_environment`
+Três ajustes na tabela existente (sem quebrar nada):
 
-`STABLE SECURITY DEFINER` com `search_path = public`, espelhando o padrão da existente.
+- **Adicionar coluna** `waitlist_entry_id uuid NULL REFERENCES waitlist_entries(id) ON DELETE CASCADE`
+- **Relaxar CHECK de `event_type`** para incluir `'waitlist_called'`
+- **Relaxar CHECK de `channel`** para incluir `'sms'` e `'in_app'`
+- **Adicionar CHECK** garantindo que cada linha aponta para `reservation_id` OU `waitlist_entry_id` (não os dois nulos)
+- Index em `(restaurant_id, waitlist_entry_id)` para consulta rápida no card
 
-**Assinatura:**
-```
-suggest_waitlist_match_by_environment(_environment_id uuid, _limit int default 5)
-RETURNS (waitlist_entry_id, guest_name, people_count, wait_minutes,
-         score numeric, match_reason text, prefers_this_environment bool)
-```
+### 2. `supabase/functions/notify-waitlist-called/index.ts`
 
-**Derivação segura de escopo:** o `restaurant_id` é obtido via JOIN em `environments WHERE id = _environment_id` — nunca recebido como parâmetro. Garante que candidatos de outros restaurantes jamais apareçam.
+Após cada tentativa (email/WhatsApp/SMS/in-app), inserir em `communication_logs`:
 
-**Elegibilidade:**
-- `status = 'waiting'`
-- mesmo `restaurant_id` (derivado do ambiente)
-- `people_count <= environments.max_capacity`
-
-**Capacidade comprometida:** soma de `people_count` das entradas `status='waiting'` com `preferred_environment_id = _environment_id`. Usada para priorizar grupos que melhor preenchem o espaço restante sem estourar.
-
-**Pesos por `waitlist_priority_mode` do restaurante:**
-
-| Critério | fifo | balanced | max_occupancy |
-|---|---|---|---|
-| Preferência declarada pelo ambiente | tiebreaker secundário | bônus alto (+500) | bônus alto (+500) |
-| Fit de capacidade | ignorado | peso médio | peso dominante |
-| Tempo de espera | ordenação primária | peso médio | peso baixo |
-
-`match_reason` em PT-BR: "Pediu este ambiente", "Encaixe ideal de capacidade", "Espera mais longa".
-
-### 3. `src/hooks/useWaitlist.ts`
-
-Adicionar ao hook existente:
-
-- **`getSuggestionsByEnvironment(environmentId)`**: chama a nova RPC e retorna candidatos ranqueados.
-- **`logEnvironmentMatch({ entryId, environmentId, score, rank, reason, wasAccepted })`**: insere em `waitlist_match_logs` com:
-  - `waitlist_entry_id = entryId`
-  - `environment_id = environmentId`
-  - `table_id = null`
-  - `algorithm_used` = `waitlist_priority_mode` do restaurante (mesma fonte que alimenta o seletor de modo já exibido na página)
-  - `was_accepted = wasAccepted`
-  - `score`, `rank`, `reason` correspondentes
-- **`callEntry(entryId, tableId?: string)`**: tornar `tableId` opcional se ainda não for, permitindo chamadas sem mesa atribuída.
-
-### 4. `src/pages/WaitlistPage.tsx`
-
-**Estado:** desdobrar em dois para evitar conflito entre fluxos:
 ```ts
-const [selectedTableId, setSelectedTableId] = useState<string | null>(null);
-const [selectedEnvironmentId, setSelectedEnvironmentId] = useState<string | null>(null);
+await supabase.from("communication_logs").insert({
+  restaurant_id: entry.restaurant_id,
+  waitlist_entry_id: entry.id,
+  event_type: "waitlist_called",
+  channel: "whatsapp", // ou "email" / "sms" / "in_app"
+  recipient: toNumber, // ou email
+  status: ok ? "sent" : "failed",
+  error_message: ok ? null : msg,
+});
 ```
 
-**Bloco novo** logo abaixo de `{hasTables && waitingCount > 0 && (...)}`:
-- Renderiza apenas quando `hasEnvironments && !hasTables && waitingCount > 0`
-- Card "Sugerir da Fila por Ambiente" com `<Sparkles />`, mesmo padrão visual do card de mesas
-- Grid de botões — um por ambiente ativo — mostrando nome e capacidade (`{env.name} · até {env.max_capacity}p`)
-- Ao clicar: seta `selectedEnvironmentId`, busca via `getSuggestionsByEnvironment` e abre o `Dialog`
+- Inserts dentro do `try/catch` de cada canal — uma falha de log nunca derruba o envio
+- Usa o client com `SUPABASE_SERVICE_ROLE_KEY` (já configurado na função)
+- Nenhuma alteração na lógica de envio; só observabilidade
 
-**Dialog reaproveitado** com bifurcação por estado: quando `selectedTableId === null` e `selectedEnvironmentId !== null`, opera no modo environment. Para cada candidato:
-- Nome, tamanho do grupo, tempo de espera
-- Badge "Pediu este ambiente" quando `prefers_this_environment === true`
-- `match_reason`
+### 3. UI: indicador no card da fila
 
-**Ações por candidato:**
-- **Chamar:** `callEntry(entryId)` sem `tableId` → `logEnvironmentMatch({ wasAccepted: true })` → remove da lista local
-- **Ignorar:** `logEnvironmentMatch({ wasAccepted: false })` → remove da lista local
+Em `src/components/WaitlistEntryCard.tsx` (ou onde o card "called" é renderizado), quando `status === 'called'`:
 
-Ignorados persistem só na sessão atual (limitação aceita: recarregar a página os traz de volta).
+- Hook leve: `useWaitlistCommsStatus(entryId)` que consulta `communication_logs` filtrando por `waitlist_entry_id`
+- Renderizar pequenos badges abaixo do nome: `📧 enviado` `💬 enviado` `📱 falhou` (ícone + texto curto)
+- Se algum canal falhou, badge vermelha + tooltip com `error_message`
 
-Estado vazio ao esvaziar a lista: "Nenhum candidato disponível para este ambiente."
+Implementação minimalista: 1 query única quando o card monta, sem realtime (admin recarrega se quiser ver atualização).
 
-### 5. Restrições respeitadas
+### 4. Restrições / não-objetivos
 
-- `suggest_waitlist_match`, `waitlist_entries` e o bloco `{hasTables && ...}` permanecem intocados
-- Bloco novo aparece exclusivamente quando `hasEnvironments && !hasTables` — restaurantes mistos seguem no fluxo de mesas
-- Reutiliza `Card`, `Button`, `Badge`, `Dialog` existentes — sem novas variantes
-- `WaitlistMetrics` não precisa de alteração: logs com `environment_id` passam a contar naturalmente, destravando o "0%" do Hocus Pocus
+- **Não** mudar o fluxo de `callEntry` — ele continua fire-and-forget
+- **Não** alterar logs de reservas — o `event_type='waitlist_called'` é canal novo
+- **Não** criar tabela nova — reutilizar `communication_logs` evita fragmentar a métrica de comunicações
+- RLS: a policy atual de `communication_logs` por `restaurant_id` já cobre o caso novo
 
-### Arquivos afetados
+## Arquivos afetados
 
-- Migration SQL (`waitlist_match_logs` + nova função RPC)
-- `src/hooks/useWaitlist.ts`
-- `src/pages/WaitlistPage.tsx`
+```text
+migration SQL (1 nova)
+supabase/functions/notify-waitlist-called/index.ts  (4 inserts adicionados)
+src/components/WaitlistEntryCard.tsx                (badges + hook)
+src/hooks/useWaitlistCommsStatus.ts                 (novo, ~25 linhas)
+```
+
+## Resultado esperado
+
+Após deploy, próxima chamada da Hocus Pocus deixa rastro completo: card mostra se WhatsApp e SMS saíram, e qualquer erro de Twilio fica visível em vez de morrer no `console.error` do navegador.

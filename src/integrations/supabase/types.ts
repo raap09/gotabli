@@ -233,6 +233,7 @@ export type Database = {
           reservation_id: string | null
           restaurant_id: string | null
           status: string
+          waitlist_entry_id: string | null
         }
         Insert: {
           channel: string
@@ -244,6 +245,7 @@ export type Database = {
           reservation_id?: string | null
           restaurant_id?: string | null
           status: string
+          waitlist_entry_id?: string | null
         }
         Update: {
           channel?: string
@@ -255,6 +257,7 @@ export type Database = {
           reservation_id?: string | null
           restaurant_id?: string | null
           status?: string
+          waitlist_entry_id?: string | null
         }
         Relationships: [
           {
@@ -269,6 +272,13 @@ export type Database = {
             columns: ["restaurant_id"]
             isOneToOne: false
             referencedRelation: "restaurants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "communication_logs_waitlist_entry_id_fkey"
+            columns: ["waitlist_entry_id"]
+            isOneToOne: false
+            referencedRelation: "waitlist_entries"
             referencedColumns: ["id"]
           },
         ]

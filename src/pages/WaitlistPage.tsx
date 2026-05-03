@@ -14,6 +14,7 @@ import { Badge } from "@/components/ui/badge";
 import {
   Users, Plus, Clock, ArrowRight, Sparkles, UserCheck, X, Phone,
   Mail, ChevronRight, Timer, AlertCircle, Armchair, BarChart3, QrCode, Printer,
+  MessageSquare, Smartphone, Bell, CheckCircle2, AlertTriangle,
 } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { toast } from "sonner";
@@ -747,6 +748,7 @@ const WaitlistEntryCard = ({
             <><span>·</span><span>{envName(entry.preferred_environment_id)}</span></>
           )}
         </div>
+        {isCalled && <WaitlistCommBadges entryId={entry.id} />}
         {entry.notes && <p className="text-xs text-muted-foreground/60 mt-0.5 truncate">{entry.notes}</p>}
       </div>
       <div className="flex gap-1.5 shrink-0">
@@ -771,6 +773,70 @@ const WaitlistEntryCard = ({
           </Button>
         )}
       </div>
+    </div>
+  );
+};
+
+// ────────────────────────────────────────────
+// Communication badges for called entries
+// ────────────────────────────────────────────
+
+type CommLog = { channel: string; status: string; error_message: string | null };
+
+const CHANNEL_META: Record<string, { icon: typeof Mail; label: string }> = {
+  email: { icon: Mail, label: "Email" },
+  whatsapp: { icon: MessageSquare, label: "WhatsApp" },
+  sms: { icon: Smartphone, label: "SMS" },
+  in_app: { icon: Bell, label: "App" },
+};
+
+const WaitlistCommBadges = ({ entryId }: { entryId: string }) => {
+  const [logs, setLogs] = useState<CommLog[]>([]);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      const { data } = await (supabase as any)
+        .from("communication_logs")
+        .select("channel,status,error_message")
+        .eq("waitlist_entry_id", entryId)
+        .eq("event_type", "waitlist_called")
+        .order("created_at", { ascending: true });
+      if (!cancelled && data) setLogs(data as CommLog[]);
+    })();
+    return () => { cancelled = true; };
+  }, [entryId]);
+
+  if (logs.length === 0) return null;
+
+  // Keep last status per channel
+  const byChannel = new Map<string, CommLog>();
+  for (const l of logs) byChannel.set(l.channel, l);
+
+  return (
+    <div className="flex flex-wrap items-center gap-1.5 mt-1">
+      {Array.from(byChannel.values()).map((log) => {
+        const meta = CHANNEL_META[log.channel];
+        if (!meta) return null;
+        const Icon = meta.icon;
+        const ok = log.status === "sent";
+        return (
+          <Badge
+            key={log.channel}
+            variant="outline"
+            className={`text-[10px] gap-1 ${
+              ok
+                ? "border-emerald-500/40 text-emerald-700 dark:text-emerald-400"
+                : "border-destructive/40 text-destructive"
+            }`}
+            title={ok ? `${meta.label} enviado` : `${meta.label} falhou: ${log.error_message ?? "erro desconhecido"}`}
+          >
+            <Icon className="h-3 w-3" />
+            {meta.label}
+            {ok ? <CheckCircle2 className="h-3 w-3" /> : <AlertTriangle className="h-3 w-3" />}
+          </Badge>
+        );
+      })}
     </div>
   );
 };
