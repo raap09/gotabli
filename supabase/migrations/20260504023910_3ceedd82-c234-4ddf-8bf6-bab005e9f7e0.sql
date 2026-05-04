@@ -39,12 +39,6 @@ BEGIN
          left_at = now()
    WHERE id = _entry.id;
 
-  INSERT INTO public.communication_logs (
-    restaurant_id, waitlist_entry_id, event_type, channel, status, recipient
-  ) VALUES (
-    _entry.restaurant_id, _entry.id, 'waitlist_left', 'system', 'sent', 'self'
-  );
-
   RETURN QUERY SELECT true, 'Você saiu da fila.'::text;
 END;
 $$;
