@@ -142,7 +142,27 @@ const WaitlistContent = ({ restaurant }: { restaurant: Tables<"restaurants"> }) 
 
   const handleCallSuggested = async (entryId: string) => {
     if (!selectedTableId) return;
-    await callEntry(entryId, selectedTableId);
+    const ok = await callEntry(entryId, selectedTableId);
+    if (ok) {
+      const match = suggestions.find((s) => s.waitlist_entry_id === entryId);
+      const rank = match ? suggestions.indexOf(match) + 1 : 1;
+      supabase
+        .from("waitlist_match_logs" as any)
+        .insert({
+          restaurant_id: restaurant.id,
+          waitlist_entry_id: entryId,
+          table_id: selectedTableId,
+          environment_id: null,
+          score: match?.score ?? 0,
+          rank,
+          reason: match?.match_reason ?? "",
+          was_accepted: true,
+          algorithm_used: priorityMode,
+        } as any)
+        .then(({ error }) => {
+          if (error) console.error("Error logging table match:", error);
+        });
+    }
     setSuggestOpen(false);
   };
 
