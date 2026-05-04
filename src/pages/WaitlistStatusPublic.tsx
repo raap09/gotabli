@@ -16,7 +16,7 @@ interface StatusData {
   seated_at: string | null;
   cancelled_at: string | null;
   restaurant_name: string;
-  environment_name: string | null;
+  preferred_environment_name: string | null;
 }
 
 const fmtTime = (iso: string) =>
@@ -45,13 +45,14 @@ const WaitlistStatusPublic = () => {
       return;
     }
     const { data: result, error } = await supabase.rpc("get_waitlist_status_by_token" as any, {
-      p_token: token,
+      _public_token: token,
     });
-    if (error || !result) {
+    const row = Array.isArray(result) ? result[0] : null;
+    if (error || !row) {
       setNotFound(true);
       setData(null);
     } else {
-      setData(result as unknown as StatusData);
+      setData(row as unknown as StatusData);
       setNotFound(false);
     }
     setLoading(false);
@@ -174,10 +175,10 @@ const WaitlistStatusPublic = () => {
                 <p className="text-[#1C1C1C]/60 text-xs">Entrada</p>
                 <p className="font-medium mt-0.5">{fmtTime(data.joined_at)}</p>
               </div>
-              {data.environment_name && (
+              {data.preferred_environment_name && (
                 <div className="col-span-2 rounded-xl bg-[#F8F4EF] p-3">
                   <p className="text-[#1C1C1C]/60 text-xs">Ambiente preferido</p>
-                  <p className="font-medium mt-0.5">{data.environment_name}</p>
+                  <p className="font-medium mt-0.5">{data.preferred_environment_name}</p>
                 </div>
               )}
             </div>
