@@ -62,7 +62,7 @@ const WaitlistPage = () => {
 
 const WaitlistContent = ({ restaurant }: { restaurant: Tables<"restaurants"> }) => {
   const {
-    entries, tables, environments, loading,
+    entries, tables, environments, loading, operatingMode,
     waitingCount, calledCount,
     addToWaitlist, getSuggestions, getSuggestionsByEnvironment, logEnvironmentMatch,
     callEntry, seatEntry, cancelEntry, noShowEntry, refresh,
@@ -312,7 +312,7 @@ const WaitlistContent = ({ restaurant }: { restaurant: Tables<"restaurants"> }) 
       </div>
 
       {/* Tables with suggestion buttons */}
-      {hasTables && waitingCount > 0 && (
+      {operatingMode === "tables" && waitingCount > 0 && (
         <Card className="mb-6">
           <CardHeader className="pb-3">
             <CardTitle className="text-lg flex items-center gap-2">
@@ -347,7 +347,7 @@ const WaitlistContent = ({ restaurant }: { restaurant: Tables<"restaurants"> }) 
       )}
 
       {/* Environments with suggestion buttons (modo ambientes) */}
-      {hasEnvironments && !hasTables && waitingCount > 0 && (
+      {operatingMode === "environments" && waitingCount > 0 && (
         <Card className="mb-6">
           <CardHeader className="pb-3">
             <CardTitle className="text-lg flex items-center gap-2">
@@ -433,7 +433,7 @@ const WaitlistContent = ({ restaurant }: { restaurant: Tables<"restaurants"> }) 
                     envName={envName}
                     getWaitTime={getWaitTime}
                     onCancel={() => cancelEntry(entry.id)}
-                    onCall={!hasTables ? () => handleCallDirect(entry.id) : undefined}
+                    onCall={operatingMode !== "tables" ? () => handleCallDirect(entry.id) : undefined}
                   />
                 ))}
               </div>
