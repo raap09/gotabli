@@ -658,7 +658,7 @@ const WaitlistContent = ({ restaurant }: { restaurant: Tables<"restaurants"> }) 
             <div className="flex flex-col items-center gap-6 py-4" id="qr-print-area">
               <div className="rounded-2xl border-2 border-primary/20 bg-white p-6">
                 <QRCodeSVG
-                  value={`https://gotabli.lovable.app/r/${restaurant.slug}/fila`}
+                  value={`${window.location.origin}/r/${restaurant.slug}/fila`}
                   size={220}
                   level="H"
                   includeMargin={false}
@@ -670,7 +670,7 @@ const WaitlistContent = ({ restaurant }: { restaurant: Tables<"restaurants"> }) 
                   Escaneie para entrar na fila de espera
                 </p>
                 <p className="text-xs text-muted-foreground/60 mt-1 font-mono">
-                  gotabli.lovable.app/r/{restaurant.slug}/fila
+                  {window.location.host}/r/{restaurant.slug}/fila
                 </p>
               </div>
             </div>
