@@ -29,6 +29,7 @@ const WaitlistPublic = () => {
   const [notes, setNotes] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [position, setPosition] = useState<number | null>(null);
+  const [publicToken, setPublicToken] = useState<string | null>(null);
 
   // Fetch restaurant
   useEffect(() => {
@@ -75,7 +76,7 @@ const WaitlistPublic = () => {
 
     setSubmitting(true);
 
-    const { error, count } = await supabase
+    const { data: inserted, error } = await supabase
       .from("waitlist_entries")
       .insert({
         restaurant_id: restaurant.id,
@@ -86,13 +87,17 @@ const WaitlistPublic = () => {
         preferred_environment_id: envId && envId !== "none" ? envId : null,
         notes: notes.trim() || null,
         user_id: null,
-      });
+      })
+      .select("public_token")
+      .single();
 
     if (error) {
       toast.error("Erro ao entrar na fila: " + error.message);
       setSubmitting(false);
       return;
     }
+
+    setPublicToken((inserted as any)?.public_token ?? null);
 
     // Estimate position
     const { count: waitingCount } = await supabase
@@ -161,6 +166,18 @@ const WaitlistPublic = () => {
           <p>Fique atento ao seu telefone! Você será notificado quando sua mesa estiver pronta.</p>
         </div>
 
+        {publicToken && (
+          <Button
+            className="mt-6"
+            onClick={() => {
+              const url = `${window.location.origin}/r/${slug}/fila/status?token=${publicToken}`;
+              window.open(url, "_blank", "noopener");
+            }}
+          >
+            Acompanhar minha posição
+          </Button>
+        )}
+
         <Button
           variant="outline"
           className="mt-6"
@@ -172,6 +189,7 @@ const WaitlistPublic = () => {
             setPeople(2);
             setEnvId("none");
             setNotes("");
+            setPublicToken(null);
           }}
         >
           Adicionar outra pessoa
