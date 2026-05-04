@@ -38,6 +38,7 @@ import {
 import { toast } from "sonner";
 import { useNavigate } from "react-router-dom";
 import { format, differenceInDays } from "date-fns";
+import { parseLocalDate } from "@/lib/utils";
 import { ptBR } from "date-fns/locale";
 import type { Tables } from "@/integrations/supabase/types";
 import CustomerCommunicationLogs from "@/components/CustomerCommunicationLogs";
@@ -414,7 +415,7 @@ const CustomerManagement = () => {
                       <div key={r.id} className="flex items-center justify-between gap-2 rounded px-2 py-1.5 text-xs hover:bg-muted/50">
                         <div className="flex items-center gap-2">
                           <Calendar className="h-3 w-3 text-muted-foreground" />
-                          <span>{format(new Date(r.date), "dd/MM/yyyy")}</span>
+                          <span>{format(parseLocalDate(r.date), "dd/MM/yyyy")}</span>
                           <Clock className="h-3 w-3 text-muted-foreground" />
                           <span>{r.time_slot}</span>
                           <span className="text-muted-foreground">{r.people_count}p</span>

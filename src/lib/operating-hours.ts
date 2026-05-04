@@ -12,8 +12,8 @@ const DAY_MAP: Record<number, string> = {
 };
 
 export const getDayKeyFromDate = (dateStr: string): string => {
-  const date = new Date(dateStr + "T00:00:00");
-  return DAY_MAP[date.getDay()] ?? "";
+  const [year, month, day] = dateStr.split("-").map(Number);
+  return DAY_MAP[new Date(year, month - 1, day).getDay()] ?? "";
 };
 
 export const getOperatingHoursForDay = (

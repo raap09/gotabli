@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { trackEvent } from "@/lib/analytics";
+import { parseLocalDate } from "@/lib/utils";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -212,7 +213,7 @@ const RestaurantAnalytics = () => {
 
   const dayData = Object.keys(dayLabels).map((d) => ({
     name: dayLabels[d],
-    reservas: activeRes.filter((r) => new Date(r.date + "T00:00:00").getDay().toString() === d).length,
+    reservas: activeRes.filter((r) => parseLocalDate(r.date).getDay().toString() === d).length,
   }));
 
   const hourData = (() => {

@@ -8,7 +8,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { CalendarDays, Clock, Users, Mail, ArrowRight, Loader2 } from "lucide-react";
 import { toast } from "sonner";
-import { format, differenceInHours, parseISO } from "date-fns";
+import { format, differenceInHours } from "date-fns";
+import { parseLocalDate } from "@/lib/utils";
 import { ptBR } from "date-fns/locale";
 import ReviewForm from "@/components/ReviewForm";
 import { sendReservationEmail, notifyAdminCancellation } from "@/lib/email";
@@ -163,7 +164,9 @@ const MyReservations = () => {
   const canCancel = (r: ReservationWithRestaurant) => {
     if (r.status !== "pending" && r.status !== "confirmed") return false;
     const cancellationHours = r.restaurants?.cancellation_hours ?? 2;
-    const reservationDateTime = parseISO(`${r.date}T${r.time_slot}`);
+    const [hours, minutes] = r.time_slot.split(":").map(Number);
+    const reservationDateTime = parseLocalDate(r.date);
+    reservationDateTime.setHours(hours, minutes, 0, 0);
     return differenceInHours(reservationDateTime, new Date()) >= cancellationHours;
   };
 
@@ -244,7 +247,7 @@ const MyReservations = () => {
                       <div className="flex flex-wrap gap-3 text-sm text-muted-foreground">
                         <span className="flex items-center gap-1">
                           <CalendarDays className="h-3.5 w-3.5" />
-                          {format(new Date(r.date + "T00:00:00"), "dd 'de' MMMM, yyyy", { locale: ptBR })}
+                          {format(parseLocalDate(r.date), "dd 'de' MMMM, yyyy", { locale: ptBR })}
                         </span>
                         <span className="flex items-center gap-1">
                           <Clock className="h-3.5 w-3.5" />{r.time_slot}

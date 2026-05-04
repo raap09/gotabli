@@ -62,7 +62,7 @@ const WaitlistPage = () => {
 
 const WaitlistContent = ({ restaurant }: { restaurant: Tables<"restaurants"> }) => {
   const {
-    entries, tables, environments, loading,
+    entries, tables, environments, loading, operatingMode,
     waitingCount, calledCount,
     addToWaitlist, getSuggestions, getSuggestionsByEnvironment, logEnvironmentMatch,
     callEntry, seatEntry, cancelEntry, noShowEntry, refresh,
@@ -142,7 +142,27 @@ const WaitlistContent = ({ restaurant }: { restaurant: Tables<"restaurants"> }) 
 
   const handleCallSuggested = async (entryId: string) => {
     if (!selectedTableId) return;
-    await callEntry(entryId, selectedTableId);
+    const ok = await callEntry(entryId, selectedTableId);
+    if (ok) {
+      const match = suggestions.find((s) => s.waitlist_entry_id === entryId);
+      const rank = match ? suggestions.indexOf(match) + 1 : 1;
+      supabase
+        .from("waitlist_match_logs" as any)
+        .insert({
+          restaurant_id: restaurant.id,
+          waitlist_entry_id: entryId,
+          table_id: selectedTableId,
+          environment_id: null,
+          score: match?.score ?? 0,
+          rank,
+          reason: match?.match_reason ?? "",
+          was_accepted: true,
+          algorithm_used: priorityMode,
+        } as any)
+        .then(({ error }) => {
+          if (error) console.error("Error logging table match:", error);
+        });
+    }
     setSuggestOpen(false);
   };
 
@@ -312,7 +332,7 @@ const WaitlistContent = ({ restaurant }: { restaurant: Tables<"restaurants"> }) 
       </div>
 
       {/* Tables with suggestion buttons */}
-      {hasTables && waitingCount > 0 && (
+      {operatingMode === "tables" && waitingCount > 0 && (
         <Card className="mb-6">
           <CardHeader className="pb-3">
             <CardTitle className="text-lg flex items-center gap-2">
@@ -347,7 +367,7 @@ const WaitlistContent = ({ restaurant }: { restaurant: Tables<"restaurants"> }) 
       )}
 
       {/* Environments with suggestion buttons (modo ambientes) */}
-      {hasEnvironments && !hasTables && waitingCount > 0 && (
+      {operatingMode === "environments" && waitingCount > 0 && (
         <Card className="mb-6">
           <CardHeader className="pb-3">
             <CardTitle className="text-lg flex items-center gap-2">
@@ -433,7 +453,7 @@ const WaitlistContent = ({ restaurant }: { restaurant: Tables<"restaurants"> }) 
                     envName={envName}
                     getWaitTime={getWaitTime}
                     onCancel={() => cancelEntry(entry.id)}
-                    onCall={!hasTables ? () => handleCallDirect(entry.id) : undefined}
+                    onCall={operatingMode !== "tables" ? () => handleCallDirect(entry.id) : undefined}
                   />
                 ))}
               </div>
@@ -638,7 +658,7 @@ const WaitlistContent = ({ restaurant }: { restaurant: Tables<"restaurants"> }) 
             <div className="flex flex-col items-center gap-6 py-4" id="qr-print-area">
               <div className="rounded-2xl border-2 border-primary/20 bg-white p-6">
                 <QRCodeSVG
-                  value={`https://gotabli.lovable.app/r/${restaurant.slug}/fila`}
+                  value={`${window.location.origin}/r/${restaurant.slug}/fila`}
                   size={220}
                   level="H"
                   includeMargin={false}
@@ -650,7 +670,7 @@ const WaitlistContent = ({ restaurant }: { restaurant: Tables<"restaurants"> }) 
                   Escaneie para entrar na fila de espera
                 </p>
                 <p className="text-xs text-muted-foreground/60 mt-1 font-mono">
-                  gotabli.lovable.app/r/{restaurant.slug}/fila
+                  {window.location.host}/r/{restaurant.slug}/fila
                 </p>
               </div>
             </div>

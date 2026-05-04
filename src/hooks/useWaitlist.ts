@@ -44,6 +44,22 @@ export const useWaitlist = ({ restaurantId }: UseWaitlistParams) => {
   const [tables, setTables] = useState<(Tables<"tables"> & { min_capacity?: number })[]>([]);
   const [environments, setEnvironments] = useState<Tables<"environments">[]>([]);
   const [loading, setLoading] = useState(true);
+  const [operatingMode, setOperatingMode] = useState<"tables" | "environments" | "establishment">("establishment");
+
+  useEffect(() => {
+    if (!restaurantId) return;
+    supabase
+      .from("establishment_config")
+      .select("config")
+      .eq("establishment_id", restaurantId)
+      .maybeSingle()
+      .then(({ data }) => {
+        const mode = (data?.config as any)?.operating_mode;
+        if (mode === "tables" || mode === "environments" || mode === "establishment") {
+          setOperatingMode(mode);
+        }
+      });
+  }, [restaurantId]);
 
   const fetchAll = useCallback(async () => {
     if (!restaurantId) return;
@@ -355,6 +371,7 @@ export const useWaitlist = ({ restaurantId }: UseWaitlistParams) => {
     tables,
     environments,
     loading,
+    operatingMode,
     waitingCount,
     calledCount,
     addToWaitlist,
