@@ -1,0 +1,1 @@
+ALTER TYPE public.reservation_source ADD VALUE IF NOT EXISTS 'waitlist';

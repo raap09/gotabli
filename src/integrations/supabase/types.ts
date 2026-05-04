@@ -1506,7 +1506,6 @@ export type Database = {
           table_id: string | null
           time_slot: string
           user_id: string | null
-          waitlist_entry_id: string | null
         }
         Insert: {
           checked_in_at?: string | null
@@ -1526,7 +1525,6 @@ export type Database = {
           table_id?: string | null
           time_slot: string
           user_id?: string | null
-          waitlist_entry_id?: string | null
         }
         Update: {
           checked_in_at?: string | null
@@ -1546,7 +1544,6 @@ export type Database = {
           table_id?: string | null
           time_slot?: string
           user_id?: string | null
-          waitlist_entry_id?: string | null
         }
         Relationships: [
           {
