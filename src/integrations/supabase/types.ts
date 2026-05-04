@@ -1506,6 +1506,7 @@ export type Database = {
           table_id: string | null
           time_slot: string
           user_id: string | null
+          waitlist_entry_id: string | null
         }
         Insert: {
           checked_in_at?: string | null
@@ -1525,6 +1526,7 @@ export type Database = {
           table_id?: string | null
           time_slot: string
           user_id?: string | null
+          waitlist_entry_id?: string | null
         }
         Update: {
           checked_in_at?: string | null
@@ -1544,6 +1546,7 @@ export type Database = {
           table_id?: string | null
           time_slot?: string
           user_id?: string | null
+          waitlist_entry_id?: string | null
         }
         Relationships: [
           {
@@ -2277,7 +2280,7 @@ export type Database = {
     Enums: {
       addon_status: "trial" | "active" | "cancelled"
       app_role: "client" | "admin" | "superadmin"
-      reservation_source: "online" | "manual"
+      reservation_source: "online" | "manual" | "waitlist"
       reservation_status:
         | "pending"
         | "confirmed"
@@ -2415,7 +2418,7 @@ export const Constants = {
     Enums: {
       addon_status: ["trial", "active", "cancelled"],
       app_role: ["client", "admin", "superadmin"],
-      reservation_source: ["online", "manual"],
+      reservation_source: ["online", "manual", "waitlist"],
       reservation_status: [
         "pending",
         "confirmed",
