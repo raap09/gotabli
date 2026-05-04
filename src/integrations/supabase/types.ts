@@ -2209,6 +2209,7 @@ export type Database = {
           time_slot: string
         }[]
       }
+      get_waitlist_status_by_token: { Args: { p_token: string }; Returns: Json }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
