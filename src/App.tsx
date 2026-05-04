@@ -27,6 +27,7 @@ import SuperAdminCommunications from "./pages/SuperAdminCommunications";
 import SubscriptionPage from "./pages/SubscriptionPage";
 import WaitlistPage from "./pages/WaitlistPage";
 import WaitlistPublic from "./pages/WaitlistPublic";
+import WaitlistStatusPublic from "./pages/WaitlistStatusPublic";
 import DigitalMenuAdmin from "./pages/DigitalMenuAdmin";
 import DigitalMenuPublic from "./pages/DigitalMenuPublic";
 import ExperiencesAdmin from "./pages/ExperiencesAdmin";
@@ -58,6 +59,7 @@ const App = () => (
               <Route path="/r/experience-success" element={<ExperienceSuccess />} />
               <Route path="/r/:slug" element={<RestaurantPublic />} />
               <Route path="/r/:slug/fila" element={<WaitlistPublic />} />
+              <Route path="/r/:slug/fila/status" element={<WaitlistStatusPublic />} />
               <Route path="/menu/:slug" element={<DigitalMenuPublic />} />
               <Route path="/restaurants/:id" element={<RestaurantDetail />} />
               <Route path="/my-reservations" element={<MyReservations />} />
