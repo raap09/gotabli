@@ -281,8 +281,9 @@ export const useWaitlist = ({ restaurantId }: UseWaitlistParams) => {
           checked_in_at: new Date().toISOString(),
           table_id: e.assigned_table_id,
           preferred_environment_id: e.preferred_environment_id,
-          source: "manual" as any,
+          source: "waitlist" as any,
           source_details: "fila_inteligente",
+          waitlist_entry_id: entryId,
           notes: e.notes,
           user_id: e.user_id,
         })
