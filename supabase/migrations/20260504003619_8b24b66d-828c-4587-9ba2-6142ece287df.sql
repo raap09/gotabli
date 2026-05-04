@@ -1,0 +1,1 @@
+COMMENT ON COLUMN public.waitlist_entries.priority_mode IS 'OBSOLETA (não usar): coluna órfã preservada apenas para histórico. A fonte de verdade do algoritmo de priorização da fila é establishment_config.config->>''waitlist_priority_mode''. Não ler nem escrever nesta coluna em código novo.';
