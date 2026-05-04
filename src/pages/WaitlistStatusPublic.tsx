@@ -1,8 +1,20 @@
 import { useEffect, useState, useCallback, useRef } from "react";
 import { useParams, useSearchParams, Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
-import { Loader2, Clock, CheckCircle2, Phone, Armchair, XCircle, Timer, Users } from "lucide-react";
+import { Loader2, Clock, CheckCircle2, Phone, Armchair, XCircle, Timer, Users, LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+import { toast } from "sonner";
 
 interface WaitlistStatus {
   entry_id: string;
@@ -28,6 +40,7 @@ const WaitlistStatusPublic = () => {
   const [status, setStatus] = useState<WaitlistStatus | null>(null);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
+  const [leaving, setLeaving] = useState(false);
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const fetchStatus = useCallback(async () => {
@@ -78,6 +91,22 @@ const WaitlistStatusPublic = () => {
 
     return () => { if (intervalRef.current) clearInterval(intervalRef.current); };
   }, [status?.status, fetchStatus]);
+
+  const handleLeave = async () => {
+    if (!token) return;
+    setLeaving(true);
+    const { data, error } = await supabase.rpc("leave_waitlist_by_token" as any, {
+      p_token: token,
+    } as any);
+    setLeaving(false);
+
+    const row = Array.isArray(data) ? data[0] : null;
+    if (error || !row?.success) {
+      toast.error(row?.message || "Não foi possível sair da fila.");
+      return;
+    }
+    await fetchStatus();
+  };
 
   // ─── Loading ──────────────────────────────────────────────────────────────
   if (loading) {
@@ -141,6 +170,29 @@ const WaitlistStatusPublic = () => {
         <div className="mt-2 rounded-xl border bg-muted/30 p-4 text-sm text-muted-foreground max-w-xs">
           <p>Fique atento ao telefone! Você será notificado quando sua mesa estiver pronta.</p>
         </div>
+
+        <AlertDialog>
+          <AlertDialogTrigger asChild>
+            <Button variant="outline" size="sm" className="mt-2 gap-2" disabled={leaving}>
+              <LogOut className="h-3.5 w-3.5" />
+              Sair da fila
+            </Button>
+          </AlertDialogTrigger>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Sair da fila?</AlertDialogTitle>
+              <AlertDialogDescription>
+                Você perderá sua posição e precisará entrar novamente.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancelar</AlertDialogCancel>
+              <AlertDialogAction onClick={handleLeave} disabled={leaving}>
+                {leaving ? "Saindo..." : "Confirmar saída"}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       </div>
     );
   }
@@ -183,6 +235,21 @@ const WaitlistStatusPublic = () => {
   }
 
   // ─── CANCELLED / LEFT / NO_SHOW ───────────────────────────────────────────
+  if (status.status === "left") {
+    return (
+      <div className="mx-auto flex min-h-[70vh] max-w-md flex-col items-center justify-center px-5 py-10 text-center gap-4">
+        <div className="flex h-20 w-20 items-center justify-center rounded-full bg-muted">
+          <LogOut className="h-10 w-10 text-muted-foreground" />
+        </div>
+        <h1 className="font-serif text-2xl font-bold">Você saiu da fila.</h1>
+        <p className="text-lg font-medium">{restaurant_name}</p>
+        <p className="text-sm text-muted-foreground max-w-xs">
+          Se quiser, escaneie o QR Code novamente para entrar.
+        </p>
+      </div>
+    );
+  }
+
   return (
     <div className="mx-auto flex min-h-[70vh] max-w-md flex-col items-center justify-center px-5 py-10 text-center gap-4">
       <div className="flex h-20 w-20 items-center justify-center rounded-full bg-muted">
