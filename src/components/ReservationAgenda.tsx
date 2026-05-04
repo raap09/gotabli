@@ -1,5 +1,6 @@
 import { useState, useMemo, useEffect } from "react";
 import { format, startOfWeek, endOfWeek, startOfMonth, endOfMonth, eachDayOfInterval, addWeeks, subWeeks, addMonths, subMonths, isToday, isSameMonth } from "date-fns";
+import { parseLocalDate } from "@/lib/utils";
 import { ptBR } from "date-fns/locale";
 import { supabase } from "@/integrations/supabase/client";
 import { Badge } from "@/components/ui/badge";
@@ -511,7 +512,7 @@ const ReservationAgenda = ({
             <div className="grid grid-cols-3 gap-3 rounded-lg bg-muted/50 p-3">
               <div className="flex items-center gap-1.5 text-sm">
                 <CalendarDays className="h-3.5 w-3.5 text-muted-foreground" />
-                {format(new Date(r.date + "T00:00:00"), "dd/MM/yyyy")}
+                {format(parseLocalDate(r.date), "dd/MM/yyyy")}
               </div>
               <div className="flex items-center gap-1.5 text-sm">
                 <Clock className="h-3.5 w-3.5 text-muted-foreground" />
