@@ -1,72 +1,34 @@
+## Objetivo
 
-# Logging persistente das comunicações da fila
+Aplicar a migration enviada que estende o enum `reservation_source` com `'waitlist'` e adiciona a coluna `waitlist_entry_id` em `reservations`, antes da migration v2 da RPC.
 
-Hoje a edge function `notify-waitlist-called` envia Email/WhatsApp/SMS quando um cliente é chamado, mas **não grava nada em `communication_logs`**. Resultado: o admin da Hocus Pocus não tem como saber se a mensagem chegou, e nós não conseguimos auditar falhas. Este plano destrava observabilidade ponta a ponta sem mudar o fluxo do operador.
+## Observação importante sobre `ALTER TYPE`
 
-## Objetivos
+`ALTER TYPE ... ADD VALUE` **não pode rodar dentro de um bloco transacional** no Postgres. Migrations do Supabase rodam tudo em uma transação por padrão, então vou separar em **duas migrations** sequenciais para garantir que aplique sem erro:
 
-1. Cada chamada da fila gera linhas em `communication_logs` (uma por canal tentado), iguais em formato às de reservas.
-2. O card do cliente "chamado" passa a mostrar discretamente quais canais saíram com sucesso.
-3. Falhas de Twilio/Resend deixam de ser silenciosas — viram `status='failed'` com mensagem de erro persistida.
-
-## Mudanças
-
-### 1. Migration em `communication_logs`
-
-Três ajustes na tabela existente (sem quebrar nada):
-
-- **Adicionar coluna** `waitlist_entry_id uuid NULL REFERENCES waitlist_entries(id) ON DELETE CASCADE`
-- **Relaxar CHECK de `event_type`** para incluir `'waitlist_called'`
-- **Relaxar CHECK de `channel`** para incluir `'sms'` e `'in_app'`
-- **Adicionar CHECK** garantindo que cada linha aponta para `reservation_id` OU `waitlist_entry_id` (não os dois nulos)
-- Index em `(restaurant_id, waitlist_entry_id)` para consulta rápida no card
-
-### 2. `supabase/functions/notify-waitlist-called/index.ts`
-
-Após cada tentativa (email/WhatsApp/SMS/in-app), inserir em `communication_logs`:
-
-```ts
-await supabase.from("communication_logs").insert({
-  restaurant_id: entry.restaurant_id,
-  waitlist_entry_id: entry.id,
-  event_type: "waitlist_called",
-  channel: "whatsapp", // ou "email" / "sms" / "in_app"
-  recipient: toNumber, // ou email
-  status: ok ? "sent" : "failed",
-  error_message: ok ? null : msg,
-});
+### Migration 1 — `extend_reservation_source_enum`
+```sql
+ALTER TYPE public.reservation_source ADD VALUE IF NOT EXISTS 'waitlist';
 ```
 
-- Inserts dentro do `try/catch` de cada canal — uma falha de log nunca derruba o envio
-- Usa o client com `SUPABASE_SERVICE_ROLE_KEY` (já configurado na função)
-- Nenhuma alteração na lógica de envio; só observabilidade
+### Migration 2 — `add_waitlist_entry_id_to_reservations`
+```sql
+ALTER TABLE public.reservations
+  ADD COLUMN IF NOT EXISTS waitlist_entry_id UUID NULL
+    REFERENCES public.waitlist_entries (id) ON DELETE SET NULL;
 
-### 3. UI: indicador no card da fila
-
-Em `src/components/WaitlistEntryCard.tsx` (ou onde o card "called" é renderizado), quando `status === 'called'`:
-
-- Hook leve: `useWaitlistCommsStatus(entryId)` que consulta `communication_logs` filtrando por `waitlist_entry_id`
-- Renderizar pequenos badges abaixo do nome: `📧 enviado` `💬 enviado` `📱 falhou` (ícone + texto curto)
-- Se algum canal falhou, badge vermelha + tooltip com `error_message`
-
-Implementação minimalista: 1 query única quando o card monta, sem realtime (admin recarrega se quiser ver atualização).
-
-### 4. Restrições / não-objetivos
-
-- **Não** mudar o fluxo de `callEntry` — ele continua fire-and-forget
-- **Não** alterar logs de reservas — o `event_type='waitlist_called'` é canal novo
-- **Não** criar tabela nova — reutilizar `communication_logs` evita fragmentar a métrica de comunicações
-- RLS: a policy atual de `communication_logs` por `restaurant_id` já cobre o caso novo
-
-## Arquivos afetados
-
-```text
-migration SQL (1 nova)
-supabase/functions/notify-waitlist-called/index.ts  (4 inserts adicionados)
-src/components/WaitlistEntryCard.tsx                (badges + hook)
-src/hooks/useWaitlistCommsStatus.ts                 (novo, ~25 linhas)
+CREATE INDEX IF NOT EXISTS reservations_waitlist_entry_id_idx
+  ON public.reservations (waitlist_entry_id);
 ```
 
-## Resultado esperado
+## Verificações pós-aplicação
 
-Após deploy, próxima chamada da Hocus Pocus deixa rastro completo: card mostra se WhatsApp e SMS saíram, e qualquer erro de Twilio fica visível em vez de morrer no `console.error` do navegador.
+- `reservation_source` agora aceita `'waitlist'` (já é referenciado no `types.ts` e em `ReservationAgenda.tsx` via `isFromWaitlist()`).
+- `reservations.waitlist_entry_id` existe com FK + índice; `ON DELETE SET NULL` preserva a reserva caso a entrada da fila seja apagada.
+- `types.ts` será regenerado automaticamente.
+
+## Não altera
+
+- Nenhum código de aplicação.
+- Nenhuma RLS de `reservations` ou `waitlist_entries`.
+- Nada relacionado à migration v2 da RPC `get_waitlist_status_by_token` (essa fica para o próximo passo, conforme já discutido).
