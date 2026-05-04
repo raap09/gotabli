@@ -1506,6 +1506,7 @@ export type Database = {
           table_id: string | null
           time_slot: string
           user_id: string | null
+          waitlist_entry_id: string | null
         }
         Insert: {
           checked_in_at?: string | null
@@ -1525,6 +1526,7 @@ export type Database = {
           table_id?: string | null
           time_slot: string
           user_id?: string | null
+          waitlist_entry_id?: string | null
         }
         Update: {
           checked_in_at?: string | null
@@ -1544,6 +1546,7 @@ export type Database = {
           table_id?: string | null
           time_slot?: string
           user_id?: string | null
+          waitlist_entry_id?: string | null
         }
         Relationships: [
           {
@@ -1565,6 +1568,13 @@ export type Database = {
             columns: ["table_id"]
             isOneToOne: false
             referencedRelation: "tables"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reservations_waitlist_entry_id_fkey"
+            columns: ["waitlist_entry_id"]
+            isOneToOne: false
+            referencedRelation: "waitlist_entries"
             referencedColumns: ["id"]
           },
         ]
