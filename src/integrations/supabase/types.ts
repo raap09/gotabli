@@ -2219,7 +2219,24 @@ export type Database = {
           time_slot: string
         }[]
       }
-      get_waitlist_status_by_token: { Args: { p_token: string }; Returns: Json }
+      get_waitlist_status_by_token: {
+        Args: { _public_token: string }
+        Returns: {
+          called_at: string
+          cancelled_at: string
+          entry_id: string
+          estimated_wait_minutes: number
+          guest_name: string
+          joined_at: string
+          people_count: number
+          position: number
+          preferred_environment_name: string
+          restaurant_name: string
+          restaurant_slug: string
+          seated_at: string
+          status: string
+        }[]
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
