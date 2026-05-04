@@ -2008,6 +2008,7 @@ export type Database = {
           guest_phone: string
           id: string
           joined_at: string
+          left_at: string | null
           notes: string | null
           people_count: number
           preferred_environment_id: string | null
@@ -2029,6 +2030,7 @@ export type Database = {
           guest_phone?: string
           id?: string
           joined_at?: string
+          left_at?: string | null
           notes?: string | null
           people_count: number
           preferred_environment_id?: string | null
@@ -2050,6 +2052,7 @@ export type Database = {
           guest_phone?: string
           id?: string
           joined_at?: string
+          left_at?: string | null
           notes?: string | null
           people_count?: number
           preferred_environment_id?: string | null
@@ -2253,6 +2256,13 @@ export type Database = {
         Returns: boolean
       }
       is_superadmin: { Args: never; Returns: boolean }
+      leave_waitlist_by_token: {
+        Args: { p_token: string }
+        Returns: {
+          message: string
+          success: boolean
+        }[]
+      }
       log_config_change: {
         Args: {
           p_establishment_id: string
