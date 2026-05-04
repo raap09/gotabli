@@ -48,6 +48,8 @@ const ReservationAgenda = ({
   const [viewMode, setViewMode] = useState<ViewMode>("weekly");
   const [anchor, setAnchor] = useState(new Date());
   const [selectedReservation, setSelectedReservation] = useState<ReservationRow | null>(null);
+  const isFromWaitlist = (r: ReservationRow) =>
+    (r.source as string) === "waitlist" || r.source_details === "fila_inteligente" || !!(r as any).waitlist_entry_id;
   const [search, setSearch] = useState("");
   const [customers, setCustomers] = useState<CustomerRow[]>([]);
   const [environments, setEnvironments] = useState<EnvironmentRow[]>([]);
@@ -174,6 +176,14 @@ const ReservationAgenda = ({
             <div className="flex items-center gap-2 flex-wrap">
               <span className="font-semibold truncate">{r.guest_name}</span>
               <Badge className={`text-[10px] px-1.5 py-0 ${c.color}`}>{c.label}</Badge>
+              {isFromWaitlist(r) && (
+                <span
+                  title="Acomodado via Fila de Espera"
+                  className="shrink-0 inline-flex items-center rounded-full border border-[#D84315]/40 bg-[#D84315]/10 px-2 py-0.5 text-[10px] font-medium text-[#D84315]"
+                >
+                  Via Fila
+                </span>
+              )}
               {visitCount > 1 && (
                 <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
                   {visitCount}ª visita
@@ -497,6 +507,14 @@ const ReservationAgenda = ({
             <div className="flex items-center gap-3 flex-wrap">
               <span className="text-lg font-semibold">{r.guest_name}</span>
               <Badge className={c.color}>{c.label}</Badge>
+              {isFromWaitlist(r) && (
+                <span
+                  title="Acomodado via Fila de Espera"
+                  className="inline-flex items-center rounded-full border border-[#D84315]/40 bg-[#D84315]/10 px-2 py-0.5 text-[10px] font-medium text-[#D84315]"
+                >
+                  Via Fila
+                </span>
+              )}
               {customer && customer.total_reservations > 1 && (
                 <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
                   {customer.total_reservations}ª visita
@@ -545,6 +563,17 @@ const ReservationAgenda = ({
                     <Tag className="h-2 w-2" />{tag}
                   </span>
                 ))}
+              </div>
+            )}
+            {isFromWaitlist(r) && (
+              <div className="rounded-lg border border-[#D84315]/30 bg-[#D84315]/5 p-3 space-y-1">
+                <p className="text-xs font-semibold uppercase tracking-wide text-[#D84315]">Origem</p>
+                <p className="text-sm text-foreground">Fila de Espera</p>
+                {(r as any).waitlist_entry_id && (
+                  <p className="text-[11px] font-mono text-muted-foreground break-all">
+                    Entry: {(r as any).waitlist_entry_id}
+                  </p>
+                )}
               </div>
             )}
             <div className="flex flex-wrap gap-2 border-t pt-4">
