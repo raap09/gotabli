@@ -296,7 +296,7 @@ export const useWaitlist = ({ restaurantId }: UseWaitlistParams) => {
       }
 
       // Update waitlist entry
-      await supabase
+      const { error: updateError } = await supabase
         .from("waitlist_entries" as any)
         .update({
           status: "seated",
@@ -305,9 +305,15 @@ export const useWaitlist = ({ restaurantId }: UseWaitlistParams) => {
         })
         .eq("id", entryId);
 
+      if (updateError) {
+        console.error("seatEntry: falha ao atualizar waitlist_entries", updateError);
+        toast.error("Erro ao atualizar status da fila");
+        return false;
+      }
+
       // Log match
       if (e.assigned_table_id) {
-        await supabase.from("waitlist_match_logs" as any).insert({
+        const { error: logError } = await supabase.from("waitlist_match_logs" as any).insert({
           restaurant_id: restaurantId,
           table_id: e.assigned_table_id,
           waitlist_entry_id: entryId,
@@ -316,6 +322,9 @@ export const useWaitlist = ({ restaurantId }: UseWaitlistParams) => {
           reason: "Aceito pelo admin",
           was_accepted: true,
         });
+        if (logError) {
+          console.error("seatEntry: falha ao registrar match log", logError);
+        }
       }
 
       toast.success(`${e.guest_name} acomodado com sucesso!`);
