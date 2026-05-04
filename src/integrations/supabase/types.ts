@@ -2002,6 +2002,7 @@ export type Database = {
           people_count: number
           preferred_environment_id: string | null
           priority_mode: string
+          public_token: string
           reservation_id: string | null
           restaurant_id: string
           seated_at: string | null
@@ -2022,6 +2023,7 @@ export type Database = {
           people_count: number
           preferred_environment_id?: string | null
           priority_mode?: string
+          public_token?: string
           reservation_id?: string | null
           restaurant_id: string
           seated_at?: string | null
@@ -2042,6 +2044,7 @@ export type Database = {
           people_count?: number
           preferred_environment_id?: string | null
           priority_mode?: string
+          public_token?: string
           reservation_id?: string | null
           restaurant_id?: string
           seated_at?: string | null
