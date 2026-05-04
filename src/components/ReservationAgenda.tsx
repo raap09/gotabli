@@ -48,6 +48,8 @@ const ReservationAgenda = ({
   const [viewMode, setViewMode] = useState<ViewMode>("weekly");
   const [anchor, setAnchor] = useState(new Date());
   const [selectedReservation, setSelectedReservation] = useState<ReservationRow | null>(null);
+  const isFromWaitlist = (r: ReservationRow) =>
+    (r.source as string) === "waitlist" || r.source_details === "fila_inteligente" || !!(r as any).waitlist_entry_id;
   const [search, setSearch] = useState("");
   const [customers, setCustomers] = useState<CustomerRow[]>([]);
   const [environments, setEnvironments] = useState<EnvironmentRow[]>([]);
