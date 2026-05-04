@@ -176,6 +176,14 @@ const ReservationAgenda = ({
             <div className="flex items-center gap-2 flex-wrap">
               <span className="font-semibold truncate">{r.guest_name}</span>
               <Badge className={`text-[10px] px-1.5 py-0 ${c.color}`}>{c.label}</Badge>
+              {isFromWaitlist(r) && (
+                <span
+                  title="Acomodado via Fila de Espera"
+                  className="shrink-0 inline-flex items-center rounded-full border border-[#D84315]/40 bg-[#D84315]/10 px-2 py-0.5 text-[10px] font-medium text-[#D84315]"
+                >
+                  Via Fila
+                </span>
+              )}
               {visitCount > 1 && (
                 <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
                   {visitCount}ª visita
