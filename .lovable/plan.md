@@ -1,34 +1,27 @@
-## Objetivo
+## Bug
 
-Aplicar a migration enviada que estende o enum `reservation_source` com `'waitlist'` e adiciona a coluna `waitlist_entry_id` em `reservations`, antes da migration v2 da RPC.
+Na página pública de reserva, quando o cliente clica em "Grupo maior", o `<Input type="number">` tem `min={11}` e o `onChange` faz clamp com `Math.max(11, ...)`. Isso impede inserir valores < 11. O `large_group_threshold` deve ser apenas gatilho do aviso/fluxo, não um piso do input.
 
-## Observação importante sobre `ALTER TYPE`
+## Arquivos afetados
 
-`ALTER TYPE ... ADD VALUE` **não pode rodar dentro de um bloco transacional** no Postgres. Migrations do Supabase rodam tudo em uma transação por padrão, então vou separar em **duas migrations** sequenciais para garantir que aplique sem erro:
+- `src/pages/RestaurantPublic.tsx` (linhas ~907–915)
+- `src/pages/RestaurantDetail.tsx` (linhas ~344–352) — mesmo padrão duplicado
 
-### Migration 1 — `extend_reservation_source_enum`
-```sql
-ALTER TYPE public.reservation_source ADD VALUE IF NOT EXISTS 'waitlist';
-```
+## Mudanças
 
-### Migration 2 — `add_waitlist_entry_id_to_reservations`
-```sql
-ALTER TABLE public.reservations
-  ADD COLUMN IF NOT EXISTS waitlist_entry_id UUID NULL
-    REFERENCES public.waitlist_entries (id) ON DELETE SET NULL;
+Em ambos os arquivos, no `<Input type="number">` do bloco "grupo maior":
 
-CREATE INDEX IF NOT EXISTS reservations_waitlist_entry_id_idx
-  ON public.reservations (waitlist_entry_id);
-```
+1. `min={11}` → `min={1}`
+2. `onChange`: trocar `Math.max(11, Math.min(maxPeople, parseInt(...) || 11))` por `Math.max(1, Math.min(maxPeople, parseInt(...) || 1))`
 
-## Verificações pós-aplicação
+Não mudar:
+- Botões 1–10 e botão "Grupo maior" (UX de seleção rápida permanece)
+- Estado `showLargeGroupInput` / lógica `isLargeGroup` (continua sendo gatilho do aviso de grupo grande)
+- `max={maxPeople}` (limite do slot/restaurante mantido)
+- Validação de capacidade, fluxo de grupo grande no backend, notificações
 
-- `reservation_source` agora aceita `'waitlist'` (já é referenciado no `types.ts` e em `ReservationAgenda.tsx` via `isFromWaitlist()`).
-- `reservations.waitlist_entry_id` existe com FK + índice; `ON DELETE SET NULL` preserva a reserva caso a entrada da fila seja apagada.
-- `types.ts` será regenerado automaticamente.
+## Resultado
 
-## Não altera
-
-- Nenhum código de aplicação.
-- Nenhuma RLS de `reservations` ou `waitlist_entries`.
-- Nada relacionado à migration v2 da RPC `get_waitlist_status_by_token` (essa fica para o próximo passo, conforme já discutido).
+- Input aceita 1 até `maxPeople`
+- Aviso de grupo grande continua aparecendo quando o valor cruza o threshold (lógica preservada)
+- Nenhum outro componente alterado
