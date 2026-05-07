@@ -906,12 +906,27 @@ const RestaurantPublic = () => {
                       <div className="flex items-center gap-3">
                         <Input
                           type="number"
+                          inputMode="numeric"
                           min={1}
                           max={maxPeople}
                           value={peopleCount}
                           onChange={(e) => {
-                            const val = Math.max(1, Math.min(maxPeople, parseInt(e.target.value) || 1));
-                            handlePeopleChange(val.toString());
+                            const raw = e.target.value;
+                            if (raw === "") {
+                              handlePeopleChange("");
+                              return;
+                            }
+                            const n = parseInt(raw, 10);
+                            if (Number.isNaN(n)) return;
+                            // Allow free typing; only clamp the upper bound to avoid exceeding capacity.
+                            const capped = n > maxPeople ? maxPeople : n;
+                            handlePeopleChange(capped.toString());
+                          }}
+                          onBlur={() => {
+                            const n = parseInt(peopleCount, 10);
+                            if (!peopleCount || Number.isNaN(n) || n < 1) {
+                              handlePeopleChange("1");
+                            }
                           }}
                           className="w-24"
                         />

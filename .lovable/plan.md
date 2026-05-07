@@ -1,27 +1,32 @@
-## Bug
+Hipótese nova: o problema não é mais o `min`, e sim o `onChange` controlado que faz clamp a cada tecla; ao tentar editar `11` para `12`, o estado intermediário `1` troca a UI para os botões, e valores temporariamente inválidos/vazios viram `1` ou o máximo (`42`).
 
-Na página pública de reserva, quando o cliente clica em "Grupo maior", o `<Input type="number">` tem `min={11}` e o `onChange` faz clamp com `Math.max(11, ...)`. Isso impede inserir valores < 11. O `large_group_threshold` deve ser apenas gatilho do aviso/fluxo, não um piso do input.
+Plano de correção:
 
-## Arquivos afetados
+1. Ajustar somente a página pública de reserva (`src/pages/RestaurantPublic.tsx`)
+   - Substituir o clamp agressivo dentro do `onChange` do input de “Grupo maior”.
+   - Permitir estados intermediários naturais de digitação, como campo vazio, `1`, `12`, `24`, etc.
+   - Manter `min={1}` e `max={maxPeople}` no input.
 
-- `src/pages/RestaurantPublic.tsx` (linhas ~907–915)
-- `src/pages/RestaurantDetail.tsx` (linhas ~344–352) — mesmo padrão duplicado
+2. Evitar que a UI saia do modo “Grupo maior” enquanto o cliente está editando
+   - O input deve continuar visível enquanto `showLargeGroupInput` estiver ativo, mesmo se o valor temporário for menor ou igual a 10.
+   - Assim o cliente poderá apagar/editar `11` e digitar qualquer valor entre `1` e `42` sem o campo desaparecer.
 
-## Mudanças
+3. Normalizar o valor sem travar a digitação
+   - No `onChange`, aceitar apenas números.
+   - Se o valor digitado exceder `maxPeople`, limitar ao máximo.
+   - Se ficar vazio, manter vazio temporariamente para permitir edição.
+   - Em `onBlur`, se o campo estiver vazio ou menor que `1`, ajustar para `1`.
 
-Em ambos os arquivos, no `<Input type="number">` do bloco "grupo maior":
+4. Preservar o restante do fluxo
+   - Não alterar backend.
+   - Não alterar `large_group_threshold`.
+   - Não alterar validação de capacidade.
+   - Não alterar formulários administrativos.
+   - Manter o aviso/fluxo de grupo grande baseado na lógica existente de grupo grande, separada do limite mínimo do input.
 
-1. `min={11}` → `min={1}`
-2. `onChange`: trocar `Math.max(11, Math.min(maxPeople, parseInt(...) || 11))` por `Math.max(1, Math.min(maxPeople, parseInt(...) || 1))`
-
-Não mudar:
-- Botões 1–10 e botão "Grupo maior" (UX de seleção rápida permanece)
-- Estado `showLargeGroupInput` / lógica `isLargeGroup` (continua sendo gatilho do aviso de grupo grande)
-- `max={maxPeople}` (limite do slot/restaurante mantido)
-- Validação de capacidade, fluxo de grupo grande no backend, notificações
-
-## Resultado
-
-- Input aceita 1 até `maxPeople`
-- Aviso de grupo grande continua aparecendo quando o valor cruza o threshold (lógica preservada)
-- Nenhum outro componente alterado
+Critérios de aceite após a mudança:
+- O cliente consegue digitar qualquer valor de `1` até o máximo do slot/restaurante.
+- Digitar `12`, `24`, `30`, `41`, etc. não volta para `1` nem pula para `42`.
+- O campo não desaparece enquanto o cliente edita valores menores que 11 dentro do modo “Grupo maior”.
+- O botão “Voltar” continua retornando para seleção rápida com valor `2`.
+- Nenhuma tela fora da reserva pública será alterada.
