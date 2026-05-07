@@ -343,11 +343,11 @@ const RestaurantDetail = () => {
                             <div className="flex items-center gap-3">
                               <Input
                                 type="number"
-                                min={11}
+                                min={1}
                                 max={maxPeople}
                                 value={peopleCount}
                                 onChange={(e) => {
-                                  const val = Math.max(11, Math.min(maxPeople, parseInt(e.target.value) || 11));
+                                  const val = Math.max(1, Math.min(maxPeople, parseInt(e.target.value) || 1));
                                   handlePeopleChange(val.toString());
                                 }}
                                 className="w-24"
