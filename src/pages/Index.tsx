@@ -270,7 +270,7 @@ const Index = () => {
               variants={fadeUp}
               className="font-serif text-4xl font-bold leading-tight tracking-tight text-white md:text-6xl"
             >
-              Pare de gerenciar reservas. Comece a orquestrar receita.
+              Transforme suas mesas em ativos estratégicos
             </motion.h1>
             <motion.p
               custom={2}
