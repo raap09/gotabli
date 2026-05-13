@@ -27,3 +27,5 @@ project_id = "qetvmsdziaznkslxkivk"
     verify_jwt = false
   [functions.stripe-webhook]
     verify_jwt = false
+  [functions.daily-briefing-dispatcher]
+    verify_jwt = false
