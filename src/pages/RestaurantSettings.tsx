@@ -19,6 +19,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import ImageUpload from "@/components/ImageUpload";
 import GuaranteeSettings from "@/components/GuaranteeSettings";
+import BriefingSettings from "@/components/BriefingSettings";
 import type { Tables } from "@/integrations/supabase/types";
 
 type NotificationChannel = {
@@ -683,6 +684,7 @@ const RestaurantSettings = () => {
             { name: "Estabelecimento", icon: Building2, items: [{ value: "general", label: "Geral" }, { value: "hours", label: "Horários" }] },
             { name: "Capacidade", icon: LayoutGrid, items: [{ value: "environments", label: "Ambientes" }, { value: "tables", label: "Mesas" }] },
             { name: "Regras", icon: BookOpen, items: [{ value: "reservations", label: "Reservas" }, { value: "blocks", label: "Bloqueios" }] },
+            { name: "Comunicação", icon: Bell, items: [{ value: "communication", label: "Notificações" }, { value: "briefing", label: "Briefing" }] },
           ];
           const activeItemLabel = (items: { value: string; label: string }[]) => items.find(i => i.value === activeTab);
           return (
@@ -709,9 +711,6 @@ const RestaurantSettings = () => {
               </DropdownMenu>
             );
           })}
-          <button onClick={() => setActiveTab("communication")} className={`inline-flex items-center gap-1.5 rounded-sm px-3 py-1.5 text-sm font-medium transition-all ${activeTab === "communication" ? "bg-background text-foreground shadow-sm" : ""}`}>
-            <Bell className="h-3.5 w-3.5" />Comunicação
-          </button>
           <button onClick={() => setActiveTab("guarantee")} className={`inline-flex items-center gap-1.5 rounded-sm px-3 py-1.5 text-sm font-medium transition-all ${activeTab === "guarantee" ? "bg-background text-foreground shadow-sm" : ""}`}>
             <Shield className="h-3.5 w-3.5" />Garantia
           </button>
@@ -1469,6 +1468,11 @@ const RestaurantSettings = () => {
             environments={environments.map(e => ({ id: e.id, name: e.name }))}
             addonActive={guaranteeAddonActive}
           />
+        </TabsContent>
+
+        {/* Briefing */}
+        <TabsContent value="briefing">
+          <BriefingSettings restaurantId={restaurant.id} />
         </TabsContent>
 
         {/* Account */}
