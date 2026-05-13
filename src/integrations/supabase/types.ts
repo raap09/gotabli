@@ -394,6 +394,53 @@ export type Database = {
           },
         ]
       }
+      daily_briefing_config: {
+        Row: {
+          channels: string[]
+          created_at: string
+          enabled: boolean
+          id: string
+          large_group_threshold: number
+          last_sent_date: string | null
+          restaurant_id: string
+          send_time: string
+          timezone: string
+          updated_at: string
+        }
+        Insert: {
+          channels?: string[]
+          created_at?: string
+          enabled?: boolean
+          id?: string
+          large_group_threshold?: number
+          last_sent_date?: string | null
+          restaurant_id: string
+          send_time?: string
+          timezone?: string
+          updated_at?: string
+        }
+        Update: {
+          channels?: string[]
+          created_at?: string
+          enabled?: boolean
+          id?: string
+          large_group_threshold?: number
+          last_sent_date?: string | null
+          restaurant_id?: string
+          send_time?: string
+          timezone?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "daily_briefing_config_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: true
+            referencedRelation: "restaurants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       digital_menu_analytics: {
         Row: {
           created_at: string
@@ -2314,6 +2361,7 @@ export type Database = {
           waitlist_entry_id: string
         }[]
       }
+      trigger_daily_briefing: { Args: never; Returns: undefined }
     }
     Enums: {
       addon_status: "trial" | "active" | "cancelled"
