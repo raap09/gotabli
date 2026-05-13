@@ -441,9 +441,11 @@ serve(async (req: Request) => {
       if (token === SUPABASE_SERVICE_ROLE_KEY) {
         authorized = true;
       } else {
-        const sbUser = createClient(SUPABASE_URL, token, {
-          global: { headers: { Authorization: `Bearer ${token}` } },
-        });
+        const sbUser = createClient(
+          Deno.env.get('SUPABASE_URL')!,
+          Deno.env.get('SUPABASE_ANON_KEY')!,
+          { global: { headers: { Authorization: `Bearer ${token}` } } }
+        );
         const { data: userRes } = await sbUser.auth.getUser();
         const userId = userRes?.user?.id;
         if (userId) {
