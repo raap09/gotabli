@@ -1470,6 +1470,11 @@ const RestaurantSettings = () => {
           />
         </TabsContent>
 
+        {/* Briefing */}
+        <TabsContent value="briefing">
+          <BriefingSettings restaurantId={restaurant.id} />
+        </TabsContent>
+
         {/* Account */}
         <TabsContent value="account">
           <AccountSettings userEmail={user?.email ?? ""} />
