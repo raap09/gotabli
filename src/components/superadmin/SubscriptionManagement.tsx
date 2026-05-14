@@ -85,7 +85,6 @@ const SubscriptionManagement = ({ restaurants }: { restaurants: Tables<"restaura
     toast.success(`${founderDialog.name} marcado como Founder!`);
     setFounderDialog(null);
     queryClient.invalidateQueries();
-    fetchData();
   };
 
   const saveAddon = async () => {
