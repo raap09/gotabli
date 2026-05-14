@@ -1,5 +1,5 @@
 import { useEffect, useState, useMemo } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { Card, CardContent } from "@/components/ui/card";
@@ -55,6 +55,7 @@ const OperatingModeBadge = ({ restaurantId, maxCapacity }: { restaurantId: strin
 
 const AdminDashboard = () => {
   const { user, userRole } = useAuth();
+  const { hash } = useLocation();
   const [restaurant, setRestaurant] = useState<Tables<"restaurants"> | null>(null);
   const [reservations, setReservations] = useState<ReservationRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -63,6 +64,17 @@ const AdminDashboard = () => {
   const [linkOpen, setLinkOpen] = useState(false);
 
   const { subscription, isFounder, loading: subLoading } = useSubscription(restaurant?.id ?? null);
+
+  // Scroll to reservations section when sidebar item "Reservas" is clicked
+  useEffect(() => {
+    if (hash === "#reservas") {
+      // Defer to allow paint
+      const t = setTimeout(() => {
+        document.getElementById("section-reservas")?.scrollIntoView({ behavior: "smooth" });
+      }, 50);
+      return () => clearTimeout(t);
+    }
+  }, [hash]);
 
   useEffect(() => {
     if (!user) return;
@@ -440,6 +452,7 @@ const AdminDashboard = () => {
       <GuaranteeMetricsPanel restaurantId={restaurant.id} />
 
       {/* Agenda */}
+      <div id="section-reservas">
       <ReservationAgenda
         reservations={reservations}
         restaurantId={restaurant.id}
@@ -453,6 +466,7 @@ const AdminDashboard = () => {
         publicUrl={publicUrl}
         onCopyLink={copyLink}
       />
+      </div>
 
       {/* Pending confirmation modal */}
       <Dialog open={pendingModalOpen} onOpenChange={setPendingModalOpen}>
