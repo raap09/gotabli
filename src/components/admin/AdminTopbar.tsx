@@ -1,6 +1,9 @@
-import { Menu } from "lucide-react";
+import { Menu, Plus, User as UserIcon, LogOut } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { useUserRestaurant } from "@/hooks/useUserRestaurant";
+import { useNewReservation } from "@/contexts/NewReservationContext";
 
 interface AdminTopbarProps {
   onMenuClick: () => void;
@@ -20,6 +23,30 @@ const initialsFrom = (name: string | undefined, email: string | undefined): stri
 const AdminTopbar = ({ onMenuClick }: AdminTopbarProps) => {
   const { user } = useAuth();
   const { restaurant } = useUserRestaurant();
+  const { signOut } = useAuth();
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const { openNewReservation } = useNewReservation();
+
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onDocClick = (e: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+        setMenuOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", onDocClick);
+    return () => document.removeEventListener("mousedown", onDocClick);
+  }, [menuOpen]);
+
+  const handleSignOut = async () => {
+    setMenuOpen(false);
+    await signOut();
+    navigate("/");
+  };
 
   const fullName = (user?.user_metadata as any)?.full_name as string | undefined;
   const initials = initialsFrom(fullName, user?.email ?? undefined);
@@ -57,6 +84,22 @@ const AdminTopbar = ({ onMenuClick }: AdminTopbarProps) => {
 
       {/* Right side */}
       <div className="ml-auto flex items-center gap-3">
+        {pathname === "/admin" && (
+          <button
+            type="button"
+            onClick={openNewReservation}
+            className="inline-flex items-center gap-1.5 rounded-md text-white transition-colors hover:bg-[#B83710]"
+            style={{
+              background: "#D84315",
+              padding: "6px 14px",
+              fontSize: 13,
+              fontWeight: 500,
+            }}
+          >
+            <Plus size={14} strokeWidth={2} />
+            <span>Nova Reserva</span>
+          </button>
+        )}
         {restaurant?.name && (
           <span
             className="hidden md:inline-flex items-center text-[12px] text-white/80"
@@ -71,12 +114,49 @@ const AdminTopbar = ({ onMenuClick }: AdminTopbarProps) => {
             <span className="truncate">{restaurant.name}</span>
           </span>
         )}
-        <div
-          className="flex h-7 w-7 items-center justify-center rounded-full text-white"
-          style={{ background: "#D84315", fontSize: 11, fontWeight: 600 }}
-          aria-label={fullName || user?.email || "Usuário"}
-        >
-          {initials}
+        <div ref={menuRef} className="relative">
+          <button
+            type="button"
+            onClick={() => setMenuOpen((v) => !v)}
+            className="flex h-7 w-7 items-center justify-center rounded-full text-white focus:outline-none focus:ring-2 focus:ring-white/30"
+            style={{ background: "#D84315", fontSize: 11, fontWeight: 600 }}
+            aria-label={fullName || user?.email || "Usuário"}
+            aria-haspopup="menu"
+            aria-expanded={menuOpen}
+          >
+            {initials}
+          </button>
+          {menuOpen && (
+            <div
+              role="menu"
+              className="absolute right-0 top-[calc(100%+6px)] z-50 min-w-[160px] overflow-hidden rounded-md bg-white text-foreground shadow-md"
+              style={{ border: "0.5px solid rgba(0,0,0,0.12)" }}
+            >
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setMenuOpen(false);
+                  navigate("/admin/settings#conta");
+                }}
+                className="flex w-full items-center gap-2 hover:bg-secondary"
+                style={{ padding: "8px 14px", fontSize: 13 }}
+              >
+                <UserIcon size={14} strokeWidth={1.75} />
+                Perfil
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={handleSignOut}
+                className="flex w-full items-center gap-2 text-destructive hover:bg-secondary"
+                style={{ padding: "8px 14px", fontSize: 13 }}
+              >
+                <LogOut size={14} strokeWidth={1.75} />
+                Sair
+              </button>
+            </div>
+          )}
         </div>
       </div>
     </header>
