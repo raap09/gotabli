@@ -310,7 +310,27 @@ async function sendBriefing(sbAdmin: any, cfg: any, today: string, _opts: { isFo
 
   // ---- WhatsApp ----
   if (channels.includes("whatsapp")) {
-    const recipient = ctx.ownerProfile?.phone || ctx.restaurant?.phone;
+    // Resolve recipient: establishment_config.phone → restaurants.phone → profiles.phone
+    const pickPhone = (v: unknown): string | null => {
+      if (typeof v !== "string") return null;
+      const t = v.trim();
+      return t.length > 0 ? t : null;
+    };
+    let estPhone: string | null = null;
+    try {
+      const { data: estCfg } = await sbAdmin
+        .from("establishment_config")
+        .select("config")
+        .eq("establishment_id", cfg.restaurant_id)
+        .maybeSingle();
+      estPhone = pickPhone((estCfg?.config as any)?.phone);
+    } catch (_e) {
+      estPhone = null;
+    }
+    const recipient =
+      estPhone ||
+      pickPhone(ctx.restaurant?.phone) ||
+      pickPhone(ctx.ownerProfile?.phone);
     if (!recipient) {
       console.warn(`[briefing] no phone for restaurant ${cfg.restaurant_id}`);
     } else {
@@ -318,11 +338,50 @@ async function sendBriefing(sbAdmin: any, cfg: any, today: string, _opts: { isFo
         const SID = Deno.env.get("TWILIO_ACCOUNT_SID");
         const TOKEN = Deno.env.get("TWILIO_AUTH_TOKEN");
         const FROM = Deno.env.get("TWILIO_WHATSAPP_NUMBER");
+        const CONTENT_SID = Deno.env.get("BRIEFING_WHATSAPP_CONTENT_SID");
         if (!SID || !TOKEN || !FROM) throw new Error("Twilio credentials not configured");
 
         const toNumber = recipient.startsWith("+") ? recipient : `+55${recipient.replace(/\D/g, "")}`;
         const fromNumber = FROM.startsWith("whatsapp:") ? FROM : `whatsapp:${FROM}`;
-        const text = buildWhatsAppText(ctx);
+
+        let body: URLSearchParams;
+        if (CONTENT_SID) {
+          const dateStr = formatDateBR(ctx.cfg.timezone);
+          const s = buildSummary(ctx);
+          const alerts = buildAlerts(ctx);
+          const capacityStr =
+            s.cap && s.cap > 0
+              ? `${s.people}/${s.cap} (${Math.round((s.people / s.cap) * 100)}%)`
+              : `${s.people} pessoas`;
+          const alertStr =
+            alerts.length > 0
+              ? `⚠️ ${alerts.length} alerta(s) — abra a agenda`
+              : "Sem alertas";
+          const contentVariables = JSON.stringify({
+            "1": ctx.restaurant.name,
+            "2": dateStr,
+            "3": String(s.total),
+            "4": String(s.confirmed),
+            "5": String(s.pending),
+            "6": capacityStr,
+            "7": alertStr,
+          });
+          body = new URLSearchParams({
+            From: fromNumber,
+            To: `whatsapp:${toNumber}`,
+            ContentSid: CONTENT_SID,
+            ContentVariables: contentVariables,
+          });
+        } else {
+          console.warn(
+            "BRIEFING_WHATSAPP_CONTENT_SID não configurado, usando freeform (só funciona dentro da janela de 24h)"
+          );
+          body = new URLSearchParams({
+            From: fromNumber,
+            To: `whatsapp:${toNumber}`,
+            Body: buildWhatsAppText(ctx),
+          });
+        }
 
         const twRes = await fetch(
           `https://api.twilio.com/2010-04-01/Accounts/${SID}/Messages.json`,
@@ -332,11 +391,7 @@ async function sendBriefing(sbAdmin: any, cfg: any, today: string, _opts: { isFo
               Authorization: `Basic ${btoa(`${SID}:${TOKEN}`)}`,
               "Content-Type": "application/x-www-form-urlencoded",
             },
-            body: new URLSearchParams({
-              From: fromNumber,
-              To: `whatsapp:${toNumber}`,
-              Body: text,
-            }).toString(),
+            body: body.toString(),
           }
         );
         if (!twRes.ok) {
