@@ -1,19 +1,27 @@
-import { useState } from "react";
-import { Outlet } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Outlet, useLocation } from "react-router-dom";
 import AdminTopbar from "./AdminTopbar";
 import AdminSidebar from "./AdminSidebar";
+import { NewReservationProvider } from "@/contexts/NewReservationContext";
 
 const AdminLayout = () => {
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const { pathname } = useLocation();
+
+  useEffect(() => {
+    setDrawerOpen(false);
+  }, [pathname]);
 
   return (
-    <div className="min-h-screen bg-background">
-      <AdminTopbar onMenuClick={() => setDrawerOpen((v) => !v)} />
-      <AdminSidebar isOpen={drawerOpen} onClose={() => setDrawerOpen(false)} />
-      <main className="pt-14 md:ml-[220px]">
-        <Outlet />
-      </main>
-    </div>
+    <NewReservationProvider>
+      <div className="min-h-screen bg-background">
+        <AdminTopbar onMenuClick={() => setDrawerOpen((v) => !v)} />
+        <AdminSidebar isOpen={drawerOpen} onClose={() => setDrawerOpen(false)} />
+        <main className="pt-14 md:ml-[220px]">
+          <Outlet />
+        </main>
+      </div>
+    </NewReservationProvider>
   );
 };
 

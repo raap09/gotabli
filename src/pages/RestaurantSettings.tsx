@@ -11,10 +11,8 @@ import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { ChevronDown } from "lucide-react";
 import { toast } from "sonner";
-import { ArrowLeft, Plus, Trash2, Save, Copy, Link2, Info, Mail, MessageSquare, Bell, Sparkles, Shield, User, Building2, LayoutGrid, BookOpen } from "lucide-react";
+import { Plus, Trash2, Save, Copy, Link2, Info, Mail, MessageSquare, Bell, Sparkles, Shield, User, Building2, LayoutGrid, BookOpen } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import ImageUpload from "@/components/ImageUpload";
@@ -169,17 +167,44 @@ const RestaurantSettings = () => {
   const [adminPhone, setAdminPhone] = useState("");
   const [guaranteeAddonActive, setGuaranteeAddonActive] = useState(false);
   const [activeTab, setActiveTab] = useState("general");
+  type TopTab = "estabelecimento" | "capacidade" | "regras" | "comunicacao" | "garantia" | "conta";
+  const HASH_TO_TOP: Record<string, TopTab> = {
+    "#estabelecimento": "estabelecimento",
+    "#capacidade": "capacidade",
+    "#regras": "regras",
+    "#comunicacao": "comunicacao",
+    "#garantia": "garantia",
+    "#conta": "conta",
+  };
+  const [topTab, setTopTab] = useState<TopTab>(() => HASH_TO_TOP[hash] ?? "estabelecimento");
 
-  // When sidebar item "Comunicação" is clicked, open the communication tab and scroll into view
+  // Sync top tab with URL hash (sidebar deep-links: #comunicacao, etc.)
   useEffect(() => {
-    if (hash === "#comunicacao") {
-      setActiveTab("communication");
-      const t = setTimeout(() => {
-        document.getElementById("group-comunicacao")?.scrollIntoView({ behavior: "smooth" });
-      }, 80);
-      return () => clearTimeout(t);
-    }
+    const next = HASH_TO_TOP[hash];
+    if (next && next !== topTab) setTopTab(next);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hash]);
+
+  const handleTopTabChange = (next: TopTab) => {
+    setTopTab(next);
+    navigate(`/admin/settings#${next}`, { replace: true });
+    if (next === "comunicacao") {
+      setTimeout(() => document.getElementById("group-comunicacao")?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
+    }
+  };
+
+  // Local component: gates each existing TabsContent panel by the active top tab
+  const Section = ({ value, group, children }: { value: string; group: TopTab; children: React.ReactNode }) => {
+    if (topTab !== group) return null;
+    return (
+      <Tabs value={value}>
+        <TabsContent value={value} forceMount>
+          {children}
+        </TabsContent>
+      </Tabs>
+    );
+  };
+
 
   const [form, setForm] = useState({
     name: "",
@@ -643,15 +668,46 @@ const RestaurantSettings = () => {
   const modeInfo = MODE_INFO[operatingMode];
 
   return (
-    <div className="container max-w-3xl py-12">
-      <div className="mb-8 flex items-center gap-4">
-        <Button variant="ghost" size="icon" onClick={() => navigate("/admin")}>
-          <ArrowLeft className="h-5 w-5" />
-        </Button>
-        <div>
-          <h1 className="font-serif text-3xl font-bold">Configurações</h1>
-          <p className="text-muted-foreground">{restaurant.name}</p>
-        </div>
+    <div className="container max-w-3xl py-8">
+      <div className="mb-4">
+        <h1 className="font-semibold" style={{ fontSize: 20, color: "#1C1C1C" }}>Configurações</h1>
+        <p className="text-[13px] text-muted-foreground">{restaurant.name}</p>
+      </div>
+
+      {/* Sticky horizontal tab bar */}
+      <div
+        className="sticky z-20 -mx-4 mb-6 flex gap-1 overflow-x-auto bg-white px-4"
+        style={{ top: 56, borderBottom: "0.5px solid rgba(0,0,0,0.08)" }}
+      >
+        {([
+          { id: "estabelecimento", label: "Estabelecimento" },
+          { id: "capacidade", label: "Capacidade" },
+          { id: "regras", label: "Regras" },
+          { id: "comunicacao", label: "Comunicação" },
+          { id: "garantia", label: "Garantia" },
+          { id: "conta", label: "Conta" },
+        ] as { id: TopTab; label: string }[]).map((t) => {
+          const active = topTab === t.id;
+          return (
+            <button
+              key={t.id}
+              type="button"
+              id={t.id === "comunicacao" ? "group-comunicacao" : undefined}
+              onClick={() => handleTopTabChange(t.id)}
+              className="whitespace-nowrap text-[13px] transition-colors"
+              style={{
+                padding: "10px 16px",
+                color: active ? "#D84315" : "hsl(var(--muted-foreground))",
+                borderBottom: active ? "2px solid #D84315" : "2px solid transparent",
+                fontWeight: active ? 500 : 400,
+                transitionProperty: "border-color, color",
+                transitionDuration: "120ms",
+              }}
+            >
+              {t.label}
+            </button>
+          );
+        })}
       </div>
 
       {/* Mode selector */}
@@ -691,54 +747,9 @@ const RestaurantSettings = () => {
         </AlertDialogContent>
       </AlertDialog>
 
-      <Tabs value={activeTab} onValueChange={setActiveTab}>
-        {(() => {
-          const TAB_GROUPS = [
-            { name: "Estabelecimento", icon: Building2, items: [{ value: "general", label: "Geral" }, { value: "hours", label: "Horários" }] },
-            { name: "Capacidade", icon: LayoutGrid, items: [{ value: "environments", label: "Ambientes" }, { value: "tables", label: "Mesas" }] },
-            { name: "Regras", icon: BookOpen, items: [{ value: "reservations", label: "Reservas" }, { value: "blocks", label: "Bloqueios" }] },
-            { name: "Comunicação", icon: Bell, items: [{ value: "communication", label: "Notificações" }, { value: "briefing", label: "Briefing" }] },
-          ];
-          const activeItemLabel = (items: { value: string; label: string }[]) => items.find(i => i.value === activeTab);
-          return (
-        <div className="mb-6 inline-flex h-10 items-center gap-1 rounded-md bg-muted p-1 text-muted-foreground">
-          {TAB_GROUPS.map(group => {
-            const active = activeItemLabel(group.items);
-            const Icon = group.icon;
-            return (
-              <DropdownMenu key={group.name}>
-                <DropdownMenuTrigger asChild>
-                  <button
-                    id={group.name === "Comunicação" ? "group-comunicacao" : undefined}
-                    className={`inline-flex items-center gap-1.5 rounded-sm px-3 py-1.5 text-sm font-medium transition-all ${active ? "bg-background text-foreground shadow-sm" : ""}`}
-                  >
-                    <Icon className="h-3.5 w-3.5" />
-                    {active ? `${group.name} · ${active.label}` : group.name}
-                    <ChevronDown className="h-3 w-3 opacity-50" />
-                  </button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="start">
-                  {group.items.map(item => (
-                    <DropdownMenuItem key={item.value} onClick={() => setActiveTab(item.value)} className={activeTab === item.value ? "bg-accent" : ""}>
-                      {item.label}
-                    </DropdownMenuItem>
-                  ))}
-                </DropdownMenuContent>
-              </DropdownMenu>
-            );
-          })}
-          <button onClick={() => setActiveTab("guarantee")} className={`inline-flex items-center gap-1.5 rounded-sm px-3 py-1.5 text-sm font-medium transition-all ${activeTab === "guarantee" ? "bg-background text-foreground shadow-sm" : ""}`}>
-            <Shield className="h-3.5 w-3.5" />Garantia
-          </button>
-          <button onClick={() => setActiveTab("account")} className={`inline-flex items-center gap-1.5 rounded-sm px-3 py-1.5 text-sm font-medium transition-all ${activeTab === "account" ? "bg-background text-foreground shadow-sm" : ""}`}>
-            <User className="h-3.5 w-3.5" />Conta
-          </button>
-        </div>
-          );
-        })()}
-
+      <div>
         {/* General */}
-        <TabsContent value="general">
+        <Section value="general" group="estabelecimento">
           <Card>
             <CardHeader>
               <CardTitle>Informações gerais</CardTitle>
@@ -807,10 +818,10 @@ const RestaurantSettings = () => {
               </Button>
             </CardContent>
           </Card>
-        </TabsContent>
+        </Section>
 
         {/* Reservations */}
-        <TabsContent value="reservations">
+        <Section value="reservations" group="regras">
           <Card>
             <CardHeader>
               <CardTitle>Configurações de reservas</CardTitle>
@@ -908,10 +919,10 @@ const RestaurantSettings = () => {
               </Button>
             </CardContent>
           </Card>
-        </TabsContent>
+        </Section>
 
         {/* Hours */}
-        <TabsContent value="hours">
+        <Section value="hours" group="estabelecimento">
           <Card>
             <CardHeader>
               <CardTitle>Dias e horários de reservas</CardTitle>
@@ -957,10 +968,10 @@ const RestaurantSettings = () => {
               </Button>
             </CardContent>
           </Card>
-        </TabsContent>
+        </Section>
 
         {/* Environments */}
-        <TabsContent value="environments">
+        <Section value="environments" group="capacidade">
           <Card>
             <CardHeader>
               <CardTitle>Ambientes</CardTitle>
@@ -1044,10 +1055,10 @@ const RestaurantSettings = () => {
               </div>
             </CardContent>
           </Card>
-        </TabsContent>
+        </Section>
 
         {/* Tables */}
-        <TabsContent value="tables">
+        <Section value="tables" group="capacidade">
           <Card>
             <CardHeader>
               <CardTitle>Mesas</CardTitle>
@@ -1127,10 +1138,10 @@ const RestaurantSettings = () => {
               </div>
             </CardContent>
           </Card>
-        </TabsContent>
+        </Section>
 
         {/* Blocked slots */}
-        <TabsContent value="blocks">
+        <Section value="blocks" group="regras">
           <Card>
             <CardHeader>
               <CardTitle>Bloqueios de horário</CardTitle>
@@ -1198,10 +1209,10 @@ const RestaurantSettings = () => {
               </div>
             </CardContent>
           </Card>
-        </TabsContent>
+        </Section>
 
         {/* Communication channels */}
-        <TabsContent value="communication">
+        <Section value="communication" group="comunicacao">
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2"><Bell className="h-5 w-5" />Canais de comunicação</CardTitle>
@@ -1495,27 +1506,27 @@ const RestaurantSettings = () => {
               </Button>
             </CardContent>
           </Card>
-        </TabsContent>
+        </Section>
 
         {/* Guarantee */}
-        <TabsContent value="guarantee">
+        <Section value="guarantee" group="garantia">
           <GuaranteeSettings
             restaurantId={restaurant.id}
             environments={environments.map(e => ({ id: e.id, name: e.name }))}
             addonActive={guaranteeAddonActive}
           />
-        </TabsContent>
+        </Section>
 
         {/* Briefing */}
-        <TabsContent value="briefing">
+        <Section value="briefing" group="comunicacao">
           <BriefingSettings restaurantId={restaurant.id} />
-        </TabsContent>
+        </Section>
 
         {/* Account */}
-        <TabsContent value="account">
+        <Section value="account" group="conta">
           <AccountSettings userEmail={user?.email ?? ""} />
-        </TabsContent>
-      </Tabs>
+        </Section>
+      </div>
     </div>
   );
 };

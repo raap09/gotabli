@@ -242,9 +242,6 @@ const CustomerManagement = () => {
   return (
     <div className="container py-12">
       <div className="mb-8 flex items-center gap-4">
-        <Button variant="ghost" size="icon" onClick={() => navigate("/admin")}>
-          <ArrowLeft className="h-5 w-5" />
-        </Button>
         <div>
           <h1 className="font-serif text-3xl font-bold">Clientes</h1>
           <p className="text-muted-foreground">{customers.length} clientes cadastrados</p>

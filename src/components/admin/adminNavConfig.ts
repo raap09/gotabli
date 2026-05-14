@@ -8,6 +8,7 @@ import {
   BookOpen,
   MessageSquare,
   Settings,
+  CreditCard,
   type LucideIcon,
 } from "lucide-react";
 
@@ -104,6 +105,12 @@ export const ADMIN_NAV: AdminNavGroup[] = [
         to: "/admin/settings",
         icon: Settings,
         matchActive: (p, h) => p.startsWith("/admin/settings") && h !== "#comunicacao",
+      },
+      {
+        label: "Plano",
+        to: "/admin/subscription",
+        icon: CreditCard,
+        matchActive: (p) => p === "/admin/subscription",
       },
     ],
   },

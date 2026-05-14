@@ -7,8 +7,8 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import {
-  Users, Settings, UsersRound, BarChart3, Link2, Copy, CreditCard,
-  Check, X, ChevronDown, Clock, Percent, CalendarCheck, ExternalLink, Sparkles, QrCode,
+  Users, Link2, Copy, CreditCard,
+  Check, X, ChevronDown, Clock, Percent, CalendarCheck, ExternalLink,
 } from "lucide-react";
 import { toast } from "sonner";
 import ManualReservationForm from "@/components/ManualReservationForm";
@@ -21,6 +21,7 @@ import { trackEvent } from "@/lib/analytics";
 import { useSubscription } from "@/hooks/useSubscription";
 import OnboardingResumeBanner from "@/components/OnboardingResumeBanner";
 import PendingSetupBanner from "@/components/PendingSetupBanner";
+import { useNewReservation } from "@/contexts/NewReservationContext";
 
 type ReservationRow = Tables<"reservations">;
 
@@ -56,6 +57,7 @@ const OperatingModeBadge = ({ restaurantId, maxCapacity }: { restaurantId: strin
 const AdminDashboard = () => {
   const { user, userRole } = useAuth();
   const { hash } = useLocation();
+  const { openSignal } = useNewReservation();
   const [restaurant, setRestaurant] = useState<Tables<"restaurants"> | null>(null);
   const [reservations, setReservations] = useState<ReservationRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -306,49 +308,12 @@ const AdminDashboard = () => {
           <OperatingModeBadge restaurantId={restaurant.id} maxCapacity={maxCapacity} />
         </div>
         <div className="flex gap-2">
-          <Link to="/admin/experiences">
-            <Button variant="outline" size="sm" className="gap-1.5">
-              <Sparkles className="h-4 w-4" />
-              <span className="hidden sm:inline">Experiências</span>
-            </Button>
-          </Link>
-          <Link to="/admin/menu-digital">
-            <Button variant="outline" size="sm" className="gap-1.5">
-              <QrCode className="h-4 w-4" />
-              <span className="hidden sm:inline">Menu Digital</span>
-            </Button>
-          </Link>
-          <Link to="/admin/waitlist">
-            <Button variant="outline" size="sm" className="gap-1.5">
-              <Sparkles className="h-4 w-4" />
-              <span className="hidden sm:inline">Fila</span>
-            </Button>
-          </Link>
-          <Link to="/admin/analytics">
-            <Button variant="outline" size="sm" className="gap-1.5">
-              <BarChart3 className="h-4 w-4" />
-              <span className="hidden sm:inline">Relatórios</span>
-            </Button>
-          </Link>
-          <Link to="/admin/customers">
-            <Button variant="outline" size="sm" className="gap-1.5">
-              <UsersRound className="h-4 w-4" />
-              <span className="hidden sm:inline">Clientes</span>
-            </Button>
-          </Link>
-          <Link to="/admin/subscription">
-            <Button variant="outline" size="sm" className="gap-1.5">
-              <CreditCard className="h-4 w-4" />
-              <span className="hidden sm:inline">Plano</span>
-            </Button>
-          </Link>
-          <Link to="/admin/settings">
-            <Button variant="outline" size="sm" className="gap-1.5">
-              <Settings className="h-4 w-4" />
-              <span className="hidden sm:inline">Configurações</span>
-            </Button>
-          </Link>
-          <ManualReservationForm restaurant={restaurant} onCreated={refreshReservations} />
+          <ManualReservationForm
+            restaurant={restaurant}
+            onCreated={refreshReservations}
+            openSignal={openSignal}
+            hideTrigger
+          />
         </div>
       </div>
 
