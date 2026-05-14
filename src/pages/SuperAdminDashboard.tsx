@@ -1,5 +1,6 @@
 import { useState, useMemo } from "react";
 import { Link } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -43,6 +44,7 @@ const statusBadge: Record<string, "default" | "secondary" | "destructive" | "out
 
 const SuperAdminDashboard = () => {
   const { user } = useAuth();
+  const queryClient = useQueryClient();
   const {
     loading,
     restaurants,
@@ -106,7 +108,7 @@ const SuperAdminDashboard = () => {
     }
 
     toast.success(`Restaurante ${statusLabels[status]?.toLowerCase()}`);
-    window.location.reload();
+    queryClient.invalidateQueries();
   };
 
   const filtered = restaurants.filter((r) => {

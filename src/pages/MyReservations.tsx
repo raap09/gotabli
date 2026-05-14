@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -121,9 +122,9 @@ const MagicLinkForm = () => {
           </form>
           <p className="mt-4 text-center text-xs text-muted-foreground">
             Tem conta com senha?{" "}
-            <a href="/login" className="font-medium text-primary underline underline-offset-2">
+            <Link to="/login" className="font-medium text-primary underline underline-offset-2">
               Entrar
-            </a>
+            </Link>
           </p>
         </CardContent>
       </Card>
