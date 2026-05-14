@@ -192,7 +192,7 @@ const RestaurantSettings = () => {
   );
 
   const [newTable, setNewTable] = useState({ table_number: "", capacity: 4, min_capacity: 1, environment_id: "" });
-  const [newBlock, setNewBlock] = useState({ date: "", time_slot: "", end_time: "", reason: "" });
+  const [newBlock, setNewBlock] = useState({ date: "", time_slot: "", end_time: "", reason: "", environment_id: "" });
   const [newEnv, setNewEnv] = useState({ name: "", description: "", max_capacity: "" });
 
   // Operating mode from establishment_config
@@ -608,9 +608,10 @@ const RestaurantSettings = () => {
       time_slot: newBlock.time_slot || null,
       end_time: newBlock.end_time || null,
       reason: newBlock.reason.trim() || null,
+      environment_id: newBlock.environment_id || null,
     }).select().single();
     if (error) toast.error("Erro ao criar bloqueio");
-    else { toast.success("Bloqueio criado"); setBlockedSlots((prev) => [...prev, data]); setNewBlock({ date: "", time_slot: "", end_time: "", reason: "" }); }
+    else { toast.success("Bloqueio criado"); setBlockedSlots((prev) => [...prev, data]); setNewBlock({ date: "", time_slot: "", end_time: "", reason: "", environment_id: "" }); }
   };
 
   const handleDeleteBlock = async (id: string) => {
@@ -1128,6 +1129,11 @@ const RestaurantSettings = () => {
                       <div>
                         <span className="font-medium">{b.date}</span>
                         {b.time_slot && <span className="ml-2 text-sm text-muted-foreground">{b.time_slot}{b.end_time ? ` - ${b.end_time}` : ""}</span>}
+                        <span className="ml-2 text-xs rounded-full border px-2 py-0.5 text-muted-foreground">
+                          {(b as any).environment_id
+                            ? (environments.find((e) => e.id === (b as any).environment_id)?.name ?? "Ambiente")
+                            : "Restaurante inteiro"}
+                        </span>
                         {b.reason && <span className="ml-2 text-xs text-muted-foreground">({b.reason})</span>}
                       </div>
                       <Button variant="ghost" size="icon" onClick={() => handleDeleteBlock(b.id)}>
@@ -1155,6 +1161,21 @@ const RestaurantSettings = () => {
                     <Input type="time" value={newBlock.end_time} onChange={(e) => setNewBlock((f) => ({ ...f, end_time: e.target.value }))} />
                   </div>
                 </div>
+                {operatingMode !== "establishment" && environments.length > 0 && (
+                  <div className="space-y-1">
+                    <Label className="text-xs">Aplicar a</Label>
+                    <select
+                      className="w-full rounded-md border bg-background px-3 py-2 text-sm"
+                      value={newBlock.environment_id}
+                      onChange={(e) => setNewBlock((f) => ({ ...f, environment_id: e.target.value }))}
+                    >
+                      <option value="">Todo o restaurante</option>
+                      {environments.map((env) => (
+                        <option key={env.id} value={env.id}>{env.name}</option>
+                      ))}
+                    </select>
+                  </div>
+                )}
                 <div className="flex gap-3">
                   <Input value={newBlock.reason} onChange={(e) => setNewBlock((f) => ({ ...f, reason: e.target.value }))} placeholder="Motivo (opcional)" className="flex-1" maxLength={100} />
                   <Button onClick={handleAddBlock} disabled={!newBlock.date} className="gap-1"><Plus className="h-4 w-4" />Bloquear</Button>
