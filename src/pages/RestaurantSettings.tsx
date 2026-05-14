@@ -167,17 +167,44 @@ const RestaurantSettings = () => {
   const [adminPhone, setAdminPhone] = useState("");
   const [guaranteeAddonActive, setGuaranteeAddonActive] = useState(false);
   const [activeTab, setActiveTab] = useState("general");
+  type TopTab = "estabelecimento" | "capacidade" | "regras" | "comunicacao" | "garantia" | "conta";
+  const HASH_TO_TOP: Record<string, TopTab> = {
+    "#estabelecimento": "estabelecimento",
+    "#capacidade": "capacidade",
+    "#regras": "regras",
+    "#comunicacao": "comunicacao",
+    "#garantia": "garantia",
+    "#conta": "conta",
+  };
+  const [topTab, setTopTab] = useState<TopTab>(() => HASH_TO_TOP[hash] ?? "estabelecimento");
 
-  // When sidebar item "Comunicação" is clicked, open the communication tab and scroll into view
+  // Sync top tab with URL hash (sidebar deep-links: #comunicacao, etc.)
   useEffect(() => {
-    if (hash === "#comunicacao") {
-      setActiveTab("communication");
-      const t = setTimeout(() => {
-        document.getElementById("group-comunicacao")?.scrollIntoView({ behavior: "smooth" });
-      }, 80);
-      return () => clearTimeout(t);
-    }
+    const next = HASH_TO_TOP[hash];
+    if (next && next !== topTab) setTopTab(next);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hash]);
+
+  const handleTopTabChange = (next: TopTab) => {
+    setTopTab(next);
+    navigate(`/admin/settings#${next}`, { replace: true });
+    if (next === "comunicacao") {
+      setTimeout(() => document.getElementById("group-comunicacao")?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
+    }
+  };
+
+  // Local component: gates each existing TabsContent panel by the active top tab
+  const Section = ({ value, group, children }: { value: string; group: TopTab; children: React.ReactNode }) => {
+    if (topTab !== group) return null;
+    return (
+      <Tabs value={value}>
+        <TabsContent value={value} forceMount>
+          {children}
+        </TabsContent>
+      </Tabs>
+    );
+  };
+
 
   const [form, setForm] = useState({
     name: "",
