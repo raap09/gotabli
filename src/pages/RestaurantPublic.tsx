@@ -1,5 +1,5 @@
 import { useEffect, useState, useMemo, useCallback } from "react";
-import { useParams, useSearchParams, useNavigate } from "react-router-dom";
+import { Link, useParams, useSearchParams, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { useAvailability } from "@/hooks/useAvailability";
@@ -566,7 +566,7 @@ const RestaurantPublic = () => {
         <div className="mt-8 w-full space-y-3">
           {user ? (
             <Button variant="outline" className="w-full" asChild>
-              <a href="/my-reservations">Ver minhas reservas</a>
+              <Link to="/my-reservations">Ver minhas reservas</Link>
             </Button>
           ) : (
             <>
@@ -585,9 +585,9 @@ const RestaurantPublic = () => {
               </Button>
               <p className="text-xs text-muted-foreground">
                 Quer acompanhar suas reservas?{" "}
-                <a href="/signup" className="font-medium text-primary underline underline-offset-2">
+                <Link to="/signup" className="font-medium text-primary underline underline-offset-2">
                   Crie sua conta
-                </a>
+                </Link>
               </p>
             </>
           )}
