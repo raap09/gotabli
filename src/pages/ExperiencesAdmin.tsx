@@ -238,9 +238,6 @@ const ExperiencesAdmin = () => {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <Link to="/admin">
-            <Button variant="ghost" size="icon"><ArrowLeft className="h-5 w-5" /></Button>
-          </Link>
           <div>
             <h1 className="font-serif text-2xl font-bold flex items-center gap-2">
               <Sparkles className="h-6 w-6 text-primary" />
