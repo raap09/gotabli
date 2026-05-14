@@ -1526,7 +1526,7 @@ const RestaurantSettings = () => {
         <Section value="account" group="conta">
           <AccountSettings userEmail={user?.email ?? ""} />
         </Section>
-      </Tabs>
+      </div>
     </div>
   );
 };
