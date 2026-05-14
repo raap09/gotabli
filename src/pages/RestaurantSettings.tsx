@@ -1,6 +1,6 @@
 import { useEffect, useState, useRef, FormEvent, useMemo } from "react";
 import { trackEvent } from "@/lib/analytics";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
@@ -157,6 +157,7 @@ const AccountSettings = ({ userEmail }: { userEmail: string }) => {
 const RestaurantSettings = () => {
   const { user, userRole } = useAuth();
   const navigate = useNavigate();
+  const { hash } = useLocation();
   const [restaurant, setRestaurant] = useState<Tables<"restaurants"> | null>(null);
   const [tables, setTables] = useState<Tables<"tables">[]>([]);
   const [environments, setEnvironments] = useState<(Tables<"environments"> & { max_capacity?: number | null })[]>([]);
@@ -168,6 +169,17 @@ const RestaurantSettings = () => {
   const [adminPhone, setAdminPhone] = useState("");
   const [guaranteeAddonActive, setGuaranteeAddonActive] = useState(false);
   const [activeTab, setActiveTab] = useState("general");
+
+  // When sidebar item "Comunicação" is clicked, open the communication tab and scroll into view
+  useEffect(() => {
+    if (hash === "#comunicacao") {
+      setActiveTab("communication");
+      const t = setTimeout(() => {
+        document.getElementById("group-comunicacao")?.scrollIntoView({ behavior: "smooth" });
+      }, 80);
+      return () => clearTimeout(t);
+    }
+  }, [hash]);
 
   const [form, setForm] = useState({
     name: "",
@@ -696,7 +708,10 @@ const RestaurantSettings = () => {
             return (
               <DropdownMenu key={group.name}>
                 <DropdownMenuTrigger asChild>
-                  <button className={`inline-flex items-center gap-1.5 rounded-sm px-3 py-1.5 text-sm font-medium transition-all ${active ? "bg-background text-foreground shadow-sm" : ""}`}>
+                  <button
+                    id={group.name === "Comunicação" ? "group-comunicacao" : undefined}
+                    className={`inline-flex items-center gap-1.5 rounded-sm px-3 py-1.5 text-sm font-medium transition-all ${active ? "bg-background text-foreground shadow-sm" : ""}`}
+                  >
                     <Icon className="h-3.5 w-3.5" />
                     {active ? `${group.name} · ${active.label}` : group.name}
                     <ChevronDown className="h-3 w-3 opacity-50" />

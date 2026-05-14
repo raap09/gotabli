@@ -8,6 +8,7 @@ import MainLayout from "@/components/MainLayout";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import OnboardingGuard from "@/components/OnboardingGuard";
 import OnboardingRoute from "@/components/OnboardingRoute";
+import AdminLayout from "@/components/admin/AdminLayout";
 import Index from "./pages/Index";
 import Login from "./pages/Login";
 import Signup from "./pages/Signup";
@@ -48,6 +49,18 @@ const App = () => (
             {/* Onboarding route — clean, outside MainLayout */}
             <Route path="/admin/onboarding" element={<OnboardingRoute />} />
 
+            {/* Admin shell — sidebar + topbar, outside MainLayout */}
+            <Route element={<AdminLayout />}>
+              <Route path="/admin" element={<OnboardingGuard><AdminDashboard /></OnboardingGuard>} />
+              <Route path="/admin/settings" element={<OnboardingGuard><RestaurantSettings /></OnboardingGuard>} />
+              <Route path="/admin/customers" element={<OnboardingGuard><CustomerManagement /></OnboardingGuard>} />
+              <Route path="/admin/analytics" element={<OnboardingGuard><RestaurantAnalytics /></OnboardingGuard>} />
+              <Route path="/admin/subscription" element={<OnboardingGuard><SubscriptionPage /></OnboardingGuard>} />
+              <Route path="/admin/waitlist" element={<OnboardingGuard><WaitlistPage /></OnboardingGuard>} />
+              <Route path="/admin/menu-digital" element={<OnboardingGuard><DigitalMenuAdmin /></OnboardingGuard>} />
+              <Route path="/admin/experiences" element={<OnboardingGuard><ExperiencesAdmin /></OnboardingGuard>} />
+            </Route>
+
             <Route element={<MainLayout />}>
               {/* Public routes */}
               <Route path="/" element={<Index />} />
@@ -63,16 +76,6 @@ const App = () => (
               <Route path="/menu/:slug" element={<DigitalMenuPublic />} />
               <Route path="/restaurants/:id" element={<RestaurantDetail />} />
               <Route path="/my-reservations" element={<MyReservations />} />
-
-              {/* Admin routes — guarded by OnboardingGuard */}
-              <Route path="/admin" element={<OnboardingGuard><AdminDashboard /></OnboardingGuard>} />
-              <Route path="/admin/settings" element={<OnboardingGuard><RestaurantSettings /></OnboardingGuard>} />
-              <Route path="/admin/customers" element={<OnboardingGuard><CustomerManagement /></OnboardingGuard>} />
-              <Route path="/admin/analytics" element={<OnboardingGuard><RestaurantAnalytics /></OnboardingGuard>} />
-              <Route path="/admin/subscription" element={<OnboardingGuard><SubscriptionPage /></OnboardingGuard>} />
-              <Route path="/admin/waitlist" element={<OnboardingGuard><WaitlistPage /></OnboardingGuard>} />
-              <Route path="/admin/menu-digital" element={<OnboardingGuard><DigitalMenuAdmin /></OnboardingGuard>} />
-              <Route path="/admin/experiences" element={<OnboardingGuard><ExperiencesAdmin /></OnboardingGuard>} />
 
               {/* Register restaurant — protected but no onboarding guard */}
               <Route path="/register-restaurant" element={<ProtectedRoute><RegisterRestaurant /></ProtectedRoute>} />
