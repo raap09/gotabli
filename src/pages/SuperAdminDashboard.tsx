@@ -44,6 +44,7 @@ const statusBadge: Record<string, "default" | "secondary" | "destructive" | "out
 
 const SuperAdminDashboard = () => {
   const { user } = useAuth();
+  const queryClient = useQueryClient();
   const {
     loading,
     restaurants,
@@ -107,7 +108,7 @@ const SuperAdminDashboard = () => {
     }
 
     toast.success(`Restaurante ${statusLabels[status]?.toLowerCase()}`);
-    window.location.reload();
+    queryClient.invalidateQueries();
   };
 
   const filtered = restaurants.filter((r) => {
