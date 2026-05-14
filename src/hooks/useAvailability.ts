@@ -111,7 +111,21 @@ export const useAvailability = ({
 
   const isSlotBlocked = useCallback((slot: string): boolean => {
     const slotMin = timeToMin(slot);
+    // Only global blocks (environment_id === null) hide the slot entirely.
     return blockedSlots.some((b) => {
+      if ((b as any).environment_id) return false;
+      if (!b.time_slot) return true;
+      const blockStart = timeToMin(b.time_slot);
+      const blockEnd = b.end_time ? timeToMin(b.end_time) : blockStart + 30;
+      return slotMin >= blockStart && slotMin < blockEnd;
+    });
+  }, [blockedSlots]);
+
+  /** True if a given environment is blocked at the given slot. */
+  const isEnvBlocked = useCallback((slot: string, envId: string): boolean => {
+    const slotMin = timeToMin(slot);
+    return blockedSlots.some((b) => {
+      if ((b as any).environment_id !== envId) return false;
       if (!b.time_slot) return true;
       const blockStart = timeToMin(b.time_slot);
       const blockEnd = b.end_time ? timeToMin(b.end_time) : blockStart + 30;
@@ -132,10 +146,13 @@ export const useAvailability = ({
       if (occupiedTableIds.has(t.id)) return false;
       if (t.capacity < peopleCount) return false;
       if (envId && t.environment_id !== envId) return false;
+      // Tables attached to a blocked environment are unavailable.
+      // Tables with environment_id === null are only affected by global blocks.
+      if (t.environment_id && isEnvBlocked(slot, t.environment_id)) return false;
       if (!envId && hasEnvironments) return true;
       return true;
     });
-  }, [mode, occupancy, tables, peopleCount, tableDurationMinutes, hasEnvironments]);
+  }, [mode, occupancy, tables, peopleCount, tableDurationMinutes, hasEnvironments, isEnvBlocked]);
 
   /** ENVIRONMENTS MODE: get environments with remaining capacity for a slot */
   const getAvailableEnvironmentsForSlot = useCallback((slot: string): typeof environments => {
@@ -148,6 +165,7 @@ export const useAvailability = ({
     if (mode === "environments") {
       const overlapping = getOverlappingOccupancy(occupancy, slot, tableDurationMinutes);
       return environments.filter((env) => {
+        if (isEnvBlocked(slot, env.id)) return false;
         const cap = (env as any).max_capacity as number | null;
         if (cap == null) return true;
         const occupied = overlapping
@@ -157,7 +175,7 @@ export const useAvailability = ({
       });
     }
     return [];
-  }, [mode, environments, occupancy, peopleCount, tableDurationMinutes, getAvailableTablesForSlot, hasEnvironments]);
+  }, [mode, environments, occupancy, peopleCount, tableDurationMinutes, getAvailableTablesForSlot, hasEnvironments, isEnvBlocked]);
 
   /** Get remaining capacity for a slot */
   const getRemainingCapacity = useCallback((slot: string, envId?: string | null): number | null => {
