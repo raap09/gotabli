@@ -145,6 +145,12 @@ export const useWaitlist = ({ restaurantId }: UseWaitlistParams) => {
         return null;
       }
       toast.success(`${data.guest_name} adicionado à fila`);
+
+      // Fire-and-forget: notify guest with status link (email + WhatsApp)
+      supabase.functions
+        .invoke("notify-waitlist-joined", { body: { entryId: (entry as any).id } })
+        .catch((err) => console.error("Waitlist join notification error:", err));
+
       await fetchAll();
       return entry as any as WaitlistEntry;
     },
