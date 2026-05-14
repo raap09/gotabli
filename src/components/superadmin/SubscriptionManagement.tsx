@@ -29,6 +29,7 @@ interface AddonDef {
 }
 
 const SubscriptionManagement = ({ restaurants }: { restaurants: Tables<"restaurants">[] }) => {
+  const queryClient = useQueryClient();
   const [addons, setAddons] = useState<AddonDef[]>([]);
   const [subscriptions, setSubscriptions] = useState<any[]>([]);
   const [restaurantAddons, setRestaurantAddons] = useState<any[]>([]);
@@ -83,7 +84,8 @@ const SubscriptionManagement = ({ restaurants }: { restaurants: Tables<"restaura
     if (error) { toast.error("Erro ao marcar Founder"); return; }
     toast.success(`${founderDialog.name} marcado como Founder!`);
     setFounderDialog(null);
-    window.location.reload();
+    queryClient.invalidateQueries();
+    fetchData();
   };
 
   const saveAddon = async () => {
