@@ -20,6 +20,10 @@ import type { Tables } from "@/integrations/supabase/types";
 interface ManualReservationFormProps {
   restaurant: Tables<"restaurants">;
   onCreated: () => void;
+  /** When this number changes, opens the dialog. Allows external triggers (e.g. topbar). */
+  openSignal?: number;
+  /** When true, hides the built-in trigger button (controlled externally). */
+  hideTrigger?: boolean;
 }
 
 const SOURCE_OPTIONS = [
@@ -35,8 +39,13 @@ const MODE_LABELS: Record<AvailabilityMode, string> = {
   establishment: "Controle global",
 };
 
-const ManualReservationForm = ({ restaurant, onCreated }: ManualReservationFormProps) => {
+const ManualReservationForm = ({ restaurant, onCreated, openSignal, hideTrigger }: ManualReservationFormProps) => {
   const [open, setOpen] = useState(false);
+
+  // External open trigger (e.g. "+ Nova Reserva" in AdminTopbar)
+  useEffect(() => {
+    if (openSignal && openSignal > 0) setOpen(true);
+  }, [openSignal]);
   const [loading, setLoading] = useState(false);
   const [matchedCustomer, setMatchedCustomer] = useState<Tables<"customers"> | null>(null);
   const [envNames, setEnvNames] = useState<Record<string, string>>({});
@@ -182,9 +191,11 @@ const ManualReservationForm = ({ restaurant, onCreated }: ManualReservationFormP
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button className="gap-2"><Plus className="h-4 w-4" />Nova Reserva</Button>
-      </DialogTrigger>
+      {!hideTrigger && (
+        <DialogTrigger asChild>
+          <Button className="gap-2"><Plus className="h-4 w-4" />Nova Reserva</Button>
+        </DialogTrigger>
+      )}
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="font-serif">Nova Reserva Manual</DialogTitle>
