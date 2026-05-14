@@ -38,8 +38,7 @@ import { useAvailability } from "@/hooks/useAvailability";
 const RID = "rest-1";
 const DATE = "2030-06-15"; // a Saturday
 const operatingDays = {
-  // Saturday = 6
-  "6": { open: "12:00", close: "16:00", enabled: true },
+  saturday: { open: "12:00", close: "16:00" },
 } as any;
 
 beforeEach(() => {
