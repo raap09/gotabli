@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { Link, useParams, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
@@ -282,7 +282,7 @@ const RestaurantDetail = () => {
                     </Button>
                     <p className="text-xs text-muted-foreground">
                       Quer acompanhar suas reservas?{" "}
-                      <a href="/signup" className="font-medium text-primary underline underline-offset-2">Crie sua conta</a>
+                      <Link to="/signup" className="font-medium text-primary underline underline-offset-2">Crie sua conta</Link>
                     </p>
                   </div>
                 )}
