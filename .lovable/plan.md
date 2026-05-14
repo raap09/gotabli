@@ -1,48 +1,32 @@
-## Correção de SPA Reload — Prevenção de Recarregamento Completo ao usar "Voltar"
+# Corrigir loading ao retornar para a aba
 
-### Objetivo
-Eliminar navegações via `<a href>` internas e recarregamentos forçados (`window.location.reload()`) que causam remontagem completa da SPA ao usar o botão Voltar do browser.
+## Causa raiz
 
----
+Quando você sai da aba e volta, o Supabase dispara um `TOKEN_REFRESHED` em `supabase.auth.onAuthStateChange`. O handler em `src/contexts/AuthContext.tsx` faz `setUser(session?.user ?? null)` — isso cria uma **nova referência** do objeto `user`, mesmo quando o id é o mesmo.
 
-### Correção 1 — `<a href>` → `<Link to>`
-Substituir cada `<a href="...">` de rota interna pelo componente `<Link to="...">` do `react-router-dom`, preservando classes CSS, conteúdo filho e demais atributos.
+Vários hooks/páginas têm `useEffect` com `[user, ...]` nas dependências e, ao detectar a nova referência, refazem o fetch e voltam para o estado de “loading”:
 
-| Arquivo | Linha | href atual → to |
-|---|---|---|
-| `src/pages/NotFound.tsx` | 16 | `/` |
-| `src/pages/Index.tsx` | 757 | `/signup` |
-| `src/pages/Index.tsx` | 918 | `/signup` |
-| `src/pages/RestaurantPublic.tsx` | 569 | `/my-reservations` |
-| `src/pages/RestaurantPublic.tsx` | 588 | `/signup` |
-| `src/pages/RestaurantDetail.tsx` | 285 | `/signup` |
-| `src/pages/MyReservations.tsx` | 124 | `/login` |
+- `src/hooks/useUserRestaurant.ts` (linha 61) → `setLoading(true)` + refetch do restaurante.
+- `src/pages/AdminDashboard.tsx` (linha 91) → refetch de restaurante + reservas.
+- Provavelmente o mesmo efeito em outras páginas que dependem de `user`.
 
-**Arquivos EXCLUÍDOS** (não serão tocados):
-- `DigitalMenuPublic.tsx`, `DigitalMenuAdmin.tsx`, `AdminDashboard.tsx` — links externos com `target="_blank"`
-- `AbraselLanding.tsx` e `Index.tsx` linha 1162 — `href="#"` (âncoras legítimas)
-- `RestaurantPublic.tsx` linha 461 — `window.location.href = holdData.url` (redirect legítimo para Stripe)
+Isso faz a tela inteira do `/admin` voltar para o skeleton de loading sempre que a aba recupera o foco.
 
----
+## Correção proposta (mínima, em 1 arquivo)
 
-### Correção 2 — `window.location.reload()` → `queryClient.invalidateQueries()`
-Substituir recarregamentos forçados por invalidação de cache do React Query, atualizando dados sem reiniciar o app.
+Estabilizar a identidade do `user` (e opcionalmente da `session`) em `AuthContext.tsx`, atualizando o estado **somente quando o `user.id` muda**. O token continua sendo gerenciado internamente pelo cliente Supabase — os consumidores que só precisam saber “quem está logado” não vão re-renderizar.
 
-| Arquivo | Linha | Alteração |
-|---|---|---|
-| `src/pages/SuperAdminDashboard.tsx` | 109 | Importar `useQueryClient` de `@tanstack/react-query`, obter `queryClient`, substituir `window.location.reload()` por `queryClient.invalidateQueries()` |
-| `src/components/superadmin/SubscriptionManagement.tsx` | 85 | Mesma abordagem: `useQueryClient()` + `queryClient.invalidateQueries()` |
+Mudanças em `src/contexts/AuthContext.tsx`:
 
----
+1. No callback de `onAuthStateChange`, antes de `setUser`/`setSession`, comparar `session?.user?.id` com o id atual e chamar os setters apenas se houver mudança real (sign in, sign out, troca de usuário). Para `TOKEN_REFRESHED` com o mesmo usuário, não atualizar referência.
+2. Manter o disparo de `trackEvent` em `SIGNED_IN` e a busca de role apenas quando o id realmente mudar.
+3. Não alterar a inicialização (`initializeAuth`) nem `signOut`.
 
-### Correção 3 — QueryClient fora do componente App
-Em `src/App.tsx`, mover `const queryClient = new QueryClient()` do corpo da função `App` para o escopo do módulo (fora do componente). Isso evita recriação do cliente e descarte do cache a cada render do `App`.
+Isso evita re-render em cascata em todos os componentes que dependem de `user`, sem mexer em nenhum outro arquivo.
 
----
+## Critérios de aceitação
 
-### Critérios de Aceitação
-- [ ] Nenhum `<a href>` aponta para rota interna (`/`, `/signup`, `/login`, `/my-reservations`) — todos usam `<Link to>`
-- [ ] Nenhum `window.location.reload()` existe em `SuperAdminDashboard.tsx` nem em `SubscriptionManagement.tsx`
-- [ ] `queryClient` está declarado fora da função `App` em `App.tsx`
-- [ ] Nenhum arquivo fora dos listados foi modificado
-- [ ] Nenhum estilo, layout ou lógica de negócio foi alterada
+- Ao trocar de aba e voltar para `/admin`, a tela permanece com os dados já carregados (sem skeleton/loading).
+- Login, logout e troca de usuário continuam funcionando normalmente.
+- Nenhum outro arquivo é modificado.
+- Nenhum estilo, layout ou regra de negócio é alterado.
