@@ -189,6 +189,7 @@ export type Database = {
           created_at: string
           date: string
           end_time: string | null
+          environment_id: string | null
           id: string
           reason: string | null
           restaurant_id: string
@@ -198,6 +199,7 @@ export type Database = {
           created_at?: string
           date: string
           end_time?: string | null
+          environment_id?: string | null
           id?: string
           reason?: string | null
           restaurant_id: string
@@ -207,12 +209,20 @@ export type Database = {
           created_at?: string
           date?: string
           end_time?: string | null
+          environment_id?: string | null
           id?: string
           reason?: string | null
           restaurant_id?: string
           time_slot?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "blocked_slots_environment_id_fkey"
+            columns: ["environment_id"]
+            isOneToOne: false
+            referencedRelation: "environments"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "blocked_slots_restaurant_id_fkey"
             columns: ["restaurant_id"]
