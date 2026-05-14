@@ -48,10 +48,19 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       async (_event, session) => {
         if (!isMounted) return;
+        const newUserId = session?.user?.id ?? null;
+        let userIdChanged = false;
+        setUser((prev) => {
+          const prevId = prev?.id ?? null;
+          if (prevId === newUserId) return prev;
+          userIdChanged = true;
+          return session?.user ?? null;
+        });
+        // Always keep session fresh (token may have rotated) but this won't
+        // re-render consumers that only read `user`.
         setSession(session);
-        setUser(session?.user ?? null);
 
-        if (session?.user) {
+        if (session?.user && userIdChanged) {
           setAnalyticsUser(session.user.id);
           if (_event === "SIGNED_IN") {
             trackEvent({ eventType: "login", category: "auth" });
@@ -62,7 +71,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
             const role = await fetchUserRole(session.user.id);
             if (isMounted) setUserRole(role);
           }, 0);
-        } else {
+        } else if (!session?.user && userIdChanged) {
           setAnalyticsUser(null);
           setUserRole(null);
         }
