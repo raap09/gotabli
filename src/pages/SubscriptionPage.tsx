@@ -140,9 +140,6 @@ const SubscriptionPage = () => {
   return (
     <div className="container max-w-4xl py-8 sm:py-12">
       <div className="mb-8 flex items-center gap-4">
-        <Button variant="ghost" size="icon" onClick={() => navigate("/admin")}>
-          <ArrowLeft className="h-5 w-5" />
-        </Button>
         <div>
           <h1 className="font-serif text-3xl font-bold">Meu Plano</h1>
           <p className="text-muted-foreground">Gerencie sua assinatura e add-ons</p>
