@@ -88,7 +88,7 @@ const WaitlistPublic = () => {
         notes: notes.trim() || null,
         user_id: null,
       })
-      .select("public_token")
+      .select("id, public_token")
       .single();
 
     if (error) {
@@ -98,6 +98,13 @@ const WaitlistPublic = () => {
     }
 
     setPublicToken((inserted as any)?.public_token ?? null);
+
+    // Fire-and-forget: notify guest with status link (email + WhatsApp)
+    if ((inserted as any)?.id) {
+      supabase.functions
+        .invoke("notify-waitlist-joined", { body: { entryId: (inserted as any).id } })
+        .catch((err) => console.error("Waitlist join notification error:", err));
+    }
 
     // Estimate position
     const { count: waitingCount } = await supabase
