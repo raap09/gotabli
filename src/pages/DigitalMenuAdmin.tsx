@@ -376,10 +376,6 @@ const DigitalMenuAdmin = () => {
     <div className="container max-w-6xl py-8 sm:py-12">
       <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <Button variant="ghost" size="sm" className="mb-3 gap-2" onClick={() => navigate("/admin")}>
-            <ArrowLeft className="h-4 w-4" />
-            Voltar
-          </Button>
           <h1 className="font-serif text-3xl font-bold">Menu Digital</h1>
           <p className="text-muted-foreground">Edite o cardápio estruturado, suba PDF e publique um link com QR code.</p>
         </div>
