@@ -754,11 +754,11 @@ const Index = () => {
             <p className="text-[15px] font-medium" style={{ color: '#1C1C1C' }}>
               Você pode começar no mesmo dia.
             </p>
-            <a href="/signup">
+            <Link to="/signup">
               <button className="mt-4 cursor-pointer rounded-lg border-none px-8 py-[14px] text-[15px] font-semibold text-white transition-opacity hover:opacity-90" style={{ backgroundColor: '#D84315' }}>
                 Criar minha conta grátis
               </button>
-            </a>
+            </Link>
             <p className="mt-2 text-[12px]" style={{ color: '#AAAAAA' }}>
               Sem cartão de crédito. Configure em 5 minutos.
             </p>
@@ -915,11 +915,11 @@ const Index = () => {
 
               <div style={{ borderTop: '0.5px solid #E8E0D8', margin: '28px 0' }} />
 
-              <a href="/signup" className="block">
+              <Link to="/signup" className="block">
                 <button className="w-full cursor-pointer rounded-lg border-none py-4 text-[15px] font-semibold text-white transition-opacity hover:opacity-90" style={{ backgroundColor: '#D84315' }}>
                   Começar 14 dias grátis
                 </button>
-              </a>
+              </Link>
               <p className="mt-2.5 text-center text-[12px]" style={{ color: '#AAAAAA' }}>
                 Sem cartão. Cancele quando quiser.
               </p>
