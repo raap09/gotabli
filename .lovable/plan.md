@@ -1,81 +1,48 @@
-## Bloqueio por ambiente — plano consolidado
+## Correção de SPA Reload — Prevenção de Recarregamento Completo ao usar "Voltar"
 
-Adiciona ao `blocked_slots` a possibilidade de restringir um bloqueio a um ambiente específico, mantendo o comportamento atual (bloqueio global) como default.
+### Objetivo
+Eliminar navegações via `<a href>` internas e recarregamentos forçados (`window.location.reload()`) que causam remontagem completa da SPA ao usar o botão Voltar do browser.
 
-### 1. Schema — migration
+---
 
-```sql
-ALTER TABLE public.blocked_slots
-  ADD COLUMN environment_id uuid NULL
-  REFERENCES public.environments(id) ON DELETE SET NULL;
+### Correção 1 — `<a href>` → `<Link to>`
+Substituir cada `<a href="...">` de rota interna pelo componente `<Link to="...">` do `react-router-dom`, preservando classes CSS, conteúdo filho e demais atributos.
 
-CREATE INDEX idx_blocked_slots_restaurant_date_env
-  ON public.blocked_slots (restaurant_id, date, environment_id);
-```
+| Arquivo | Linha | href atual → to |
+|---|---|---|
+| `src/pages/NotFound.tsx` | 16 | `/` |
+| `src/pages/Index.tsx` | 757 | `/signup` |
+| `src/pages/Index.tsx` | 918 | `/signup` |
+| `src/pages/RestaurantPublic.tsx` | 569 | `/my-reservations` |
+| `src/pages/RestaurantPublic.tsx` | 588 | `/signup` |
+| `src/pages/RestaurantDetail.tsx` | 285 | `/signup` |
+| `src/pages/MyReservations.tsx` | 124 | `/login` |
 
-- `environment_id IS NULL` = bloqueio global (restaurante inteiro), idêntico ao comportamento atual.
-- `environment_id` preenchido = bloqueio limitado a esse ambiente.
-- `ON DELETE SET NULL`: se o ambiente for excluído, o bloqueio "promove" para global em vez de quebrar — preferível a `CASCADE` para não deletar bloqueios silenciosamente, e mais seguro que `RESTRICT` (que travaria a exclusão do ambiente).
-- RLS atual de `blocked_slots` permanece (já cobre via `is_admin_of_restaurant`).
+**Arquivos EXCLUÍDOS** (não serão tocados):
+- `DigitalMenuPublic.tsx`, `DigitalMenuAdmin.tsx`, `AdminDashboard.tsx` — links externos com `target="_blank"`
+- `AbraselLanding.tsx` e `Index.tsx` linha 1162 — `href="#"` (âncoras legítimas)
+- `RestaurantPublic.tsx` linha 461 — `window.location.href = holdData.url` (redirect legítimo para Stripe)
 
-### 2. `src/hooks/useAvailability.ts`
+---
 
-Separar bloqueios em globais vs por ambiente:
+### Correção 2 — `window.location.reload()` → `queryClient.invalidateQueries()`
+Substituir recarregamentos forçados por invalidação de cache do React Query, atualizando dados sem reiniciar o app.
 
-- `globalBlocks` = blocos com `environment_id === null` → afetam todo o restaurante (lógica atual de `isSlotBlocked`).
-- `envBlocksById` = `Map<envId, Block[]>` → consultados por ambiente.
+| Arquivo | Linha | Alteração |
+|---|---|---|
+| `src/pages/SuperAdminDashboard.tsx` | 109 | Importar `useQueryClient` de `@tanstack/react-query`, obter `queryClient`, substituir `window.location.reload()` por `queryClient.invalidateQueries()` |
+| `src/components/superadmin/SubscriptionManagement.tsx` | 85 | Mesma abordagem: `useQueryClient()` + `queryClient.invalidateQueries()` |
 
-Mudanças por modo:
+---
 
-- **`establishment`**: ignora bloqueios de ambiente (não há separação por env). Só `globalBlocks` afetam. Comportamento idêntico ao atual.
-- **`environments`**: 
-  - `getAvailableEnvironmentsForSlot(slot)` filtra ambientes bloqueados naquele slot.
-  - `availableSlots`: slot só é válido se ao menos 1 ambiente não-bloqueado tem capacidade.
-- **`tables`**: 
-  - `getAvailableTablesForSlot(slot, envId?)` descarta mesas cujo `environment_id` esteja bloqueado naquele slot.
-  - **Mesas com `environment_id IS NULL`** (não atribuídas a ambiente nenhum) **nunca são afetadas por bloqueios de ambiente** — só por bloqueios globais. Isso preserva o caso de mesas "soltas" como balcão/avulsas.
-  - `getAvailableEnvironmentsForSlot` (no modo tables) continua via "tem ao menos uma mesa livre nesse env".
+### Correção 3 — QueryClient fora do componente App
+Em `src/App.tsx`, mover `const queryClient = new QueryClient()` do corpo da função `App` para o escopo do módulo (fora do componente). Isso evita recriação do cliente e descarte do cache a cada render do `App`.
 
-### 3. UI — `src/pages/RestaurantSettings.tsx` (aba Bloqueios)
+---
 
-Formulário de criação ganha `<Select>` opcional **"Ambiente"**:
-- Opções: `"Todo o restaurante"` (default, valor `null`) + lista de `environments` ativos.
-- Visível somente quando `operatingMode` é `"environments"` ou `"tables"` **e** existem ambientes cadastrados. Senão, escondido e força `null`.
-
-Lista de bloqueios mostra coluna/badge:
-- `"Restaurante inteiro"` quando `environment_id === null`.
-- Nome do ambiente quando preenchido.
-
-`handleAddBlock` envia `environment_id: form.environment_id || null`.
-
-### 4. Verificações
-
-- `src/pages/RestaurantPublic.tsx` usa `useAvailability` — confirmado. Mudanças se propagam ao fluxo público sem alteração extra.
-- `EditReservationDialog`, `ManualReservationForm`, `RestaurantDetail` também consomem o hook e herdam o novo comportamento.
-
-### Decisão arquitetural — race condition intencional
-
-A validação de bloqueio permanece **client-side** via `useAvailability` (camada de UX). A função `create_reservation_safe` **não é alterada** para checar `blocked_slots`.
-
-Trade-off aceito:
-- Em corrida (admin cria bloqueio enquanto guest está finalizando reserva no mesmo slot/env), a reserva pode ser criada apesar do bloqueio.
-- Frequência esperada: muito baixa.
-- Custo de mitigar: adicionar lógica de bloqueio dentro do RPC (mais SQL, mais testes, mais superfície de erro) e perde-se a separação atual entre "regras de capacidade" (RPC) e "regras de disponibilidade visível" (hook).
-- Resolução: admin vê e cancela manualmente via agenda. Aceitável dado o volume.
-
-Caso essa premissa mude, a validação no `create_reservation_safe` é um follow-up isolado.
-
-### Fora de escopo
-
-- Bloqueios recorrentes (semanais).
-- Validação server-side em `create_reservation_safe`.
-- Bloqueio por mesa individual.
-
-### Critérios de aceitação
-
-- Migration aplicada com FK `ON DELETE SET NULL` e índice composto.
-- Admin pode criar bloqueio "Todo o restaurante" (comportamento atual preservado) ou de ambiente específico.
-- Modo `environments`: ambiente bloqueado some das opções; outros ambientes continuam reserváveis no mesmo slot.
-- Modo `tables`: mesas dentro do ambiente bloqueado somem; mesas com `environment_id IS NULL` continuam disponíveis; mesas em outros ambientes não são afetadas.
-- Modo `establishment`: bloqueios com `environment_id` setado são ignorados (não há env nessa modalidade).
-- Excluir um ambiente que tem bloqueio associado não falha — o bloqueio vira global (`environment_id` → NULL).
+### Critérios de Aceitação
+- [ ] Nenhum `<a href>` aponta para rota interna (`/`, `/signup`, `/login`, `/my-reservations`) — todos usam `<Link to>`
+- [ ] Nenhum `window.location.reload()` existe em `SuperAdminDashboard.tsx` nem em `SubscriptionManagement.tsx`
+- [ ] `queryClient` está declarado fora da função `App` em `App.tsx`
+- [ ] Nenhum arquivo fora dos listados foi modificado
+- [ ] Nenhum estilo, layout ou lógica de negócio foi alterada
