@@ -55,7 +55,16 @@ serve(async (req) => {
       .maybeSingle();
 
     if (txError || !tx) {
-      throw new Error("No active hold found for this reservation");
+      log("No active hold found", { reservation_id });
+      return new Response(
+        JSON.stringify({
+          success: false,
+          error: "NO_ACTIVE_HOLD",
+          message: "No active hold found for this reservation",
+          skipped: true,
+        }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 200 },
+      );
     }
 
     // Verify user is admin of this restaurant
