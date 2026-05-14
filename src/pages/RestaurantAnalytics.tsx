@@ -255,9 +255,6 @@ const RestaurantAnalytics = () => {
       {/* Header */}
       <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <Link to="/admin" className="mb-1 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
-            <ArrowLeft className="h-4 w-4" /> Voltar ao painel
-          </Link>
           <h1 className="font-serif text-2xl font-bold">Relatórios — {restaurant.name}</h1>
         </div>
         <div className="flex items-center gap-2">
