@@ -738,7 +738,7 @@ const RestaurantSettings = () => {
         })()}
 
         {/* General */}
-        <TabsContent value="general">
+        <Section value="general" group="estabelecimento">
           <Card>
             <CardHeader>
               <CardTitle>Informações gerais</CardTitle>
@@ -807,10 +807,10 @@ const RestaurantSettings = () => {
               </Button>
             </CardContent>
           </Card>
-        </TabsContent>
+        </Section>
 
         {/* Reservations */}
-        <TabsContent value="reservations">
+        <Section value="reservations" group="regras">
           <Card>
             <CardHeader>
               <CardTitle>Configurações de reservas</CardTitle>
@@ -908,10 +908,10 @@ const RestaurantSettings = () => {
               </Button>
             </CardContent>
           </Card>
-        </TabsContent>
+        </Section>
 
         {/* Hours */}
-        <TabsContent value="hours">
+        <Section value="hours" group="estabelecimento">
           <Card>
             <CardHeader>
               <CardTitle>Dias e horários de reservas</CardTitle>
@@ -957,10 +957,10 @@ const RestaurantSettings = () => {
               </Button>
             </CardContent>
           </Card>
-        </TabsContent>
+        </Section>
 
         {/* Environments */}
-        <TabsContent value="environments">
+        <Section value="environments" group="capacidade">
           <Card>
             <CardHeader>
               <CardTitle>Ambientes</CardTitle>
@@ -1044,10 +1044,10 @@ const RestaurantSettings = () => {
               </div>
             </CardContent>
           </Card>
-        </TabsContent>
+        </Section>
 
         {/* Tables */}
-        <TabsContent value="tables">
+        <Section value="tables" group="capacidade">
           <Card>
             <CardHeader>
               <CardTitle>Mesas</CardTitle>
@@ -1127,10 +1127,10 @@ const RestaurantSettings = () => {
               </div>
             </CardContent>
           </Card>
-        </TabsContent>
+        </Section>
 
         {/* Blocked slots */}
-        <TabsContent value="blocks">
+        <Section value="blocks" group="regras">
           <Card>
             <CardHeader>
               <CardTitle>Bloqueios de horário</CardTitle>
@@ -1198,10 +1198,10 @@ const RestaurantSettings = () => {
               </div>
             </CardContent>
           </Card>
-        </TabsContent>
+        </Section>
 
         {/* Communication channels */}
-        <TabsContent value="communication">
+        <Section value="communication" group="comunicacao">
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2"><Bell className="h-5 w-5" />Canais de comunicação</CardTitle>
@@ -1495,26 +1495,26 @@ const RestaurantSettings = () => {
               </Button>
             </CardContent>
           </Card>
-        </TabsContent>
+        </Section>
 
         {/* Guarantee */}
-        <TabsContent value="guarantee">
+        <Section value="guarantee" group="garantia">
           <GuaranteeSettings
             restaurantId={restaurant.id}
             environments={environments.map(e => ({ id: e.id, name: e.name }))}
             addonActive={guaranteeAddonActive}
           />
-        </TabsContent>
+        </Section>
 
         {/* Briefing */}
-        <TabsContent value="briefing">
+        <Section value="briefing" group="comunicacao">
           <BriefingSettings restaurantId={restaurant.id} />
-        </TabsContent>
+        </Section>
 
         {/* Account */}
-        <TabsContent value="account">
+        <Section value="account" group="conta">
           <AccountSettings userEmail={user?.email ?? ""} />
-        </TabsContent>
+        </Section>
       </Tabs>
     </div>
   );
