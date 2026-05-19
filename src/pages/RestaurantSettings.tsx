@@ -440,10 +440,7 @@ const RestaurantSettings = () => {
       setEnvironments(env ?? []);
       setBlockedSlots(blk ?? []);
       setChannels((chn ?? []) as NotificationChannel[]);
-      const hasGuarantee = (addonsData ?? []).some((ra: any) =>
-        ra.addon_definitions?.slug === "guarantee-fee" && ra.status !== "cancelled"
-      );
-      setGuaranteeAddonActive(hasGuarantee);
+      void addonsData;
 
       // Load admin phone from profile
       if (user) {
