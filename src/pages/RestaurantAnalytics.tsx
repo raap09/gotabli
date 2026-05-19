@@ -618,11 +618,45 @@ const RestaurantAnalytics = () => {
       <div className="mt-6">
         <ExperienceAnalytics restaurantId={restaurant.id} />
       </div>
+        </TabsContent>
 
-      {/* Guarantee Financial Report */}
-      <div className="mt-6">
-        <GuaranteeFinancialReport restaurantId={restaurant.id} />
-      </div>
+        <TabsContent value="garantia" className="mt-6">
+          {guaranteeAddonActive || hasGuaranteeHistory ? (
+            <div className="space-y-6">
+              {!guaranteeAddonActive && hasGuaranteeHistory && (
+                <div className="flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm dark:border-amber-900/40 dark:bg-amber-950/20">
+                  <Lock className="h-4 w-4 text-amber-700" />
+                  <span className="font-medium text-amber-900 dark:text-amber-200">Modo histórico</span>
+                  <span className="text-amber-800/80 dark:text-amber-300/80">
+                    Add-on inativo. Dados preservados, somente leitura.
+                  </span>
+                </div>
+              )}
+              <GuaranteeMetricsPanel restaurantId={restaurant.id} />
+              <GuaranteeFinancialReport restaurantId={restaurant.id} />
+            </div>
+          ) : (
+            <Card className="border-primary/30 bg-primary/5">
+              <CardContent className="flex flex-col items-start gap-4 p-6 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex items-start gap-3">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/15">
+                    <Shield className="h-5 w-5 text-primary" />
+                  </div>
+                  <div>
+                    <h3 className="text-base font-semibold text-foreground">Taxa Garantida</h3>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      A Taxa Garantida reduz no-shows em até 80%. Ative o add-on por R$ 67/mês.
+                    </p>
+                  </div>
+                </div>
+                <Link to="/admin/guarantee">
+                  <Button>Ativar add-on</Button>
+                </Link>
+              </CardContent>
+            </Card>
+          )}
+        </TabsContent>
+      </Tabs>
     </div>
   );
 };
