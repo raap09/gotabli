@@ -9,6 +9,7 @@ import {
   MessageSquare,
   Settings,
   CreditCard,
+  ShieldCheck,
   type LucideIcon,
 } from "lucide-react";
 
@@ -18,6 +19,8 @@ export type AdminNavItem = {
   icon: LucideIcon;
   /** Slug do add-on em addon_definitions; quando inativo, mostra badge "Add-on" e redireciona */
   addonSlug?: string;
+  /** Quando true, o item navega normalmente mesmo sem o add-on (a própria tela lida com o estado bloqueado/upgrade). */
+  lockedInPage?: boolean;
   /** Lógica customizada de "ativo" baseada em pathname e hash */
   matchActive: (pathname: string, hash: string) => boolean;
 };
@@ -88,6 +91,14 @@ export const ADMIN_NAV: AdminNavGroup[] = [
         icon: BookOpen,
         addonSlug: "digital-menu",
         matchActive: (p) => p.startsWith("/admin/menu-digital"),
+      },
+      {
+        label: "Taxa de Reserva Garantida",
+        to: "/admin/guarantee",
+        icon: ShieldCheck,
+        addonSlug: "guarantee-fee",
+        lockedInPage: true,
+        matchActive: (p) => p.startsWith("/admin/guarantee"),
       },
     ],
   },

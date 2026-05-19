@@ -24,7 +24,7 @@ const AdminSidebar = ({ isOpen, onClose }: AdminSidebarProps) => {
   const handleClick = (item: AdminNavItem) => (e: React.MouseEvent) => {
     e.preventDefault();
     let target = item.to;
-    if (item.addonSlug && !isAddonActive(item.addonSlug)) {
+    if (item.addonSlug && !isAddonActive(item.addonSlug) && !item.lockedInPage) {
       target = "/admin/subscription";
     }
     navigate(target);
