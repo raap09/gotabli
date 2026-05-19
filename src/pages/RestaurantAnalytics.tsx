@@ -98,6 +98,20 @@ const RestaurantAnalytics = () => {
   const [anchor, setAnchor] = useState<Date>(new Date());
   const [customStart, setCustomStart] = useState<Date | undefined>(undefined);
   const [customEnd, setCustomEnd] = useState<Date | undefined>(undefined);
+  const [hasGuaranteeHistory, setHasGuaranteeHistory] = useState(false);
+  const { addons, restaurantAddons } = useSubscription(restaurant?.id ?? null);
+  const guaranteeAddonActive = restaurantAddons.some(
+    (ra) => ra.status !== "cancelled" && addons.find((a) => a.id === ra.addon_id)?.slug === "guarantee-fee",
+  );
+
+  useEffect(() => {
+    if (!restaurant?.id) return;
+    supabase
+      .from("guarantee_transactions")
+      .select("id", { count: "exact", head: true })
+      .eq("restaurant_id", restaurant.id)
+      .then(({ count }) => setHasGuaranteeHistory((count ?? 0) > 0));
+  }, [restaurant?.id]);
 
   const customRange = useMemo(() => {
     if (customStart && customEnd) return { start: startOfDay(customStart), end: endOfDay(customEnd) };
