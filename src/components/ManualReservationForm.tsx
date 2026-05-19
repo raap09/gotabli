@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -42,9 +42,16 @@ const MODE_LABELS: Record<AvailabilityMode, string> = {
 const ManualReservationForm = ({ restaurant, onCreated, openSignal, hideTrigger }: ManualReservationFormProps) => {
   const [open, setOpen] = useState(false);
 
-  // External open trigger (e.g. "+ Nova Reserva" in AdminTopbar)
+  // External open trigger (e.g. "+ Nova Reserva" in AdminTopbar).
+  // Only react to *changes* of the signal after mount — prevents the modal
+  // from auto-reopening when the component remounts while the global signal
+  // counter is still > 0 from a previous click.
+  const lastSignalRef = useRef(openSignal ?? 0);
   useEffect(() => {
-    if (openSignal && openSignal > 0) setOpen(true);
+    if (openSignal !== undefined && openSignal !== lastSignalRef.current) {
+      lastSignalRef.current = openSignal;
+      setOpen(true);
+    }
   }, [openSignal]);
   const [loading, setLoading] = useState(false);
   const [matchedCustomer, setMatchedCustomer] = useState<Tables<"customers"> | null>(null);
