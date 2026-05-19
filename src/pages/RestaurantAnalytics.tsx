@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { TabsContent } from "@/components/ui/tabs";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import {
   ArrowLeft, CalendarDays, Users, XCircle, UserX, UserCheck,
@@ -27,8 +28,12 @@ import {
 import { ptBR } from "date-fns/locale";
 import { useOccupancyAnalytics } from "@/hooks/useOccupancyAnalytics";
 import GuaranteeFinancialReport from "@/components/GuaranteeFinancialReport";
+import GuaranteeMetricsPanel from "@/components/GuaranteeMetricsPanel";
 import ExperienceAnalytics from "@/components/ExperienceAnalytics";
 import ReservationHeatmap from "@/components/superadmin/ReservationHeatmap";
+import { useSubscription } from "@/hooks/useSubscription";
+import { Shield, Lock } from "lucide-react";
+import { Link } from "react-router-dom";
 import type { Tables } from "@/integrations/supabase/types";
 
 type ReservationRow = Tables<"reservations">;
