@@ -16,7 +16,6 @@ import { Plus, Trash2, Save, Copy, Link2, Info, Mail, MessageSquare, Bell, Spark
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import ImageUpload from "@/components/ImageUpload";
-import GuaranteeSettings from "@/components/GuaranteeSettings";
 import BriefingSettings from "@/components/BriefingSettings";
 import type { Tables } from "@/integrations/supabase/types";
 
