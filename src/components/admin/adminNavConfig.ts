@@ -43,6 +43,12 @@ export const ADMIN_NAV: AdminNavGroup[] = [
         icon: ListChecks,
         matchActive: (p, h) => p === "/admin" && h === "#reservas",
       },
+      {
+        label: "Experiências",
+        to: "/admin/experiences",
+        icon: Sparkles,
+        matchActive: (p) => p.startsWith("/admin/experiences"),
+      },
     ],
   },
   {
