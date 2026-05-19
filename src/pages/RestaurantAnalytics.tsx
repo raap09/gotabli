@@ -255,7 +255,7 @@ const RestaurantAnalytics = () => {
       {/* Header */}
       <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="font-serif text-2xl font-bold">Relatórios — {restaurant.name}</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-[#1C1C1C]">Analytics e Relatórios</h1>
         </div>
         <div className="flex items-center gap-2">
           <TooltipProvider>

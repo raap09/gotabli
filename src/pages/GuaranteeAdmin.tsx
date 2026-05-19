@@ -32,8 +32,8 @@ const GuaranteeAdmin = () => {
   return (
     <div className="mx-auto max-w-5xl p-4 md:p-6">
       <header className="mb-6">
-        <h1 className="font-serif text-2xl font-bold tracking-tight">Taxa de Reserva Garantida</h1>
-        <p className="text-sm text-muted-foreground">
+        <h1 className="text-2xl font-semibold tracking-tight text-[#1C1C1C]">Taxa de Reserva Garantida</h1>
+        <p className="text-[0.85rem] text-muted-foreground">
           Configure e acompanhe a operação da garantia de reservas.
         </p>
       </header>
