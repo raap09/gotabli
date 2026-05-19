@@ -496,13 +496,10 @@ serve(async (req: Request) => {
       if (token === SUPABASE_SERVICE_ROLE_KEY) {
         authorized = true;
       } else {
-        const sbUser = createClient(
-          Deno.env.get('SUPABASE_URL')!,
-          Deno.env.get('SUPABASE_ANON_KEY')!,
-          { global: { headers: { Authorization: `Bearer ${token}` } } }
-        );
-        const { data: userRes } = await sbUser.auth.getUser();
+        const { data: userRes, error: userErr } = await sbAdmin.auth.getUser(token);
+        if (userErr) console.error("[briefing] getUser error:", userErr.message);
         const userId = userRes?.user?.id;
+        console.log("[briefing] force auth userId:", userId, "restaurant:", body.restaurant_id);
         if (userId) {
           const { data: r } = await sbAdmin
             .from("restaurants")
