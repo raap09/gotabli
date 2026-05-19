@@ -93,7 +93,7 @@ export const ADMIN_NAV: AdminNavGroup[] = [
         matchActive: (p) => p.startsWith("/admin/menu-digital"),
       },
       {
-        label: "Taxa de Reserva Garantida",
+        label: "Taxa Garantida",
         to: "/admin/guarantee",
         icon: ShieldCheck,
         addonSlug: "guarantee-fee",
