@@ -83,12 +83,6 @@ export const ADMIN_NAV: AdminNavGroup[] = [
     label: "Produtos",
     items: [
       {
-        label: "Experiências",
-        to: "/admin/experiences",
-        icon: Sparkles,
-        matchActive: (p) => p.startsWith("/admin/experiences"),
-      },
-      {
         label: "Cardápio Digital",
         to: "/admin/menu-digital",
         icon: BookOpen,
