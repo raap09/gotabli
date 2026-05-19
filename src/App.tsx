@@ -32,6 +32,7 @@ import WaitlistStatusPublic from "./pages/WaitlistStatusPublic";
 import DigitalMenuAdmin from "./pages/DigitalMenuAdmin";
 import DigitalMenuPublic from "./pages/DigitalMenuPublic";
 import ExperiencesAdmin from "./pages/ExperiencesAdmin";
+import GuaranteeAdmin from "./pages/GuaranteeAdmin";
 import ExperienceSuccess from "./pages/ExperienceSuccess";
 import AbraselLanding from "./pages/AbraselLanding";
 import NotFound from "./pages/NotFound";
@@ -59,6 +60,7 @@ const App = () => (
               <Route path="/admin/waitlist" element={<OnboardingGuard><WaitlistPage /></OnboardingGuard>} />
               <Route path="/admin/menu-digital" element={<OnboardingGuard><DigitalMenuAdmin /></OnboardingGuard>} />
               <Route path="/admin/experiences" element={<OnboardingGuard><ExperiencesAdmin /></OnboardingGuard>} />
+              <Route path="/admin/guarantee" element={<OnboardingGuard><GuaranteeAdmin /></OnboardingGuard>} />
             </Route>
 
             <Route element={<MainLayout />}>
