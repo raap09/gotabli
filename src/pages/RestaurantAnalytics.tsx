@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { TabsContent } from "@/components/ui/tabs";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import {
   ArrowLeft, CalendarDays, Users, XCircle, UserX, UserCheck,
@@ -27,8 +28,11 @@ import {
 import { ptBR } from "date-fns/locale";
 import { useOccupancyAnalytics } from "@/hooks/useOccupancyAnalytics";
 import GuaranteeFinancialReport from "@/components/GuaranteeFinancialReport";
+import GuaranteeMetricsPanel from "@/components/GuaranteeMetricsPanel";
 import ExperienceAnalytics from "@/components/ExperienceAnalytics";
 import ReservationHeatmap from "@/components/superadmin/ReservationHeatmap";
+import { useSubscription } from "@/hooks/useSubscription";
+import { Shield, Lock } from "lucide-react";
 import type { Tables } from "@/integrations/supabase/types";
 
 type ReservationRow = Tables<"reservations">;
@@ -94,6 +98,20 @@ const RestaurantAnalytics = () => {
   const [anchor, setAnchor] = useState<Date>(new Date());
   const [customStart, setCustomStart] = useState<Date | undefined>(undefined);
   const [customEnd, setCustomEnd] = useState<Date | undefined>(undefined);
+  const [hasGuaranteeHistory, setHasGuaranteeHistory] = useState(false);
+  const { addons, restaurantAddons } = useSubscription(restaurant?.id ?? null);
+  const guaranteeAddonActive = restaurantAddons.some(
+    (ra) => ra.status !== "cancelled" && addons.find((a) => a.id === ra.addon_id)?.slug === "guarantee-fee",
+  );
+
+  useEffect(() => {
+    if (!restaurant?.id) return;
+    supabase
+      .from("guarantee_transactions")
+      .select("id", { count: "exact", head: true })
+      .eq("restaurant_id", restaurant.id)
+      .then(({ count }) => setHasGuaranteeHistory((count ?? 0) > 0));
+  }, [restaurant?.id]);
 
   const customRange = useMemo(() => {
     if (customStart && customEnd) return { start: startOfDay(customStart), end: endOfDay(customEnd) };
@@ -271,6 +289,22 @@ const RestaurantAnalytics = () => {
         </div>
       </div>
 
+      {/* Section tabs */}
+      <Tabs defaultValue="geral" className="mb-6">
+        <TabsList>
+          <TabsTrigger value="geral">Visão geral</TabsTrigger>
+          <TabsTrigger value="garantia" className="gap-1.5">
+            Garantia
+            {!guaranteeAddonActive && !hasGuaranteeHistory && (
+              <Badge variant="secondary" className="ml-1 h-4 px-1.5 text-[10px]">Add-on</Badge>
+            )}
+            {!guaranteeAddonActive && hasGuaranteeHistory && (
+              <Badge variant="outline" className="ml-1 h-4 px-1.5 text-[10px]">Histórico</Badge>
+            )}
+          </TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="geral" className="mt-6 space-y-0">
        {/* Period selector */}
       <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <Tabs value={periodMode} onValueChange={(v) => handlePeriodChange(v as PeriodMode)}>
@@ -584,11 +618,45 @@ const RestaurantAnalytics = () => {
       <div className="mt-6">
         <ExperienceAnalytics restaurantId={restaurant.id} />
       </div>
+        </TabsContent>
 
-      {/* Guarantee Financial Report */}
-      <div className="mt-6">
-        <GuaranteeFinancialReport restaurantId={restaurant.id} />
-      </div>
+        <TabsContent value="garantia" className="mt-6">
+          {guaranteeAddonActive || hasGuaranteeHistory ? (
+            <div className="space-y-6">
+              {!guaranteeAddonActive && hasGuaranteeHistory && (
+                <div className="flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm dark:border-amber-900/40 dark:bg-amber-950/20">
+                  <Lock className="h-4 w-4 text-amber-700" />
+                  <span className="font-medium text-amber-900 dark:text-amber-200">Modo histórico</span>
+                  <span className="text-amber-800/80 dark:text-amber-300/80">
+                    Add-on inativo. Dados preservados, somente leitura.
+                  </span>
+                </div>
+              )}
+              <GuaranteeMetricsPanel restaurantId={restaurant.id} />
+              <GuaranteeFinancialReport restaurantId={restaurant.id} />
+            </div>
+          ) : (
+            <Card className="border-primary/30 bg-primary/5">
+              <CardContent className="flex flex-col items-start gap-4 p-6 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex items-start gap-3">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/15">
+                    <Shield className="h-5 w-5 text-primary" />
+                  </div>
+                  <div>
+                    <h3 className="text-base font-semibold text-foreground">Taxa Garantida</h3>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      A Taxa Garantida reduz no-shows em até 80%. Ative o add-on por R$ 67/mês.
+                    </p>
+                  </div>
+                </div>
+                <Link to="/admin/guarantee">
+                  <Button>Ativar add-on</Button>
+                </Link>
+              </CardContent>
+            </Card>
+          )}
+        </TabsContent>
+      </Tabs>
     </div>
   );
 };
