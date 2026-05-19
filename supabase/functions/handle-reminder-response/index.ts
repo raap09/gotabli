@@ -16,6 +16,14 @@ serve(async (req: Request) => {
   const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
   const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
 
+  const escapeHtml = (s: unknown): string =>
+    String(s ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+
   try {
     const url = new URL(req.url);
     const token = url.searchParams.get("token");
@@ -77,6 +85,10 @@ serve(async (req: Request) => {
 
     const ownerId = restaurantData?.owner_user_id;
     const restaurantName = restaurantData?.name ?? reservation.restaurants?.name ?? "Restaurante";
+    const safeRestaurantName = escapeHtml(restaurantName);
+    const safeGuestName = escapeHtml(reservation.guest_name);
+    const safeDate = escapeHtml(reservation.date);
+    const safeTime = escapeHtml(reservation.time_slot);
 
     if (action === "confirm") {
       // Set to confirmed (idempotent if already confirmed)
@@ -108,7 +120,7 @@ serve(async (req: Request) => {
 
       return renderHtmlPage(
         "Presença Confirmada! ✅",
-        `Obrigado, ${reservation.guest_name}! Sua reserva no <strong>${restaurantName}</strong> para <strong>${reservation.date}</strong> às <strong>${reservation.time_slot}</strong> está confirmada. Nos vemos lá! 🎉`,
+        `Obrigado, ${safeGuestName}! Sua reserva no <strong>${safeRestaurantName}</strong> para <strong>${safeDate}</strong> às <strong>${safeTime}</strong> está confirmada. Nos vemos lá! 🎉`,
         "success"
       );
     } else {
@@ -141,7 +153,7 @@ serve(async (req: Request) => {
 
       return renderHtmlPage(
         "Reserva Cancelada",
-        `Sua reserva no <strong>${restaurantName}</strong> para <strong>${reservation.date}</strong> às <strong>${reservation.time_slot}</strong> foi cancelada. Esperamos vê-lo em breve!`,
+        `Sua reserva no <strong>${safeRestaurantName}</strong> para <strong>${safeDate}</strong> às <strong>${safeTime}</strong> foi cancelada. Esperamos vê-lo em breve!`,
         "cancelled"
       );
     }

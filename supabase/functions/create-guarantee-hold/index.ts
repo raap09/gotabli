@@ -25,22 +25,69 @@ serve(async (req) => {
   try {
     const {
       reservation_id,
-      restaurant_id,
-      amount_cents,
       guest_email,
       guest_name,
-      people_count,
-      policy_version,
-      policy_text,
       ip_address,
       user_agent,
       guest_phone,
       user_id,
     } = await req.json();
 
-    if (!reservation_id || !restaurant_id || !amount_cents || !guest_email) {
+    if (!reservation_id || !guest_email) {
       throw new Error("Missing required fields");
     }
+
+    // Load reservation server-side (authoritative)
+    const { data: reservation, error: resErr } = await supabaseAdmin
+      .from("reservations")
+      .select("id, restaurant_id, people_count, guest_email")
+      .eq("id", reservation_id)
+      .maybeSingle();
+
+    if (resErr || !reservation) {
+      throw new Error("Reservation not found");
+    }
+
+    // Bind caller identity: must match the reservation's guest email
+    if (
+      reservation.guest_email &&
+      reservation.guest_email.toLowerCase() !== String(guest_email).toLowerCase()
+    ) {
+      return new Response(JSON.stringify({ error: "Unauthorized" }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+        status: 403,
+      });
+    }
+
+    const restaurant_id = reservation.restaurant_id;
+    const people_count = reservation.people_count;
+
+    // Load active guarantee policy server-side and compute the authoritative amount
+    const { data: policy, error: polErr } = await supabaseAdmin
+      .from("guarantee_policies")
+      .select("value_type, value_amount, policy_text, policy_version, is_enabled")
+      .eq("restaurant_id", restaurant_id)
+      .maybeSingle();
+
+    if (polErr || !policy || !policy.is_enabled) {
+      throw new Error("Guarantee policy not available");
+    }
+
+    let amount_cents = 0;
+    if (policy.value_type === "fixed_per_person") {
+      amount_cents = policy.value_amount * people_count;
+    } else if (policy.value_type === "fixed_per_table") {
+      amount_cents = policy.value_amount;
+    } else {
+      amount_cents = policy.value_amount;
+    }
+
+    if (!amount_cents || amount_cents < 50) {
+      throw new Error("Invalid guarantee amount");
+    }
+
+    const policy_version = policy.policy_version;
+    const policy_text = policy.policy_text;
 
     log("Request received", { reservation_id, amount_cents, guest_email });
 
