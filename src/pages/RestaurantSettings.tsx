@@ -165,15 +165,13 @@ const RestaurantSettings = () => {
   const [channels, setChannels] = useState<NotificationChannel[]>([]);
   const [savingChannels, setSavingChannels] = useState(false);
   const [adminPhone, setAdminPhone] = useState("");
-  const [guaranteeAddonActive, setGuaranteeAddonActive] = useState(false);
   const [activeTab, setActiveTab] = useState("general");
-  type TopTab = "estabelecimento" | "capacidade" | "regras" | "comunicacao" | "garantia" | "conta";
+  type TopTab = "estabelecimento" | "capacidade" | "regras" | "comunicacao" | "conta";
   const HASH_TO_TOP: Record<string, TopTab> = {
     "#estabelecimento": "estabelecimento",
     "#capacidade": "capacidade",
     "#regras": "regras",
     "#comunicacao": "comunicacao",
-    "#garantia": "garantia",
     "#conta": "conta",
   };
   const [topTab, setTopTab] = useState<TopTab>(() => HASH_TO_TOP[hash] ?? "estabelecimento");
@@ -684,7 +682,6 @@ const RestaurantSettings = () => {
           { id: "capacidade", label: "Capacidade" },
           { id: "regras", label: "Regras" },
           { id: "comunicacao", label: "Comunicação" },
-          { id: "garantia", label: "Garantia" },
           { id: "conta", label: "Conta" },
         ] as { id: TopTab; label: string }[]).map((t) => {
           const active = topTab === t.id;
@@ -1506,15 +1503,6 @@ const RestaurantSettings = () => {
               </Button>
             </CardContent>
           </Card>
-        </Section>
-
-        {/* Guarantee */}
-        <Section value="guarantee" group="garantia">
-          <GuaranteeSettings
-            restaurantId={restaurant.id}
-            environments={environments.map(e => ({ id: e.id, name: e.name }))}
-            addonActive={guaranteeAddonActive}
-          />
         </Section>
 
         {/* Briefing */}
