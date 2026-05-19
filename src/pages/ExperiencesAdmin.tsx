@@ -239,11 +239,11 @@ const ExperiencesAdmin = () => {
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
           <div>
-            <h1 className="font-serif text-2xl font-bold flex items-center gap-2">
+            <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight text-[#1C1C1C]">
               <Sparkles className="h-6 w-6 text-primary" />
-              Experiências
+              Experiências Gastronômicas
             </h1>
-            <p className="text-sm text-muted-foreground">
+            <p className="text-[0.85rem] text-muted-foreground">
               Crie experiências exclusivas e monetize suas reservas
             </p>
           </div>

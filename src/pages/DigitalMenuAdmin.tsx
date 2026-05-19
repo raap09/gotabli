@@ -376,8 +376,8 @@ const DigitalMenuAdmin = () => {
     <div className="container max-w-6xl py-8 sm:py-12">
       <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="font-serif text-3xl font-bold">Menu Digital</h1>
-          <p className="text-muted-foreground">Edite o cardápio estruturado, suba PDF e publique um link com QR code.</p>
+          <h1 className="text-2xl font-semibold tracking-tight text-[#1C1C1C]">Cardápio Digital</h1>
+          <p className="text-[0.85rem] text-muted-foreground">Edite o cardápio estruturado, suba PDF e publique um link com QR code.</p>
         </div>
         {addonActive && (
           <div className="flex gap-2">

@@ -243,8 +243,8 @@ const CustomerManagement = () => {
     <div className="container py-12">
       <div className="mb-8 flex items-center gap-4">
         <div>
-          <h1 className="font-serif text-3xl font-bold">Clientes</h1>
-          <p className="text-muted-foreground">{customers.length} clientes cadastrados</p>
+          <h1 className="text-2xl font-semibold tracking-tight text-[#1C1C1C]">CRM Operacional</h1>
+          <p className="text-[0.85rem] text-muted-foreground">{customers.length} clientes cadastrados</p>
         </div>
       </div>
 

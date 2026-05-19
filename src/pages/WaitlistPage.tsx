@@ -232,11 +232,10 @@ const WaitlistContent = ({ restaurant }: { restaurant: Tables<"restaurants"> }) 
       {/* Header */}
       <div className="mb-6 flex items-center justify-between">
         <div>
-          <h1 className="font-serif text-2xl font-bold sm:text-3xl flex items-center gap-2">
+          <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight text-[#1C1C1C]">
             <Sparkles className="h-6 w-6 text-primary" />
             Fila Inteligente
           </h1>
-          <p className="text-sm text-muted-foreground">{restaurant.name}</p>
         </div>
         <div className="flex gap-2">
           <Link to="/admin">
