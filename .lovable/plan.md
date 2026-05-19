@@ -1,51 +1,53 @@
-# Notificação "entrou na fila" — link de acompanhamento
+# Briefing diário programado — corrigir 401 do cron
 
-Hoje nem o fluxo público (QR Code, `WaitlistPublic.tsx`) nem o manual (admin via `useWaitlist.addToWaitlist`) avisam o cliente. Vou criar um único disparo, usado pelos dois caminhos, que envia o link `/r/{slug}/fila/status?token=...` por e-mail e WhatsApp.
+## Diagnóstico
 
-## Mudanças
+- `cron.job` id 4 (`SELECT public.trigger_daily_briefing()`) roda a cada minuto e termina como `succeeded` no Postgres.
+- Logs da edge function `daily-briefing-dispatcher` mostram **401** em todas as chamadas vindas do cron, e `daily_briefing_config.last_sent_date` está `NULL` para todos os 3 restaurantes — ou seja, o handler nunca chegou a executar o ramo do dispatcher.
+- Causa: o gateway do Supabase Functions exige o header `apikey` (ou `Authorization: Bearer <anon>`) mesmo quando `verify_jwt = false`. Hoje `trigger_daily_briefing()` envia apenas `Content-Type` e `X-Cron-Secret`, então a requisição é barrada no gateway antes de chegar no `BRIEFING_CRON_SECRET`.
+- O fluxo manual ("Enviar agora") sempre passou pelo SDK do front, que injeta `apikey` automaticamente — por isso só o programado quebrou.
 
-### 1. Nova edge function — `supabase/functions/notify-waitlist-joined/index.ts`
-Espelha a estrutura de `notify-waitlist-called` (CORS, Resend, Twilio, logs).
+## Mudança
 
-- Recebe `{ entryId }`.
-- Carrega `waitlist_entries` (`guest_name`, `guest_phone`, `guest_email`, `public_token`, `restaurant_id`) + `restaurants` (`name`, `slug`).
-- Monta `statusUrl = ${PUBLIC_SITE_URL ?? "https://gotabli.com"}/r/${slug}/fila/status?token=${public_token}`.
-- **Checagem de contato antes do envio**:
-  - Sem telefone → pula WhatsApp, registra `communication_logs` com `status='skipped'` e `error_message='no_phone'`.
-  - Sem e-mail → pula e-mail, registra `status='skipped'` e `error_message='no_email'`.
-- **E-mail (Resend)**: `from: GoTabli <noreply@contato.gotabli.com>`, `subject: "Você está na fila do {restaurante}"`, corpo com nome + link clicável; sem posição estimada. Loga `sent`/`failed`.
-- **WhatsApp (Twilio)**: lê `WAITLIST_JOINED_CONTENT_SID`. Se existir, usa Content API. Se não, manda `Body` texto livre: `"Olá, {nome}! Você entrou na fila do {restaurante}. Acompanhe sua posição em tempo real: {statusUrl}"`. No fallback, loga com `error_message='template_sid_not_configured_used_free_text'` (ainda `status='sent'` se a chamada Twilio passar).
-- Try/catch por canal — falha em um não interrompe o outro.
-- Sempre retorna 200 com `{ results: [...] }`; nunca 500 por falha de notificação.
-- Todos os logs usam `event_type='waitlist_joined'`.
+Migration única que substitui a função `public.trigger_daily_briefing()` para incluir o header de gateway, mantendo o `X-Cron-Secret` como autorização real.
 
-### 2. `supabase/config.toml`
-Sem mudança — o padrão (`verify_jwt = false` herdado) é suficiente; nenhuma outra função do projeto adiciona bloco específico só para isso.
+Pseudocódigo:
 
-### 3. `src/hooks/useWaitlist.ts` — `addToWaitlist`
-Após o insert bem-sucedido (já com `.select().single()` retornando `id`), fire-and-forget:
-```ts
-supabase.functions
-  .invoke("notify-waitlist-joined", { body: { entryId: entry.id } })
-  .catch((err) => console.error("Waitlist join notification error:", err));
+```text
+trigger_daily_briefing():
+  v_cron_secret := vault.briefing_cron_secret
+  v_anon_key    := vault.supabase_anon_key
+  net.http_post(
+    url     = 'https://qetvmsdziaznkslxkivk.supabase.co/functions/v1/daily-briefing-dispatcher',
+    headers = {
+      Content-Type:  application/json,
+      apikey:        v_anon_key,
+      Authorization: 'Bearer ' || v_anon_key,
+      X-Cron-Secret: v_cron_secret
+    },
+    body    = '{}'
+  )
 ```
-Sem alterar a query nem bloquear o fluxo.
 
-### 4. `src/pages/WaitlistPublic.tsx`
-Hoje o `.select` traz só `public_token`. Mudar para `.select("id, public_token")` e, logo após o sucesso do insert, disparar o mesmo fire-and-forget com `inserted.id`. Nenhuma mudança visual.
+A migration faz, em uma transação:
+
+1. Garante que o secret `supabase_anon_key` exista em `vault.secrets`:
+   - Se já existir, atualiza o valor.
+   - Se não existir, insere com o valor atual da publishable key (`VITE_SUPABASE_PUBLISHABLE_KEY`).
+2. `CREATE OR REPLACE FUNCTION public.trigger_daily_briefing()` com a leitura dos dois secrets do vault e os headers acima. Mantém `SECURITY DEFINER` e `search_path = public` como hoje.
+3. Mantém o aviso atual quando algum secret está ausente (`RAISE WARNING ... Job abortado`).
+
+A anon key é pública por design (já está exposta no bundle do front), então armazená-la no vault apenas evita hard-code dentro da função — sem risco de privilégio.
+
+## Validação
+
+- Após aplicar, aguardar 1–2 ticks do cron (1 minuto cada) e:
+  - Conferir em `cron.job_run_details` que continua `succeeded`.
+  - Conferir nos logs da edge function que as chamadas do dispatcher passam a retornar **200**.
+- Para um restaurante com `enabled = true` cujo `send_time` no fuso bata com o tick atual, confirmar que `daily_briefing_config.last_sent_date` é atualizado para o dia corrente e que o e-mail/WhatsApp chega.
 
 ## Escopo negativo
-- Sem trigger de DB; sem `pg_net`.
-- Sem alterar `notify-waitlist-called` ou outras funções.
-- Sem mudanças em scoring/prioridade da fila.
-- Sem alterar UI/textos da tela de confirmação além do disparo silencioso.
-- Sem bloquear criação de entrada por ausência de contato.
-- Sem incluir posição estimada na notificação.
 
-## Critérios de aceitação
-- Admin adiciona manualmente → cliente recebe e-mail (e WhatsApp se telefone presente) com o link.
-- QR Code segue mesmo comportamento.
-- Sem telefone → log `skipped/no_phone`; sem e-mail → log `skipped/no_email`; entrada sempre criada.
-- Falha em um canal não impede o outro; todos os envios logados em `communication_logs` com `event_type='waitlist_joined'`.
-- `WAITLIST_JOINED_CONTENT_SID` ausente → fallback texto livre com log informando.
-- Nenhuma alteração em regras de negócio, scoring ou UI existentes.
+- Sem alterar a edge function `daily-briefing-dispatcher` (já corrigida no fluxo manual; o ramo do dispatcher funciona).
+- Sem mexer em `supabase/config.toml`, secrets de função, ou no schedule do cron (`* * * * *`).
+- Sem alterar UI, RLS ou regras de negócio.
