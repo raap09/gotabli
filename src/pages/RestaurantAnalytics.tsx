@@ -289,6 +289,22 @@ const RestaurantAnalytics = () => {
         </div>
       </div>
 
+      {/* Section tabs */}
+      <Tabs defaultValue="geral" className="mb-6">
+        <TabsList>
+          <TabsTrigger value="geral">Visão geral</TabsTrigger>
+          <TabsTrigger value="garantia" className="gap-1.5">
+            Garantia
+            {!guaranteeAddonActive && !hasGuaranteeHistory && (
+              <Badge variant="secondary" className="ml-1 h-4 px-1.5 text-[10px]">Add-on</Badge>
+            )}
+            {!guaranteeAddonActive && hasGuaranteeHistory && (
+              <Badge variant="outline" className="ml-1 h-4 px-1.5 text-[10px]">Histórico</Badge>
+            )}
+          </TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="geral" className="mt-6 space-y-0">
        {/* Period selector */}
       <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <Tabs value={periodMode} onValueChange={(v) => handlePeriodChange(v as PeriodMode)}>
