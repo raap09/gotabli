@@ -5,10 +5,9 @@ import { useAuth } from "@/contexts/AuthContext";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import {
-  Users, Link2, Copy, CreditCard,
-  Check, X, ChevronDown, Clock, Percent, CalendarCheck, ExternalLink,
+  Users, CreditCard,
+  Check, X, Clock, Percent, CalendarCheck,
 } from "lucide-react";
 import { toast } from "sonner";
 import ManualReservationForm from "@/components/ManualReservationForm";
