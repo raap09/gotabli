@@ -1,52 +1,47 @@
-## Bug
+## Diagnóstico
 
-O modal "Nova Reserva" reabre sozinho ao sair da Agenda e voltar.
+Cada rota do admin em `src/App.tsx` está envolta individualmente por `<OnboardingGuard>`:
 
-## Causa raiz
-
-O estado que dispara a abertura está no `NewReservationContext` (global), como um contador `openSignal` que incrementa a cada clique em "Nova Reserva" no `AdminTopbar`.
-
-O `ManualReservationForm` (montado dentro da Agenda) escuta esse contador via:
-
-```ts
-useEffect(() => {
-  if (openSignal && openSignal > 0) setOpen(true);
-}, [openSignal]);
+```tsx
+<Route path="/admin" element={<OnboardingGuard><AdminDashboard /></OnboardingGuard>} />
+<Route path="/admin/experiences" element={<OnboardingGuard><ExperiencesAdmin /></OnboardingGuard>} />
+...
 ```
 
-Fluxo do bug:
-1. Usuário clica "Nova Reserva" → `openSignal` vira `1` (global, persiste).
-2. Usuário fecha o modal (estado local `open=false`, mas `openSignal` continua `1`).
-3. Usuário navega para outra tela → `ManualReservationForm` desmonta.
-4. Usuário volta para a Agenda → `ManualReservationForm` remonta, `useEffect` roda com `openSignal=1` e reabre o modal sem ação do usuário.
+Como o React Router monta um elemento diferente para cada rota, o `OnboardingGuard` é **desmontado e remontado a cada navegação** entre páginas do admin. No remount:
+
+1. `useOnboardingGuard` inicia `onboardingStatus = "loading"`.
+2. O `useEffect` roda uma nova consulta a `onboarding_sessions`.
+3. Enquanto isso, o guard renderiza o spinner em tela cheia.
+4. Quando a query resolve, monta finalmente a página filha — que então faz seus próprios fetches e mostra seu próprio skeleton.
+
+Resultado visual: ao clicar em Agenda, Fila, Experiências etc., a tela "carrega e recarrega" — primeiro o spinner do guard, depois o skeleton da página.
 
 ## Correção
 
-No `ManualReservationForm`, comparar `openSignal` com o valor visto na montagem usando `useRef`. Só abrir quando o sinal **mudar** após a montagem, não quando já estiver > 0 no mount inicial.
+Mover o `OnboardingGuard` para **dentro do `AdminLayout`**, envolvendo o `<Outlet />` uma única vez. Assim ele persiste enquanto o usuário navega entre rotas filhas do shell admin e não dispara novo loading.
 
-```tsx
-const lastSignalRef = useRef(openSignal ?? 0);
-useEffect(() => {
-  if (openSignal !== undefined && openSignal !== lastSignalRef.current) {
-    lastSignalRef.current = openSignal;
-    setOpen(true);
-  }
-}, [openSignal]);
-```
+### Arquivos alterados
 
-Isso preserva o gatilho externo (clique no topbar continua abrindo o modal normalmente) e elimina a reabertura espúria após remontagem.
+**`src/components/admin/AdminLayout.tsx`**
+- Importar `OnboardingGuard`.
+- Envolver `<Outlet />` com `<OnboardingGuard>…</OnboardingGuard>` (dentro do `<main>`).
 
-## Arquivo alterado
+**`src/App.tsx`**
+- Remover `<OnboardingGuard>` de cada uma das 9 rotas do bloco `<Route element={<AdminLayout />}>` — passa a ser só `element={<AdminDashboard />}` etc.
+- Manter o import removido se não for mais usado em outro lugar.
 
-- `src/components/ManualReservationForm.tsx` — substituir o `useEffect` do `openSignal` pela versão com `useRef`.
+### Escopo negativo
 
-## Escopo negativo respeitado
-
-- Sem mudanças no `NewReservationContext`, no `AdminTopbar`, na navegação ou em outros modais.
-- Lógica interna do formulário de reserva inalterada.
+- Não alterar a lógica interna de `OnboardingGuard` nem de `useOnboardingGuard`.
+- Não alterar `useUserRestaurant` nem fetches das páginas individuais (o skeleton específico de cada página é esperado, o problema é o spinner duplicado do guard).
+- Não tocar em `/admin/onboarding` (continua fora do `AdminLayout`).
+- Não alterar `MainLayout` nem rotas públicas/superadmin.
 
 ## Critérios de aceite
 
-- Abrir, fechar, sair da Agenda e voltar → modal não reabre.
-- Abrir, fechar, permanecer na Agenda → modal não reabre.
-- Clicar em "Nova Reserva" no topbar → modal continua abrindo normalmente.
+- [ ] Navegar entre Agenda, Reservas, Experiências, Cardápio, Taxa Garantida, Clientes, Analytics, Fila e Configurações não exibe mais o spinner de tela cheia do guard.
+- [ ] Primeira entrada em `/admin` ainda valida onboarding normalmente.
+- [ ] Usuário sem onboarding concluído continua sendo redirecionado para a tela de boas-vindas.
+- [ ] Usuário sem restaurante continua vendo "Conta em análise".
+- [ ] Nenhum comportamento de auth/role/redirect mudou.
