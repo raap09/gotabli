@@ -321,7 +321,17 @@ const AdminDashboard = () => {
       </div>
 
       {/* KPI Cards */}
-      <div className={`mb-6 grid gap-3 ${occupancyPercent !== null ? "sm:grid-cols-4" : "sm:grid-cols-3"}`}>
+      <div
+        className={`mb-6 grid gap-3 ${
+          autoConfirm
+            ? occupancyPercent !== null
+              ? "sm:grid-cols-2 lg:grid-cols-4"
+              : "sm:grid-cols-3"
+            : occupancyPercent !== null
+              ? "sm:grid-cols-2 lg:grid-cols-5"
+              : "sm:grid-cols-2 lg:grid-cols-4"
+        }`}
+      >
         {/* Pessoas hoje — primary card */}
         <Card className="border-primary/30 bg-primary/5">
           <CardContent className="flex items-center gap-4 p-4">
@@ -348,7 +358,8 @@ const AdminDashboard = () => {
           </CardContent>
         </Card>
 
-        {/* Pendentes hoje — actionable */}
+        {/* Pendentes hoje — actionable (only in manual confirmation mode) */}
+        {!autoConfirm && (
         <Card className={pendingToday.length > 0 ? "border-amber-500/40 bg-amber-50/50 dark:bg-amber-950/20" : ""}>
           <CardContent className="flex items-center gap-4 p-4">
             <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-500/10">
@@ -370,6 +381,7 @@ const AdminDashboard = () => {
             )}
           </CardContent>
         </Card>
+        )}
 
         {/* Ocupação hoje */}
         {occupancyPercent !== null && (
@@ -385,6 +397,19 @@ const AdminDashboard = () => {
             </CardContent>
           </Card>
         )}
+
+        {/* No-shows hoje */}
+        <Card>
+          <CardContent className="flex items-center gap-4 p-4">
+            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-rose-500/10">
+              <XCircle className="h-5 w-5 text-rose-600" />
+            </div>
+            <div>
+              <p className="text-3xl font-bold">{noShowsToday}</p>
+              <p className="text-xs text-muted-foreground">No-shows hoje</p>
+            </div>
+          </CardContent>
+        </Card>
       </div>
 
 
