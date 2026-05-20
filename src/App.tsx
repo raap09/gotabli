@@ -6,7 +6,6 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { AuthProvider } from "@/contexts/AuthContext";
 import MainLayout from "@/components/MainLayout";
 import ProtectedRoute from "@/components/ProtectedRoute";
-import OnboardingGuard from "@/components/OnboardingGuard";
 import OnboardingRoute from "@/components/OnboardingRoute";
 import AdminLayout from "@/components/admin/AdminLayout";
 import Index from "./pages/Index";
@@ -52,15 +51,15 @@ const App = () => (
 
             {/* Admin shell — sidebar + topbar, outside MainLayout */}
             <Route element={<AdminLayout />}>
-              <Route path="/admin" element={<OnboardingGuard><AdminDashboard /></OnboardingGuard>} />
-              <Route path="/admin/settings" element={<OnboardingGuard><RestaurantSettings /></OnboardingGuard>} />
-              <Route path="/admin/customers" element={<OnboardingGuard><CustomerManagement /></OnboardingGuard>} />
-              <Route path="/admin/analytics" element={<OnboardingGuard><RestaurantAnalytics /></OnboardingGuard>} />
-              <Route path="/admin/subscription" element={<OnboardingGuard><SubscriptionPage /></OnboardingGuard>} />
-              <Route path="/admin/waitlist" element={<OnboardingGuard><WaitlistPage /></OnboardingGuard>} />
-              <Route path="/admin/menu-digital" element={<OnboardingGuard><DigitalMenuAdmin /></OnboardingGuard>} />
-              <Route path="/admin/experiences" element={<OnboardingGuard><ExperiencesAdmin /></OnboardingGuard>} />
-              <Route path="/admin/guarantee" element={<OnboardingGuard><GuaranteeAdmin /></OnboardingGuard>} />
+              <Route path="/admin" element={<AdminDashboard />} />
+              <Route path="/admin/settings" element={<RestaurantSettings />} />
+              <Route path="/admin/customers" element={<CustomerManagement />} />
+              <Route path="/admin/analytics" element={<RestaurantAnalytics />} />
+              <Route path="/admin/subscription" element={<SubscriptionPage />} />
+              <Route path="/admin/waitlist" element={<WaitlistPage />} />
+              <Route path="/admin/menu-digital" element={<DigitalMenuAdmin />} />
+              <Route path="/admin/experiences" element={<ExperiencesAdmin />} />
+              <Route path="/admin/guarantee" element={<GuaranteeAdmin />} />
             </Route>
 
             <Route element={<MainLayout />}>
