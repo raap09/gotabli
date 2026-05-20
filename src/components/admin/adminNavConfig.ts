@@ -34,16 +34,10 @@ export const ADMIN_NAV: AdminNavGroup[] = [
     label: "Operação",
     items: [
       {
-        label: "Agenda",
+        label: "Painel Operacional",
         to: "/admin",
-        icon: CalendarDays,
-        matchActive: (p, h) => p === "/admin" && h !== "#reservas",
-      },
-      {
-        label: "Reservas",
-        to: "/admin#reservas",
-        icon: ListChecks,
-        matchActive: (p, h) => p === "/admin" && h === "#reservas",
+        icon: LayoutDashboard,
+        matchActive: (p) => p === "/admin",
       },
     ],
   },
