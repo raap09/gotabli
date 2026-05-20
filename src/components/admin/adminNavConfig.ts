@@ -1,6 +1,5 @@
 import {
-  CalendarDays,
-  ListChecks,
+  LayoutDashboard,
   Clock,
   BarChart3,
   UsersRound,
