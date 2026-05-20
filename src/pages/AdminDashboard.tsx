@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import {
   Users, CreditCard,
-  Check, X, Clock, Percent, CalendarCheck,
+  Check, X, Clock, Percent, CalendarCheck, XCircle,
 } from "lucide-react";
 import { toast } from "sonner";
 import ManualReservationForm from "@/components/ManualReservationForm";
