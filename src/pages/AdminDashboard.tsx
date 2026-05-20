@@ -242,6 +242,13 @@ const AdminDashboard = () => {
     [todayReservations]
   );
 
+  const noShowsToday = useMemo(
+    () => reservations.filter((r) => r.date === today && r.status === "no_show").length,
+    [reservations, today]
+  );
+
+  const autoConfirm = !!(restaurant as any)?.auto_confirm_reservations;
+
   const maxCapacity = (restaurant as any)?.max_capacity_per_slot ?? null;
   // For occupancy we use total operating slots * capacity, but simpler: just use max_capacity_per_slot as total capacity reference
   // Since max_capacity_per_slot is per-slot, we estimate daily capacity as capacity * number of slots today
