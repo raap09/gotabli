@@ -5,10 +5,9 @@ import { useAuth } from "@/contexts/AuthContext";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import {
-  Users, Link2, Copy, CreditCard,
-  Check, X, ChevronDown, Clock, Percent, CalendarCheck, ExternalLink,
+  Users, CreditCard,
+  Check, X, Clock, Percent, CalendarCheck,
 } from "lucide-react";
 import { toast } from "sonner";
 import ManualReservationForm from "@/components/ManualReservationForm";
@@ -62,7 +61,6 @@ const AdminDashboard = () => {
   const [loading, setLoading] = useState(true);
   const [editingReservation, setEditingReservation] = useState<ReservationRow | null>(null);
   const [pendingModalOpen, setPendingModalOpen] = useState(false);
-  const [linkOpen, setLinkOpen] = useState(false);
 
   const { subscription, isFounder, loading: subLoading } = useSubscription(restaurant?.id ?? null);
 
@@ -382,34 +380,6 @@ const AdminDashboard = () => {
         )}
       </div>
 
-      {/* Public link — collapsible secondary section */}
-      {publicUrl && (
-        <Collapsible open={linkOpen} onOpenChange={setLinkOpen} className="mb-6">
-          <CollapsibleTrigger asChild>
-            <button className="flex w-full items-center gap-2 rounded-lg border bg-card px-4 py-2.5 text-sm text-muted-foreground hover:bg-accent/50 transition-colors">
-              <Link2 className="h-4 w-4 text-primary" />
-              <span className="font-medium text-foreground">Link público de reservas</span>
-              <code className="ml-2 hidden text-xs text-primary sm:inline">{publicUrl}</code>
-              <ChevronDown className={`ml-auto h-4 w-4 transition-transform ${linkOpen ? "rotate-180" : ""}`} />
-            </button>
-          </CollapsibleTrigger>
-          <CollapsibleContent>
-            <div className="flex items-center gap-2 px-4 py-3 border border-t-0 rounded-b-lg bg-muted/30">
-              <p className="flex-1 text-xs text-muted-foreground">
-                Compartilhe no Instagram, Linktree, Google e WhatsApp.
-              </p>
-              <Button size="sm" variant="outline" className="gap-1.5" onClick={copyLink}>
-                <Copy className="h-3.5 w-3.5" /> Copiar
-              </Button>
-              <a href={publicUrl} target="_blank" rel="noopener noreferrer">
-                <Button size="sm" variant="outline" className="gap-1.5">
-                  <ExternalLink className="h-3.5 w-3.5" /> Abrir
-                </Button>
-              </a>
-            </div>
-          </CollapsibleContent>
-        </Collapsible>
-      )}
 
       {/* Agenda */}
       <div id="section-reservas">
