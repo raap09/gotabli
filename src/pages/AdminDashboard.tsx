@@ -61,7 +61,6 @@ const AdminDashboard = () => {
   const [loading, setLoading] = useState(true);
   const [editingReservation, setEditingReservation] = useState<ReservationRow | null>(null);
   const [pendingModalOpen, setPendingModalOpen] = useState(false);
-  const [linkOpen, setLinkOpen] = useState(false);
 
   const { subscription, isFounder, loading: subLoading } = useSubscription(restaurant?.id ?? null);
 
