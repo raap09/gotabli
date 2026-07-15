@@ -1,8 +1,7 @@
 import { useMemo, useRef } from "react";
 import { QRCodeSVG, QRCodeCanvas } from "qrcode.react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Copy, Download, FileImage, Printer } from "lucide-react";
+import { Download, FileImage, Printer } from "lucide-react";
 import { toast } from "sonner";
 
 interface Props {
