@@ -18,15 +18,6 @@ const ReservationQRCode = ({ slug, restaurantName }: Props) => {
     [slug]
   );
 
-  const handleCopy = async () => {
-    try {
-      await navigator.clipboard.writeText(publicUrl);
-      toast.success("Link copiado!");
-    } catch {
-      toast.error("Não foi possível copiar o link");
-    }
-  };
-
   const downloadBlob = (blob: Blob, filename: string) => {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
