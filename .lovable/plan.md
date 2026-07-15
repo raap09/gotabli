@@ -1,47 +1,35 @@
-## Diagnóstico
+## Escopo
 
-Cada rota do admin em `src/App.tsx` está envolta individualmente por `<OnboardingGuard>`:
+Nova seção "QR Code de Reservas" no painel admin, permitindo gerar, baixar e imprimir o QR code que aponta para a página pública de reservas do restaurante (`https://<domain>/r/<slug>`). Geração 100% client-side, sem backend.
 
-```tsx
-<Route path="/admin" element={<OnboardingGuard><AdminDashboard /></OnboardingGuard>} />
-<Route path="/admin/experiences" element={<OnboardingGuard><ExperiencesAdmin /></OnboardingGuard>} />
-...
-```
+## Arquivos
 
-Como o React Router monta um elemento diferente para cada rota, o `OnboardingGuard` é **desmontado e remontado a cada navegação** entre páginas do admin. No remount:
+**Novo** `src/components/admin/ReservationQRCode.tsx`
+- Recebe `restaurant` (slug + nome).
+- Monta `publicUrl = ${window.location.origin}/r/${slug}` (recalcula quando `slug` muda).
+- Renderiza `<QRCodeSVG>` de `qrcode.react` (level `H`, `includeMargin`, ~256px) em card destacado.
+- Abaixo: URL em fonte mono truncada + botão "Copiar link" (usa `navigator.clipboard.writeText` + toast).
+- Três botões:
+  - **Baixar PNG**: renderiza `<QRCodeCanvas size=1024 level="H" includeMargin bgColor="#fff" fgColor="#000">` em canvas oculto (via ref) e faz download via `canvas.toDataURL('image/png')` → `<a download="qr-<slug>.png">`.
+  - **Baixar SVG**: serializa o `<svg>` gerado por `QRCodeSVG` (via ref) com `XMLSerializer` → `Blob('image/svg+xml')` → download `qr-<slug>.svg`.
+  - **Versão para impressão**: abre `window.open('', '_blank')`, escreve HTML A6/A5 com CSS `@page`, cabeçalho "GoTabli", nome do restaurante, QR SVG (inline, level H, margem grande), texto "Reserve sua mesa — aponte a câmera para o código", tipografia Playfair (headline) + DM Sans (body), preto sobre branco, dispara `window.print()` on load. Nada colorido.
 
-1. `useOnboardingGuard` inicia `onboardingStatus = "loading"`.
-2. O `useEffect` roda uma nova consulta a `onboarding_sessions`.
-3. Enquanto isso, o guard renderiza o spinner em tela cheia.
-4. Quando a query resolve, monta finalmente a página filha — que então faz seus próprios fetches e mostra seu próprio skeleton.
+**Editado** `src/pages/RestaurantSettings.tsx`
+- Adicionar componente dentro da tab "Estabelecimento", em card próprio no fim da tab (título "QR Code de Reservas"), passando `restaurant`.
 
-Resultado visual: ao clicar em Agenda, Fila, Experiências etc., a tela "carrega e recarrega" — primeiro o spinner do guard, depois o skeleton da página.
+**Editado** `package.json` (dependência)
+- Adicionar `qrcode.react` (fornece `QRCodeSVG` e `QRCodeCanvas`, ~4kb, sem deps nativas).
 
-## Correção
+## Detalhes técnicos
 
-Mover o `OnboardingGuard` para **dentro do `AdminLayout`**, envolvendo o `<Outlet />` uma única vez. Assim ele persiste enquanto o usuário navega entre rotas filhas do shell admin e não dispara novo loading.
+- Level `H` (~30% correção) em todas as instâncias, incluindo download e impressão.
+- PNG 1024x1024 com `includeMargin` (quiet zone) e fundo branco explícito.
+- SVG usa `QRCodeSVG` já montado no DOM (ref) — vetorial, escalável para gráfica.
+- URL sempre absoluta via `window.location.origin`; recalcula quando `slug` muda (o próprio state do restaurante é a fonte).
+- Sem backend, sem migrações, sem alteração de rotas.
+- Estilo do card: `bg-card`, `border`, `rounded-lg`, `p-6`, coerente com o restante do Settings. Botões `variant="outline"` exceto o primário "Versão para impressão".
 
-### Arquivos alterados
+## Fora de escopo
 
-**`src/components/admin/AdminLayout.tsx`**
-- Importar `OnboardingGuard`.
-- Envolver `<Outlet />` com `<OnboardingGuard>…</OnboardingGuard>` (dentro do `<main>`).
-
-**`src/App.tsx`**
-- Remover `<OnboardingGuard>` de cada uma das 9 rotas do bloco `<Route element={<AdminLayout />}>` — passa a ser só `element={<AdminDashboard />}` etc.
-- Manter o import removido se não for mais usado em outro lugar.
-
-### Escopo negativo
-
-- Não alterar a lógica interna de `OnboardingGuard` nem de `useOnboardingGuard`.
-- Não alterar `useUserRestaurant` nem fetches das páginas individuais (o skeleton específico de cada página é esperado, o problema é o spinner duplicado do guard).
-- Não tocar em `/admin/onboarding` (continua fora do `AdminLayout`).
-- Não alterar `MainLayout` nem rotas públicas/superadmin.
-
-## Critérios de aceite
-
-- [ ] Navegar entre Agenda, Reservas, Experiências, Cardápio, Taxa Garantida, Clientes, Analytics, Fila e Configurações não exibe mais o spinner de tela cheia do guard.
-- [ ] Primeira entrada em `/admin` ainda valida onboarding normalmente.
-- [ ] Usuário sem onboarding concluído continua sendo redirecionado para a tela de boas-vindas.
-- [ ] Usuário sem restaurante continua vendo "Conta em análise".
-- [ ] Nenhum comportamento de auth/role/redirect mudou.
+- Nenhuma rota nova, nenhuma tabela nova, nenhuma edge function.
+- Nenhuma alteração no fluxo de reservas em si.
