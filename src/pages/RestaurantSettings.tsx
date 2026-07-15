@@ -751,15 +751,18 @@ const RestaurantSettings = () => {
             </CardHeader>
             <CardContent className="space-y-4">
               {form.slug && (
-                <div className="space-y-2">
-                  <Label>Link Público de Acesso</Label>
-                  <div className="flex items-center gap-3 rounded-lg border border-primary/20 bg-primary/5 p-3">
-                    <Link2 className="h-4 w-4 shrink-0 text-primary" />
-                    <code className="flex-1 truncate text-xs text-primary">{window.location.origin}/r/{form.slug}</code>
-                    <Button type="button" size="sm" variant="ghost" className="h-7 gap-1 px-2" onClick={() => { navigator.clipboard.writeText(`${window.location.origin}/r/${form.slug}`); toast.success("Link copiado!"); }}>
-                      <Copy className="h-3 w-3" />Copiar
-                    </Button>
+                <div className="space-y-4 rounded-lg border border-primary/20 bg-primary/5 p-4">
+                  <div className="space-y-2">
+                    <Label>Link Público de Acesso</Label>
+                    <div className="flex items-center gap-3">
+                      <Link2 className="h-4 w-4 shrink-0 text-primary" />
+                      <code className="flex-1 truncate text-xs text-primary">{window.location.origin}/r/{form.slug}</code>
+                      <Button type="button" size="sm" variant="ghost" className="h-7 gap-1 px-2" onClick={() => { navigator.clipboard.writeText(`${window.location.origin}/r/${form.slug}`); toast.success("Link copiado!"); }}>
+                        <Copy className="h-3 w-3" />Copiar
+                      </Button>
+                    </div>
                   </div>
+                  <ReservationQRCode slug={form.slug} restaurantName={form.name || restaurant.name} />
                 </div>
               )}
 
@@ -815,11 +818,6 @@ const RestaurantSettings = () => {
               </Button>
             </CardContent>
           </Card>
-          {form.slug && restaurant && (
-            <div className="mt-4">
-              <ReservationQRCode slug={form.slug} restaurantName={form.name || restaurant.name} />
-            </div>
-          )}
         </Section>
 
         {/* Reservations */}

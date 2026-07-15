@@ -1,8 +1,7 @@
 import { useMemo, useRef } from "react";
 import { QRCodeSVG, QRCodeCanvas } from "qrcode.react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Copy, Download, FileImage, Printer } from "lucide-react";
+import { Download, FileImage, Printer } from "lucide-react";
 import { toast } from "sonner";
 
 interface Props {
@@ -18,15 +17,6 @@ const ReservationQRCode = ({ slug, restaurantName }: Props) => {
     () => `${window.location.origin}/r/${slug}`,
     [slug]
   );
-
-  const handleCopy = async () => {
-    try {
-      await navigator.clipboard.writeText(publicUrl);
-      toast.success("Link copiado!");
-    } catch {
-      toast.error("Não foi possível copiar o link");
-    }
-  };
 
   const downloadBlob = (blob: Blob, filename: string) => {
     const url = URL.createObjectURL(blob);
@@ -183,74 +173,56 @@ const ReservationQRCode = ({ slug, restaurantName }: Props) => {
   };
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>QR Code de Reservas</CardTitle>
-        <CardDescription>
-          Baixe ou imprima para expor no salão. Ao escanear, o cliente abre a página pública de reservas do restaurante.
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <div className="grid gap-6 md:grid-cols-[auto,1fr] md:items-center">
-          <div className="flex justify-center md:justify-start">
-            <div
-              ref={svgWrapperRef}
-              className="rounded-lg border bg-white p-4"
-              aria-label="Pré-visualização do QR Code"
-            >
-              <QRCodeSVG
-                value={publicUrl}
-                size={200}
-                level="H"
-                includeMargin
-                bgColor="#ffffff"
-                fgColor="#000000"
-              />
-            </div>
-          </div>
-
-          <div className="space-y-4">
-            <div className="space-y-2">
-              <p className="text-xs font-medium text-muted-foreground">URL do QR Code</p>
-              <div className="flex items-center gap-2 rounded-md border bg-muted/40 p-2">
-                <code className="flex-1 truncate font-mono text-xs">{publicUrl}</code>
-                <Button type="button" size="sm" variant="ghost" className="h-7 gap-1" onClick={handleCopy}>
-                  <Copy className="h-3 w-3" /> Copiar
-                </Button>
-              </div>
-            </div>
-
-            <div className="flex flex-wrap gap-2">
-              <Button type="button" variant="outline" size="sm" className="gap-2" onClick={handleDownloadPNG}>
-                <Download className="h-4 w-4" /> Baixar PNG
-              </Button>
-              <Button type="button" variant="outline" size="sm" className="gap-2" onClick={handleDownloadSVG}>
-                <FileImage className="h-4 w-4" /> Baixar SVG
-              </Button>
-              <Button type="button" size="sm" className="gap-2" onClick={handlePrint}>
-                <Printer className="h-4 w-4" /> Versão para impressão
-              </Button>
-            </div>
-
-            <p className="text-xs text-muted-foreground">
-              Nível de correção alto (H). Continua legível mesmo em impressão pequena ou levemente danificada.
-            </p>
-          </div>
-        </div>
-
-        {/* Hidden high-res canvas for PNG export */}
-        <div ref={canvasWrapperRef} className="sr-only" aria-hidden="true">
-          <QRCodeCanvas
+    <div className="space-y-3">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+        <div
+          ref={svgWrapperRef}
+          className="shrink-0 rounded-lg border bg-white p-3"
+          aria-label="Pré-visualização do QR Code"
+        >
+          <QRCodeSVG
             value={publicUrl}
-            size={1024}
+            size={160}
             level="H"
             includeMargin
             bgColor="#ffffff"
             fgColor="#000000"
           />
         </div>
-      </CardContent>
-    </Card>
+
+        <div className="space-y-3">
+          <p className="text-sm text-muted-foreground">
+            Baixe ou imprima para expor no salão. Ao escanear, o cliente abre a página pública de reservas.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Button type="button" variant="outline" size="sm" className="gap-2" onClick={handleDownloadPNG}>
+              <Download className="h-4 w-4" /> PNG
+            </Button>
+            <Button type="button" variant="outline" size="sm" className="gap-2" onClick={handleDownloadSVG}>
+              <FileImage className="h-4 w-4" /> SVG
+            </Button>
+            <Button type="button" size="sm" className="gap-2" onClick={handlePrint}>
+              <Printer className="h-4 w-4" /> Imprimir
+            </Button>
+          </div>
+          <p className="text-xs text-muted-foreground">
+            Nível de correção alto (H). Continua legível mesmo em impressão pequena ou levemente danificada.
+          </p>
+        </div>
+      </div>
+
+      {/* Hidden high-res canvas for PNG export */}
+      <div ref={canvasWrapperRef} className="sr-only" aria-hidden="true">
+        <QRCodeCanvas
+          value={publicUrl}
+          size={1024}
+          level="H"
+          includeMargin
+          bgColor="#ffffff"
+          fgColor="#000000"
+        />
+      </div>
+    </div>
   );
 };
 
