@@ -818,11 +818,6 @@ const RestaurantSettings = () => {
               </Button>
             </CardContent>
           </Card>
-          {form.slug && restaurant && (
-            <div className="mt-4">
-              <ReservationQRCode slug={form.slug} restaurantName={form.name || restaurant.name} />
-            </div>
-          )}
         </Section>
 
         {/* Reservations */}
