@@ -17,6 +17,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import ImageUpload from "@/components/ImageUpload";
 import BriefingSettings from "@/components/BriefingSettings";
+import ReservationQRCode from "@/components/admin/ReservationQRCode";
 import type { Tables } from "@/integrations/supabase/types";
 
 type NotificationChannel = {
