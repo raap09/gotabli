@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { generateTimeSlotsForDay, isOperatingDay } from "@/lib/operating-hours";
+import { generateTimeSlotsForDay, isOperatingDay, getOperatingHoursForDay } from "@/lib/operating-hours";
 import type { OperatingDays } from "@/lib/operating-hours";
 import type { Tables } from "@/integrations/supabase/types";
 
@@ -27,6 +27,38 @@ type SlotOccupancy = {
 const timeToMin = (t: string): number => {
   const [h, m] = t.split(":").map(Number);
   return h * 60 + (m || 0);
+};
+
+/**
+ * Mirrors the server-side buyout window logic in create_reservation_safe:
+ * full shift (period containing the slot, overnight-aware) → custom duration → table duration.
+ */
+const getExclusiveWindow = (
+  env: { exclusive_blocks_full_shift?: boolean | null; exclusive_block_duration_minutes?: number | null },
+  slot: string,
+  operatingDays: OperatingDays,
+  date: string,
+  tableDurationMinutes: number
+): { start: number; end: number } => {
+  const slotStart = timeToMin(slot);
+
+  if (env.exclusive_blocks_full_shift) {
+    const hours = date ? getOperatingHoursForDay(operatingDays, date) : null;
+    if (hours) {
+      const periods: Array<[string, string]> = [[hours.open, hours.close]];
+      if (hours.open2 && hours.close2) periods.push([hours.open2, hours.close2]);
+      for (const [open, close] of periods) {
+        const start = timeToMin(open);
+        let end = timeToMin(close);
+        if (end <= start) end += 1440;
+        if (slotStart >= start && slotStart < end) return { start, end };
+      }
+    }
+    return { start: 0, end: 1440 };
+  }
+
+  const span = env.exclusive_block_duration_minutes ?? tableDurationMinutes;
+  return { start: slotStart, end: slotStart + span };
 };
 
 /** Filter occupancy records that overlap with a given slot */
