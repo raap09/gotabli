@@ -55,6 +55,7 @@ const RestaurantDetail = () => {
     getAvailableEnvironmentsForSlot,
     getAvailableTablesForSlot,
     getRemainingCapacity,
+    isExclusiveEnvTaken,
     findBestTable,
   } = useAvailability({
     restaurantId: id ?? "",
@@ -99,6 +100,11 @@ const RestaurantDetail = () => {
   // Available environments for current slot
   const slotEnvironments = timeSlot ? getAvailableEnvironmentsForSlot(timeSlot) : environments;
 
+  const selectedEnv = environmentId ? environments.find((e) => e.id === environmentId) : undefined;
+  const selectedEnvMinPeople = (selectedEnv as any)?.min_people as number | null | undefined;
+  const selectedEnvIsExclusive = !!(selectedEnv as any)?.is_exclusive;
+  const selectedEnvMessage = (selectedEnv as any)?.booking_message as string | null | undefined;
+
   // Reset dependent fields when parent changes
   const handleDateChange = (v: string) => {
     setDate(v);
@@ -122,6 +128,10 @@ const RestaurantDetail = () => {
       toast.error("Informe um e-mail válido."); return;
     }
     if (!isOperatingDay(operatingDays, date)) { toast.error("O restaurante não funciona neste dia."); return; }
+    if (selectedEnvMinPeople != null && parseInt(peopleCount) < selectedEnvMinPeople) {
+      toast.error(`Este ambiente exige no mínimo ${selectedEnvMinPeople} pessoas.`);
+      return;
+    }
 
     setSubmitting(true);
 
