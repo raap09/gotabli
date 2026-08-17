@@ -186,6 +186,19 @@ export const useAvailability = ({
     });
   }, [mode, occupancy, tables, peopleCount, tableDurationMinutes, hasEnvironments, isEnvBlocked]);
 
+  /** ENVIRONMENTS MODE: exclusive (buyout) environment is either free or fully taken */
+  const isExclusiveEnvTaken = useCallback((slot: string, env: any): boolean => {
+    const { start, end } = getExclusiveWindow(env, slot, operatingDays, date, tableDurationMinutes);
+    return occupancy.some((r) => {
+      if (r.preferred_environment_id !== env.id) return false;
+      if (env.exclusive_blocks_full_shift) {
+        return r.slot_start_minutes >= start && r.slot_start_minutes < end;
+      }
+      const span = env.exclusive_block_duration_minutes ?? tableDurationMinutes;
+      return r.slot_start_minutes < end && r.slot_start_minutes + span > start;
+    });
+  }, [occupancy, operatingDays, date, tableDurationMinutes]);
+
   /** ENVIRONMENTS MODE: get environments with remaining capacity for a slot */
   const getAvailableEnvironmentsForSlot = useCallback((slot: string): typeof environments => {
     if (mode === "tables") {
@@ -198,6 +211,9 @@ export const useAvailability = ({
       const overlapping = getOverlappingOccupancy(occupancy, slot, tableDurationMinutes);
       return environments.filter((env) => {
         if (isEnvBlocked(slot, env.id)) return false;
+        const minPeople = (env as any).min_people as number | null;
+        if (minPeople != null && peopleCount < minPeople) return false;
+        if ((env as any).is_exclusive) return !isExclusiveEnvTaken(slot, env);
         const cap = (env as any).max_capacity as number | null;
         if (cap == null) return true;
         const occupied = overlapping
@@ -207,7 +223,7 @@ export const useAvailability = ({
       });
     }
     return [];
-  }, [mode, environments, occupancy, peopleCount, tableDurationMinutes, getAvailableTablesForSlot, hasEnvironments, isEnvBlocked]);
+  }, [mode, environments, occupancy, peopleCount, tableDurationMinutes, getAvailableTablesForSlot, hasEnvironments, isEnvBlocked, isExclusiveEnvTaken]);
 
   /** Get remaining capacity for a slot */
   const getRemainingCapacity = useCallback((slot: string, envId?: string | null): number | null => {
@@ -220,6 +236,9 @@ export const useAvailability = ({
     }
     if (mode === "environments" && envId) {
       const env = environments.find((e) => e.id === envId);
+      if ((env as any)?.is_exclusive) {
+        return isExclusiveEnvTaken(slot, env) ? 0 : ((env as any).max_capacity ?? null);
+      }
       const cap = (env as any)?.max_capacity as number | null;
       if (cap == null) return null;
       const occupied = overlapping
@@ -228,7 +247,7 @@ export const useAvailability = ({
       return Math.max(0, cap - occupied);
     }
     return null;
-  }, [mode, environments, occupancy, tableDurationMinutes, maxCapacityPerSlot]);
+  }, [mode, environments, occupancy, tableDurationMinutes, maxCapacityPerSlot, isExclusiveEnvTaken]);
 
   /** Find the best table to auto-assign (smallest that fits) */
   const findBestTable = useCallback((slot: string, envId?: string | null): Tables<"tables"> | null => {
@@ -272,6 +291,7 @@ export const useAvailability = ({
     getAvailableTablesForSlot,
     getAvailableEnvironmentsForSlot,
     getRemainingCapacity,
+    isExclusiveEnvTaken,
     findBestTable,
   };
 };
