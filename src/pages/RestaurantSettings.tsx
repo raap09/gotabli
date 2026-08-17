@@ -606,10 +606,16 @@ const RestaurantSettings = () => {
   };
 
   const handleToggleEnv = async (envId: string, active: boolean) => {
-
     const { error } = await supabase.from("environments").update({ is_active: active }).eq("id", envId);
     if (error) toast.error("Erro ao atualizar ambiente");
     else setEnvironments((prev) => prev.map((e) => e.id === envId ? { ...e, is_active: active } : e));
+  };
+
+  /** Update buyout / minimum-people / message fields on an environment */
+  const handleUpdateEnvField = async (envId: string, patch: Record<string, unknown>) => {
+    setEnvironments((prev) => prev.map((e) => e.id === envId ? { ...e, ...patch } as any : e));
+    const { error } = await (supabase.from("environments").update(patch as any).eq("id", envId) as any);
+    if (error) toast.error("Erro ao atualizar ambiente");
   };
 
   const handleDeleteEnvironment = async (id: string) => {
