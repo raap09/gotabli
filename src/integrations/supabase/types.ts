@@ -754,29 +754,44 @@ export type Database = {
       }
       environments: {
         Row: {
+          booking_message: string | null
           created_at: string
           description: string | null
+          exclusive_block_duration_minutes: number | null
+          exclusive_blocks_full_shift: boolean
           id: string
           is_active: boolean
+          is_exclusive: boolean
           max_capacity: number
+          min_people: number | null
           name: string
           restaurant_id: string
         }
         Insert: {
+          booking_message?: string | null
           created_at?: string
           description?: string | null
+          exclusive_block_duration_minutes?: number | null
+          exclusive_blocks_full_shift?: boolean
           id?: string
           is_active?: boolean
+          is_exclusive?: boolean
           max_capacity?: number
+          min_people?: number | null
           name: string
           restaurant_id: string
         }
         Update: {
+          booking_message?: string | null
           created_at?: string
           description?: string | null
+          exclusive_block_duration_minutes?: number | null
+          exclusive_blocks_full_shift?: boolean
           id?: string
           is_active?: boolean
+          is_exclusive?: boolean
           max_capacity?: number
+          min_people?: number | null
           name?: string
           restaurant_id?: string
         }
