@@ -22,6 +22,16 @@ Novas colunas em `environments`: `min_people` (nulo = sem mínimo), `is_exclusiv
 - Piso: `_people_count < min_people` → retorna `BELOW_MINIMUM` com "Este ambiente exige no mínimo X pessoas."
 - Exclusivo: substitui a soma-vs-capacidade por checagem binária — qualquer reserva ativa (`pending`, `confirmed`, `checked_in`) sobreposta na janela → `NO_AVAILABILITY` com "Este ambiente já está reservado neste horário."
 - Janela de bloqueio, nesta ordem: turno inteiro (derivado de `restaurants.operating_days`, escolhendo o período que contém o horário, com suporte a turno duplo e virada de meia-noite; sem período identificável, dia inteiro) → `exclusive_block_duration_minutes` → `table_duration_minutes`. A mesma janela vale para detectar colisão e para bloquear reservas futuras.
+
+### Fonte dos horários — confirmada
+
+A fonte canônica é `restaurants.operating_days`, e não `establishment_config`. Verificado:
+
+- Todo o app lê `restaurants.operating_days` (`RestaurantDetail`, `RestaurantPublic`, `ManualReservationForm`, `EditReservationDialog`, `ExperiencesAdmin`, `RestaurantSettings` ao salvar) via `src/lib/operating-hours.ts`.
+- Formato: chaves por dia da semana em inglês (`monday`…`sunday`) e valores `{ open, close, open2?, close2? }` em `HH:MM`. Confirmado em dados reais (ex.: `{"friday":{"open":"18:00","close":"00:00"}, ...}`).
+- `establishment_config.config` contém `operating_days` apenas como rascunho do onboarding IA, em formato diferente (chaves numéricas, arrays de períodos), presente em 2 registros e convertido para `restaurants.operating_days` em `validators.ts` (`convertOperatingDays`) quando o onboarding é aplicado. Dessa tabela a função de reserva usa somente `operating_mode`.
+
+Portanto o cálculo do "turno inteiro" lerá `restaurants.operating_days` — a mesma linha que já é travada com `FOR UPDATE` no início da função.
 - Auto-atribuição (sem ambiente informado): passa a exigir `is_exclusive = false` e respeitar `min_people`.
 - Todo o resto da função permanece igual, inclusive o `SELECT ... FOR UPDATE` na linha do restaurante que serializa a concorrência.
 
