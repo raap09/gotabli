@@ -606,6 +606,7 @@ const RestaurantSettings = () => {
   };
 
   const handleToggleEnv = async (envId: string, active: boolean) => {
+
     const { error } = await supabase.from("environments").update({ is_active: active }).eq("id", envId);
     if (error) toast.error("Erro ao atualizar ambiente");
     else setEnvironments((prev) => prev.map((e) => e.id === envId ? { ...e, is_active: active } : e));
