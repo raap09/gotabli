@@ -611,6 +611,13 @@ const RestaurantSettings = () => {
     else setEnvironments((prev) => prev.map((e) => e.id === envId ? { ...e, is_active: active } : e));
   };
 
+  /** Update buyout / minimum-people / message fields on an environment */
+  const handleUpdateEnvField = async (envId: string, patch: Record<string, unknown>) => {
+    setEnvironments((prev) => prev.map((e) => e.id === envId ? { ...e, ...patch } as any : e));
+    const { error } = await (supabase.from("environments").update(patch as any).eq("id", envId) as any);
+    if (error) toast.error("Erro ao atualizar ambiente");
+  };
+
   const handleDeleteEnvironment = async (id: string) => {
     // Check for future reservations
     const { count } = await supabase
@@ -1008,7 +1015,8 @@ const RestaurantSettings = () => {
               {environments.length > 0 ? (
                 <div className="space-y-2">
                   {environments.map((env) => (
-                    <div key={env.id} className="flex items-center justify-between gap-3 rounded-lg border p-3">
+                    <div key={env.id} className="rounded-lg border p-3 space-y-3">
+                      <div className="flex items-center justify-between gap-3">
                       <div className="flex items-center gap-3 flex-1">
                         <Switch checked={env.is_active} onCheckedChange={(v) => handleToggleEnv(env.id, v)} />
                         <div className="flex-1">
@@ -1033,6 +1041,80 @@ const RestaurantSettings = () => {
                       <Button variant="ghost" size="icon" onClick={() => handleDeleteEnvironment(env.id)}>
                         <Trash2 className="h-4 w-4 text-destructive" />
                       </Button>
+                      </div>
+
+                      {operatingMode === "environments" && (
+                        <div className="space-y-3 border-t pt-3">
+                          <div className="flex flex-wrap items-center gap-4">
+                            <div className="flex items-center gap-2">
+                              <Label className="text-xs whitespace-nowrap">Mínimo de pessoas</Label>
+                              <Input
+                                type="number"
+                                className="w-20"
+                                min={1}
+                                placeholder="—"
+                                defaultValue={(env as any).min_people ?? ""}
+                                onBlur={(e) => {
+                                  const raw = e.target.value.trim();
+                                  const val = raw ? Math.max(1, parseInt(raw)) : null;
+                                  if (val !== ((env as any).min_people ?? null)) handleUpdateEnvField(env.id, { min_people: val });
+                                }}
+                              />
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <Switch
+                                checked={!!(env as any).is_exclusive}
+                                onCheckedChange={(v) => handleUpdateEnvField(env.id, { is_exclusive: v })}
+                              />
+                              <Label className="text-xs">Reserva exclusiva (ambiente inteiro)</Label>
+                            </div>
+                            {(env as any).is_exclusive && (
+                              <>
+                                <div className="flex items-center gap-2">
+                                  <Switch
+                                    checked={!!(env as any).exclusive_blocks_full_shift}
+                                    onCheckedChange={(v) => handleUpdateEnvField(env.id, { exclusive_blocks_full_shift: v })}
+                                  />
+                                  <Label className="text-xs">Bloquear turno inteiro</Label>
+                                </div>
+                                {!(env as any).exclusive_blocks_full_shift && (
+                                  <div className="flex items-center gap-2">
+                                    <Label className="text-xs whitespace-nowrap">Duração do bloqueio (min)</Label>
+                                    <Input
+                                      type="number"
+                                      className="w-24"
+                                      min={30}
+                                      step={30}
+                                      placeholder="padrão"
+                                      defaultValue={(env as any).exclusive_block_duration_minutes ?? ""}
+                                      onBlur={(e) => {
+                                        const raw = e.target.value.trim();
+                                        const val = raw ? Math.max(30, parseInt(raw)) : null;
+                                        if (val !== ((env as any).exclusive_block_duration_minutes ?? null)) {
+                                          handleUpdateEnvField(env.id, { exclusive_block_duration_minutes: val });
+                                        }
+                                      }}
+                                    />
+                                  </div>
+                                )}
+                              </>
+                            )}
+                          </div>
+                          <div className="space-y-1">
+                            <Label className="text-xs">Mensagem exibida ao cliente</Label>
+                            <Textarea
+                              rows={2}
+                              maxLength={280}
+                              placeholder="Ex: Este ambiente é reservado com exclusividade para o seu grupo."
+                              defaultValue={(env as any).booking_message ?? ""}
+                              onBlur={(e) => {
+                                const val = e.target.value.trim() || null;
+                                if (val !== ((env as any).booking_message ?? null)) handleUpdateEnvField(env.id, { booking_message: val });
+                              }}
+                            />
+                          </div>
+                        </div>
+                      )}
                     </div>
                   ))}
                 </div>

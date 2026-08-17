@@ -55,6 +55,7 @@ const RestaurantDetail = () => {
     getAvailableEnvironmentsForSlot,
     getAvailableTablesForSlot,
     getRemainingCapacity,
+    isExclusiveEnvTaken,
     findBestTable,
   } = useAvailability({
     restaurantId: id ?? "",
@@ -99,6 +100,11 @@ const RestaurantDetail = () => {
   // Available environments for current slot
   const slotEnvironments = timeSlot ? getAvailableEnvironmentsForSlot(timeSlot) : environments;
 
+  const selectedEnv = environmentId ? environments.find((e) => e.id === environmentId) : undefined;
+  const selectedEnvMinPeople = (selectedEnv as any)?.min_people as number | null | undefined;
+  const selectedEnvIsExclusive = !!(selectedEnv as any)?.is_exclusive;
+  const selectedEnvMessage = (selectedEnv as any)?.booking_message as string | null | undefined;
+
   // Reset dependent fields when parent changes
   const handleDateChange = (v: string) => {
     setDate(v);
@@ -122,6 +128,10 @@ const RestaurantDetail = () => {
       toast.error("Informe um e-mail válido."); return;
     }
     if (!isOperatingDay(operatingDays, date)) { toast.error("O restaurante não funciona neste dia."); return; }
+    if (selectedEnvMinPeople != null && parseInt(peopleCount) < selectedEnvMinPeople) {
+      toast.error(`Este ambiente exige no mínimo ${selectedEnvMinPeople} pessoas.`);
+      return;
+    }
 
     setSubmitting(true);
 
@@ -379,10 +389,24 @@ const RestaurantDetail = () => {
                       <SelectContent>
                         {mode === "tables" && <SelectItem value="__any">Sem preferência</SelectItem>}
                         {environments.map((env) => (
-                          <SelectItem key={env.id} value={env.id}>{env.name}</SelectItem>
+                          <SelectItem key={env.id} value={env.id}>
+                            {env.name}
+                            {(env as any).is_exclusive ? " • exclusivo" : ""}
+                            {(env as any).min_people ? ` • mín. ${(env as any).min_people} pessoas` : ""}
+                          </SelectItem>
                         ))}
                       </SelectContent>
                     </Select>
+                    {selectedEnvMessage && (
+                      <p className="rounded-md border border-primary/30 bg-primary/5 px-3 py-2 text-xs text-primary">
+                        {selectedEnvMessage}
+                      </p>
+                    )}
+                    {selectedEnvMinPeople != null && parseInt(peopleCount) < selectedEnvMinPeople && (
+                      <p className="text-xs text-destructive">
+                        Este ambiente exige no mínimo {selectedEnvMinPeople} pessoas.
+                      </p>
+                    )}
                   </div>
                 )}
 
@@ -397,6 +421,17 @@ const RestaurantDetail = () => {
                       <SelectContent>
                         {availableSlots.map((s) => {
                           const remaining = getRemainingCapacity(s, environmentId || null);
+                          if (selectedEnvIsExclusive) {
+                            const taken = isExclusiveEnvTaken(s, selectedEnv);
+                            return (
+                              <SelectItem key={s} value={s} disabled={taken}>
+                                {s}
+                                <span className="ml-2 text-xs text-muted-foreground">
+                                  ({taken ? "Reservado" : "Disponível"})
+                                </span>
+                              </SelectItem>
+                            );
+                          }
                           return (
                             <SelectItem key={s} value={s}>
                               {s}

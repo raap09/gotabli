@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { generateTimeSlotsForDay, isOperatingDay } from "@/lib/operating-hours";
+import { generateTimeSlotsForDay, isOperatingDay, getOperatingHoursForDay } from "@/lib/operating-hours";
 import type { OperatingDays } from "@/lib/operating-hours";
 import type { Tables } from "@/integrations/supabase/types";
 
@@ -27,6 +27,38 @@ type SlotOccupancy = {
 const timeToMin = (t: string): number => {
   const [h, m] = t.split(":").map(Number);
   return h * 60 + (m || 0);
+};
+
+/**
+ * Mirrors the server-side buyout window logic in create_reservation_safe:
+ * full shift (period containing the slot, overnight-aware) → custom duration → table duration.
+ */
+const getExclusiveWindow = (
+  env: { exclusive_blocks_full_shift?: boolean | null; exclusive_block_duration_minutes?: number | null },
+  slot: string,
+  operatingDays: OperatingDays,
+  date: string,
+  tableDurationMinutes: number
+): { start: number; end: number } => {
+  const slotStart = timeToMin(slot);
+
+  if (env.exclusive_blocks_full_shift) {
+    const hours = date ? getOperatingHoursForDay(operatingDays, date) : null;
+    if (hours) {
+      const periods: Array<[string, string]> = [[hours.open, hours.close]];
+      if (hours.open2 && hours.close2) periods.push([hours.open2, hours.close2]);
+      for (const [open, close] of periods) {
+        const start = timeToMin(open);
+        let end = timeToMin(close);
+        if (end <= start) end += 1440;
+        if (slotStart >= start && slotStart < end) return { start, end };
+      }
+    }
+    return { start: 0, end: 1440 };
+  }
+
+  const span = env.exclusive_block_duration_minutes ?? tableDurationMinutes;
+  return { start: slotStart, end: slotStart + span };
 };
 
 /** Filter occupancy records that overlap with a given slot */
@@ -154,6 +186,19 @@ export const useAvailability = ({
     });
   }, [mode, occupancy, tables, peopleCount, tableDurationMinutes, hasEnvironments, isEnvBlocked]);
 
+  /** ENVIRONMENTS MODE: exclusive (buyout) environment is either free or fully taken */
+  const isExclusiveEnvTaken = useCallback((slot: string, env: any): boolean => {
+    const { start, end } = getExclusiveWindow(env, slot, operatingDays, date, tableDurationMinutes);
+    return occupancy.some((r) => {
+      if (r.preferred_environment_id !== env.id) return false;
+      if (env.exclusive_blocks_full_shift) {
+        return r.slot_start_minutes >= start && r.slot_start_minutes < end;
+      }
+      const span = env.exclusive_block_duration_minutes ?? tableDurationMinutes;
+      return r.slot_start_minutes < end && r.slot_start_minutes + span > start;
+    });
+  }, [occupancy, operatingDays, date, tableDurationMinutes]);
+
   /** ENVIRONMENTS MODE: get environments with remaining capacity for a slot */
   const getAvailableEnvironmentsForSlot = useCallback((slot: string): typeof environments => {
     if (mode === "tables") {
@@ -166,6 +211,9 @@ export const useAvailability = ({
       const overlapping = getOverlappingOccupancy(occupancy, slot, tableDurationMinutes);
       return environments.filter((env) => {
         if (isEnvBlocked(slot, env.id)) return false;
+        const minPeople = (env as any).min_people as number | null;
+        if (minPeople != null && peopleCount < minPeople) return false;
+        if ((env as any).is_exclusive) return !isExclusiveEnvTaken(slot, env);
         const cap = (env as any).max_capacity as number | null;
         if (cap == null) return true;
         const occupied = overlapping
@@ -175,7 +223,7 @@ export const useAvailability = ({
       });
     }
     return [];
-  }, [mode, environments, occupancy, peopleCount, tableDurationMinutes, getAvailableTablesForSlot, hasEnvironments, isEnvBlocked]);
+  }, [mode, environments, occupancy, peopleCount, tableDurationMinutes, getAvailableTablesForSlot, hasEnvironments, isEnvBlocked, isExclusiveEnvTaken]);
 
   /** Get remaining capacity for a slot */
   const getRemainingCapacity = useCallback((slot: string, envId?: string | null): number | null => {
@@ -188,6 +236,9 @@ export const useAvailability = ({
     }
     if (mode === "environments" && envId) {
       const env = environments.find((e) => e.id === envId);
+      if ((env as any)?.is_exclusive) {
+        return isExclusiveEnvTaken(slot, env) ? 0 : ((env as any).max_capacity ?? null);
+      }
       const cap = (env as any)?.max_capacity as number | null;
       if (cap == null) return null;
       const occupied = overlapping
@@ -196,7 +247,7 @@ export const useAvailability = ({
       return Math.max(0, cap - occupied);
     }
     return null;
-  }, [mode, environments, occupancy, tableDurationMinutes, maxCapacityPerSlot]);
+  }, [mode, environments, occupancy, tableDurationMinutes, maxCapacityPerSlot, isExclusiveEnvTaken]);
 
   /** Find the best table to auto-assign (smallest that fits) */
   const findBestTable = useCallback((slot: string, envId?: string | null): Tables<"tables"> | null => {
@@ -240,6 +291,7 @@ export const useAvailability = ({
     getAvailableTablesForSlot,
     getAvailableEnvironmentsForSlot,
     getRemainingCapacity,
+    isExclusiveEnvTaken,
     findBestTable,
   };
 };
