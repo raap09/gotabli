@@ -389,10 +389,24 @@ const RestaurantDetail = () => {
                       <SelectContent>
                         {mode === "tables" && <SelectItem value="__any">Sem preferência</SelectItem>}
                         {environments.map((env) => (
-                          <SelectItem key={env.id} value={env.id}>{env.name}</SelectItem>
+                          <SelectItem key={env.id} value={env.id}>
+                            {env.name}
+                            {(env as any).is_exclusive ? " • exclusivo" : ""}
+                            {(env as any).min_people ? ` • mín. ${(env as any).min_people} pessoas` : ""}
+                          </SelectItem>
                         ))}
                       </SelectContent>
                     </Select>
+                    {selectedEnvMessage && (
+                      <p className="rounded-md border border-primary/30 bg-primary/5 px-3 py-2 text-xs text-primary">
+                        {selectedEnvMessage}
+                      </p>
+                    )}
+                    {selectedEnvMinPeople != null && parseInt(peopleCount) < selectedEnvMinPeople && (
+                      <p className="text-xs text-destructive">
+                        Este ambiente exige no mínimo {selectedEnvMinPeople} pessoas.
+                      </p>
+                    )}
                   </div>
                 )}
 
@@ -407,6 +421,17 @@ const RestaurantDetail = () => {
                       <SelectContent>
                         {availableSlots.map((s) => {
                           const remaining = getRemainingCapacity(s, environmentId || null);
+                          if (selectedEnvIsExclusive) {
+                            const taken = isExclusiveEnvTaken(s, selectedEnv);
+                            return (
+                              <SelectItem key={s} value={s} disabled={taken}>
+                                {s}
+                                <span className="ml-2 text-xs text-muted-foreground">
+                                  ({taken ? "Reservado" : "Disponível"})
+                                </span>
+                              </SelectItem>
+                            );
+                          }
                           return (
                             <SelectItem key={s} value={s}>
                               {s}
