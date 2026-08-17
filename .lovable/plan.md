@@ -1,108 +1,92 @@
-## Contexto
+# Diagnóstico — Reserva exclusiva de ambiente (buyout) com mínimo de pessoas
 
-No **Painel Operacional > Visão semanal**, o `EditReservationDialog` só permite alterar data, horário, pessoas e observações. Faltam: seleção manual de mesa/ambiente e cancelamento — com tratamento correto de garantia, disponibilidade e capacidade da própria reserva.
+Investigação apenas. Nenhuma alteração de código ou migration foi feita.
 
-## 1. Estender formulário e resets
+## 1. Estrutura de dados de ambientes
 
-Em `src/components/EditReservationDialog.tsx`, adicionar ao `form`:
-- `table_id: reservation.table_id ?? ""`
-- `preferred_environment_id: reservation.preferred_environment_id ?? ""`
+Tabela dedicada `public.environments` (não é JSON em `establishment_config`). Campos existentes hoje:
+`id`, `restaurant_id`, `name`, `description`, `is_active`, `max_capacity` (integer, adicionado em `supabase/migrations/20260210122111_*.sql`), `created_at`.
 
-O `useEffect` de reset precisa observar `reservation.id` (já observa) e reinicializar esses dois campos.
+Não existe hoje: mínimo de pessoas, flag de exclusividade/buyout, mensagem por ambiente.
 
-**Importante**: `useAvailability` já é reativo à `date`. Quando o usuário mudar a data, os selects derivados devem recomputar automaticamente. Regra visual:
-- Se `form.date === reservation.date && form.time_slot === reservation.time_slot` → adicionar a mesa/ambiente atual à lista com sufixo "(atual)".
-- Caso contrário → **não** injetar a atual; usar somente `getAvailableTablesForSlot(form.time_slot, form.preferred_environment_id)` / `getAvailableEnvironmentsForSlot(form.time_slot)`. Se a mesa/ambiente original não aparecerem, o campo fica vazio e força escolha explícita.
+Gravação do vínculo na reserva: coluna `reservations.preferred_environment_id`, escrita exclusivamente dentro de `create_reservation_safe` (INSERT final, com `_preferred_env_id` já resolvido — informado pelo cliente ou auto-atribuído).
 
-Também limpar `table_id` sempre que `date`, `time_slot`, `people_count` ou `preferred_environment_id` mudarem, para não persistir uma escolha inválida.
+O que mudaria: três colunas novas em `environments` (ex.: `min_people`, `is_exclusive`, `booking_message`), mais tipos regenerados.
 
-## 2. Seletores por modo
+## 2. Cálculo de disponibilidade no modo environments
 
-- **tables**: `<Select>` "Ambiente" (opcional, quando `hasEnvironments`) + `<Select>` "Mesa" listando as mesas disponíveis para o slot filtradas pelo ambiente. Cada item exibe `Mesa X — cap. N`. Marcar itens com `capacity < form.people_count` como **desabilitados** com sufixo "(cabe N pessoas)".
-- **environments**: `<Select>` "Ambiente" usando `getAvailableEnvironmentsForSlot`. Exibir capacidade restante ao lado.
-- **establishment**: nenhum seletor extra.
+Dois cálculos paralelos e independentes:
 
-`sm:max-w-md` → `sm:max-w-lg`.
+a) Servidor — `public.get_slot_occupancy(_restaurant_id, _date)`: retorna todas as reservas ativas (`pending`, `confirmed`, `checked_in`) do dia com `slot_start_minutes`/`slot_end_minutes` derivados de `table_duration_minutes`, `people_count`, `preferred_environment_id`, `table_id`.
 
-## 3. Validação no submit — evitar overbooking e falso "cheio"
-
-Antes do update:
-
-**a) Self-occupancy** — a occupancy vinda de `get_slot_occupancy` inclui a própria reserva. Compensar no cliente:
-- `mode === 'establishment'`: se `form.date === reservation.date && form.time_slot === reservation.time_slot`, somar `reservation.people_count` ao `remaining` antes de comparar com `form.people_count`. Já parcialmente feito; padronizar como helper `adjustedRemaining(slot)`.
-- `mode === 'environments'`: mesma regra, comparando também `form.preferred_environment_id === reservation.preferred_environment_id`.
-- `mode === 'tables'`: ao validar a mesa manualmente escolhida, considerar que a mesa original está livre se `form.date === reservation.date && form.time_slot === reservation.time_slot && form.table_id === reservation.table_id`.
-
-**b) Conflito real quando data/slot/mesa mudam juntos**: quando o usuário escolheu manualmente uma `table_id` E (data OU slot mudaram), fazer uma consulta pontual:
+b) Cliente — `src/hooks/useAvailability.ts`, `getAvailableEnvironmentsForSlot` e `getRemainingCapacity`:
 
 ```ts
-supabase.from('reservations').select('id')
-  .eq('restaurant_id', restaurant.id)
-  .eq('date', form.date)
-  .eq('table_id', form.table_id)
-  .in('status', ['pending','confirmed','checked_in'])
-  .neq('id', reservation.id)
+const occupied = overlapping
+  .filter((r) => r.preferred_environment_id === env.id)
+  .reduce((sum, r) => sum + r.people_count, 0);
+return occupied + peopleCount <= cap;
 ```
 
-E filtrar overlap por `time_slot` + `table_duration_minutes` no cliente. Se houver conflito → toast "Mesa já ocupada neste horário" e abortar.
+Ou seja: soma de pessoas das reservas sobrepostas naquele ambiente vs `max_capacity`. `cap == null` significa ilimitado.
 
-**c) Capacidade da mesa vs grupo**: se `form.table_id` aponta para uma mesa com `capacity < form.people_count`, exigir confirmação (`window.confirm`) — não bloquear (admin pode saber que cabe), mas alertar explicitamente.
+Chamadores desse hook/RPC:
+- Público: `src/pages/RestaurantDetail.tsx` (e `RestaurantPublic.tsx`).
+- Operacional: `src/components/ManualReservationForm.tsx`, `src/components/EditReservationDialog.tsx`, `src/components/ReservationAgenda.tsx`, `src/pages/AdminDashboard.tsx`.
+- Analytics: `src/hooks/useOccupancyAnalytics.ts` (linha ~148 usa `env.max_capacity` para taxa de ocupação).
+- Fila de espera: `suggest_waitlist_match_by_environment` (migration `20260501185213_*.sql`) usa `max_capacity` e `people_count` para pontuar.
 
-**d) Auto-assign apenas se admin não escolheu**: `findBestTable` só é chamado quando `form.table_id === ""` E (data/slot/pessoas mudaram).
+O que mudaria: ambiente exclusivo deixa de ser "soma até a capacidade" e passa a ser binário (livre/ocupado) por slot, e some da lista quando `peopleCount < min_people`. Todos os chamadores acima herdariam a regra pelo hook, exceto o matching de fila de espera, que é SQL separado.
 
-## 4. Cancelamento com liberação de garantia (Stripe void)
+## 3. `create_reservation_safe`
 
-Botão destrutivo no rodapé, à esquerda:
+Assinatura atual:
+`create_reservation_safe(_restaurant_id uuid, _date date, _time_slot text, _people_count integer, _guest_name text, _guest_phone text, _guest_email text, _notes text, _preferred_env_id uuid, _table_id uuid, _user_id uuid, _source text) RETURNS jsonb, SECURITY DEFINER`.
 
-```text
-[Cancelar reserva]        [Fechar] [Salvar Alterações]
+Serialização de concorrência: um único lock por restaurante no início —
+
+```sql
+SELECT table_duration_minutes INTO _duration
+FROM restaurants WHERE id = _restaurant_id FOR UPDATE;
 ```
 
-Ocultar quando `reservation.status ∈ {'canceled','no_show'}`.
+Validações atuais:
+- Restaurante inexistente → `CONFIG_ERROR`.
+- Modo lido de `establishment_config.config->>'operating_mode'` (fallback `establishment`).
+- `establishment`: `max_capacity_per_slot` nulo → `CONFIG_ERROR`; soma sobreposta + pessoas > cap → `NO_AVAILABILITY`.
+- `environments` com ambiente informado: compara soma sobreposta do ambiente contra `max_capacity` → `NO_AVAILABILITY` ("O ambiente está lotado neste horário").
+- `environments` sem ambiente: auto-atribuição pelo menor ambiente ativo com folga (`ORDER BY e.max_capacity ASC LIMIT 1`).
+- `tables`: escolhe menor mesa livre com `capacity >= _people_count`.
+- Status final não é decidido aqui — vem do trigger `set_reservation_status_on_insert`.
 
-**Detecção de garantia**: ao abrir o diálogo, buscar `guarantee_transactions` mais recente da reserva:
+Ponto de entrada natural para novas regras: dentro do bloco `ELSIF _mode = 'environments'`, imediatamente antes/junto da checagem de capacidade — piso (`_people_count < min_people` → erro dedicado) e exclusividade (`EXISTS` de qualquer reserva sobreposta no ambiente → bloqueado, independentemente da soma). A auto-atribuição precisaria excluir ambientes exclusivos ou tratá-los como all-or-nothing.
 
-```ts
-supabase.from('guarantee_transactions')
-  .select('id, stripe_payment_intent_id, status')
-  .eq('reservation_id', reservation.id)
-  .order('created_at', { ascending: false })
-  .limit(1)
-```
+## 4. Fluxo público de reserva
 
-Considerar hold **ativo** quando `status ∈ {'requires_capture','authorized','hold_active'}` (adaptar aos valores reais da tabela; será checado com `supabase--read_query` no build).
+`src/pages/RestaurantDetail.tsx`:
+- Seleção de ambiente: bloco "3. Environment" (~linha 374), `Select` com `environments.map(...)` mostrando apenas `env.name`; obrigatório no modo `environments`.
+- Validação de pessoas (~linhas 295-360): máximo derivado de `max_people_per_reservation` do restaurante combinado com o maior `max_capacity` entre ambientes; botões 1-10 e input livre acima disso. Não existe mínimo em lugar nenhum.
+- A lista de horários usa `getRemainingCapacity(s, environmentId)` para exibir "(N vagas)".
 
-**Fluxo do botão**:
-1. `AlertDialog` — mensagem contextual:
-   - Sem hold: "Cancelar esta reserva? Esta ação não pode ser desfeita."
-   - Com hold: "Cancelar reserva e liberar a pré-autorização de R$ X do cartão do cliente?"
-2. Se houver hold ativo → chamar edge function `manage-guarantee` com `action: 'void'` (ou o action equivalente já existente). **Não** duplicar lógica Stripe no cliente. A edge function é responsável por:
-   - Chamar `stripe.paymentIntents.cancel(pi_...)` (void do hold não capturado).
-   - Atualizar `guarantee_transactions.status = 'canceled'`.
-   - Retornar sucesso/erro.
-   Se a função retornar erro → abortar cancelamento, mostrar toast "Não foi possível liberar a garantia — tente novamente ou vá para Taxa Garantida" e **não** marcar `canceled` na reserva.
-3. Se sem hold ou void bem-sucedido → `update reservations set status='canceled', canceled_at=now() where id=...`.
-4. Inserir em `reservation_audit_logs` com `action: 'cancel'` e `changes: { guarantee_released: boolean }`.
-5. `sendReservationEmail('cancellation', reservation.id)`.
-6. `onOpenChange(false)` + `onUpdated()`.
+O que mudaria: exibir a mensagem customizada logo abaixo do `Select` de ambiente, recalcular o mínimo/máximo de pessoas quando o ambiente escolhido for exclusivo, e trocar "(N vagas)" por indicação de disponibilidade integral nesses casos.
 
-**Verificar no build (antes de codar)**:
-- Estrutura de `manage-guarantee`: existe action de void/release? Se não, estender a edge function adicionando `action: 'void'` que chama `paymentIntents.cancel` e atualiza a transaction. **Não** criar função nova.
-- Valores válidos de `guarantee_transactions.status` para saber quando o hold ainda pode ser voidado.
+## 5. Configuração de ambiente (admin)
 
-## 5. Fora de escopo
+`src/pages/RestaurantSettings.tsx`, seção `Section value="environments"` (~linhas 974-1058):
+- Listagem com `Switch` de ativo, nome, descrição e input inline de `max_capacity` (`handleUpdateEnvCapacity`, salva a cada `onChange`).
+- Criação por `handleAddEnvironment` (~linha 568): insert direto em `environments` com `name`, `description`, `max_capacity`; capacidade > 0 obrigatória.
 
-- Não mexer no `AdminDashboard.tsx` nem no `ReservationAgenda.tsx` — o mesmo diálogo serve dia e semana.
-- Sem alterações em RLS/RPCs além do que já for necessário em `manage-guarantee`.
-- Sem mudança de tokens/design system.
+O que mudaria: a linha do ambiente hoje é compacta demais para 3 campos novos — precisaria virar um item expansível ou um dialog de edição; persistência continua por update direto na tabela.
 
-## 6. Verificação
+Onboarding IA: sim, toca. `supabase/functions/onboarding-chat/tools_v2.ts` — a tool `set_operating_mode` recebe `environments: [{ name, max_capacity, is_active }]` (etapa Capacidade) e `set_reservation_policy` trata `environment_required`. Campos novos exigiriam ampliar esse schema, os validadores e o prompt, ou ficariam fora do onboarding por padrão.
 
-- `tsgo` type-check.
-- Cenários manuais no preview:
-  1. Modo tables: editar 4→5 pessoas mantendo mesa/slot → **não** deve dar "capacidade insuficiente" (self-occupancy ok).
-  2. Modo tables: mudar data/slot + escolher mesa manual já ocupada → toast de conflito, sem gravar.
-  3. Modo environments: trocar de ambiente → capacidade validada no destino.
-  4. Cancelar reserva **sem** garantia → status='canceled', email enviado.
-  5. Cancelar reserva **com** hold ativo → chamada a `manage-guarantee` (void), hold liberado, então canceled.
-  6. Simular falha de void → reserva permanece confirmada, toast de erro.
+## Riscos e pontos de atenção
+
+- Regra duplicada em dois lugares (hook TS e `create_reservation_safe`): divergência gera slot exibido como livre e recusado no envio. É o risco maior.
+- O lock atual é `FOR UPDATE` na linha do restaurante, então a exclusividade fica serializada corretamente desde que a checagem permaneça dentro da função — qualquer validação feita apenas no cliente é vulnerável a corrida.
+- `EditReservationDialog` implementa compensação de "auto-ocupação" (ignora a própria reserva ao recalcular). Exclusividade e mínimo precisariam da mesma compensação, ou editar uma reserva de buyout passaria a acusar conflito consigo mesma.
+- Reservas `pending` contam como ocupação; num ambiente exclusivo, uma pendência não confirmada bloqueia o ambiente inteiro pelo slot — pode ser desejado, mas é uma mudança de impacto comercial relevante.
+- Sobreposição é por janela de `table_duration_minutes`; num buyout o período real costuma ser maior que a duração padrão da mesa.
+- Fila de espera (`suggest_waitlist_match_by_environment`) e `useOccupancyAnalytics` calculam capacidade por conta própria e ficariam inconsistentes se não forem atualizados junto.
+- Grupos grandes já forçam status `pending` pelo `large_group_threshold`; um buyout de 20+ pessoas cairá nessa regra — vale decidir se é o comportamento esperado.
+- `max_capacity = 1` é usado como valor sentinela de "não configurado" na UI; um mínimo de pessoas precisa evitar colidir com essa convenção.
