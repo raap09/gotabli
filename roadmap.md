@@ -1,4 +1,4 @@
 # Tarefas
 - [ ] Restaurar avisos de WhatsApp — aguardando atualização segura das credenciais Twilio após erro 401/20003.
-- [ ] Resolver o acesso da Hocus Pocus — restaurante aprovado e vinculado a gerencia@hpstation.com.br; station@hpstation.com.br não consta no cadastro de autenticação. Aguardando confirmação do acesso com a conta proprietária ou solicitação de mudança de titularidade.
+- [ ] Resolver o acesso da Hocus Pocus — investigar a alteração de e-mail relatada pelo restaurante; login permanece gerencia@hpstation.com.br, perfil usa pedro.freitas@hpstation.com.br e há envio de confirmação de alteração em 15/04/2026. Não alterar titularidade durante a investigação.
 - [x] Restabelecer acesso de superadmin — Lovable Cloud voltou a responder normalmente; teste autenticado com raap09@gmail.com confirmou consultas de permissões com HTTP 200 e abertura do Painel Super Admin, sem alterar permissões ou reiniciar o serviço.
