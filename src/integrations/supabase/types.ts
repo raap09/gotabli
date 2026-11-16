@@ -853,6 +853,7 @@ export type Database = {
           id: string
           paid_at: string | null
           people_count: number
+          platform_fee_cents: number
           refunded_at: string | null
           reservation_id: string | null
           restaurant_id: string
@@ -871,6 +872,7 @@ export type Database = {
           id?: string
           paid_at?: string | null
           people_count?: number
+          platform_fee_cents?: number
           refunded_at?: string | null
           reservation_id?: string | null
           restaurant_id: string
@@ -889,6 +891,7 @@ export type Database = {
           id?: string
           paid_at?: string | null
           people_count?: number
+          platform_fee_cents?: number
           refunded_at?: string | null
           reservation_id?: string | null
           restaurant_id?: string
@@ -940,6 +943,7 @@ export type Database = {
           min_group_size: number | null
           name: string
           no_show_policy: string
+          platform_fee_payer: string
           price_cents: number
           pricing_type: string
           refund_policy: string
@@ -966,6 +970,7 @@ export type Database = {
           min_group_size?: number | null
           name: string
           no_show_policy?: string
+          platform_fee_payer?: string
           price_cents?: number
           pricing_type?: string
           refund_policy?: string
@@ -992,6 +997,7 @@ export type Database = {
           min_group_size?: number | null
           name?: string
           no_show_policy?: string
+          platform_fee_payer?: string
           price_cents?: number
           pricing_type?: string
           refund_policy?: string

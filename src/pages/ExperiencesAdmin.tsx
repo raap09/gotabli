@@ -117,6 +117,7 @@ const ExperiencesAdmin = () => {
   const [selectedTimeSlots, setSelectedTimeSlots] = useState<string[]>([]);
   const [customTimeInput, setCustomTimeInput] = useState("");
   const [requiresPrepayment, setRequiresPrepayment] = useState(true);
+  const [guestPaysFee, setGuestPaysFee] = useState(false);
 
   const resetForm = () => {
     setName(""); setDescription(""); setImageUrl(""); setType("addon");
@@ -124,7 +125,7 @@ const ExperiencesAdmin = () => {
     setDurationMinutes("120"); setCancellationHours("24"); setSelectedDays([]);
     setMinGroup("1"); setMaxGroup(""); setSelectedEnvIds([]); setSelectedDates([]);
     setSelectedTimeSlots([]); setCustomTimeInput("");
-    setRequiresPrepayment(true); setEditing(null);
+    setRequiresPrepayment(true); setGuestPaysFee(false); setEditing(null);
   };
 
   const openCreate = () => { resetForm(); setDialogOpen(true); };
@@ -148,6 +149,7 @@ const ExperiencesAdmin = () => {
     setSelectedTimeSlots(exp.available_time_slots || []);
     setCustomTimeInput("");
     setRequiresPrepayment(exp.requires_prepayment !== false);
+    setGuestPaysFee((exp as any).platform_fee_payer === "guest");
     setDialogOpen(true);
   };
 
@@ -184,6 +186,7 @@ const ExperiencesAdmin = () => {
       max_group_size: maxGroup ? parseInt(maxGroup) : null,
       sort_order: editing ? editing.sort_order : experiences.length,
       requires_prepayment: requiresPrepayment,
+      platform_fee_payer: guestPaysFee ? "guest" : "restaurant",
     };
 
     let ok = false;
@@ -487,6 +490,20 @@ const ExperiencesAdmin = () => {
               </div>
               <Switch checked={requiresPrepayment} onCheckedChange={setRequiresPrepayment} />
             </div>
+
+            {requiresPrepayment && (
+              <div className="flex items-center justify-between rounded-lg border p-3">
+                <div className="space-y-0.5">
+                  <Label>Cliente paga a taxa GoTabli</Label>
+                  <p className="text-xs text-muted-foreground">
+                    {guestPaysFee
+                      ? "R$ 10 por ingresso somados ao valor pago pelo cliente"
+                      : "R$ 10 por ingresso descontados do valor do restaurante"}
+                  </p>
+                </div>
+                <Switch checked={guestPaysFee} onCheckedChange={setGuestPaysFee} />
+              </div>
+            )}
             </div>
 
             <div className="grid grid-cols-2 gap-4">

@@ -24,6 +24,7 @@ export interface Experience {
   min_group_size: number;
   max_group_size: number | null;
   requires_prepayment: boolean;
+  platform_fee_payer?: "restaurant" | "guest";
   sort_order: number;
   created_at: string;
   updated_at: string;

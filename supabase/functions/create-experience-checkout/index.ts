@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient } from "npm:@supabase/supabase-js@2.57.2";
+import { computeExperienceFee, PLATFORM_FEE_PER_TICKET_CENTS } from "../_shared/platformFee.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -83,6 +84,20 @@ serve(async (req) => {
       };
     });
 
+    for (const exp of experiences as any[]) {
+      if (exp.platform_fee_payer === "guest") {
+        const qty = exp.pricing_type === "per_person" ? (people_count || 1) : 1;
+        lineItems.push({
+          price_data: {
+            currency: "brl",
+            product_data: { name: `Taxa de serviço GoTabli – ${exp.name}` },
+            unit_amount: PLATFORM_FEE_PER_TICKET_CENTS,
+          },
+          quantity: qty,
+        });
+      }
+    }
+
     const origin = req.headers.get("origin") || "https://gotabli.lovable.app";
 
     const session = await stripe.checkout.sessions.create({
@@ -104,7 +119,8 @@ serve(async (req) => {
     // Create booking records
     for (const exp of experiences as any[]) {
       const qty = exp.pricing_type === "per_person" ? (people_count || 1) : 1;
-      const totalCents = exp.price_cents * qty;
+      const { feeCents, guestTotalCents } = computeExperienceFee(exp.price_cents, qty, exp.platform_fee_payer === "guest" ? "guest" : "restaurant");
+      const totalCents = guestTotalCents;
 
       await supabaseAdmin.from("experience_bookings").insert({
         experience_id: exp.id,
@@ -112,6 +128,7 @@ serve(async (req) => {
         restaurant_id,
         people_count: people_count || 1,
         total_amount_cents: totalCents,
+        platform_fee_cents: feeCents,
         status: "pending",
         stripe_checkout_session_id: session.id,
         guest_name: guest_name || "N/A",

@@ -1,0 +1,2 @@
+ALTER TABLE public.experiences ADD COLUMN platform_fee_payer text NOT NULL DEFAULT 'restaurant' CHECK (platform_fee_payer IN ('restaurant','guest'));
+ALTER TABLE public.experience_bookings ADD COLUMN platform_fee_cents integer NOT NULL DEFAULT 0;

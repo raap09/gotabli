@@ -22,8 +22,9 @@ const ExperienceSelector = ({ experiences, selectedIds, onToggle, peopleCount }:
   const addonExperiences = experiences.filter((e) => e.type === "addon");
 
   const getTotal = (exp: Experience) => {
-    if (exp.pricing_type === "per_person") return exp.price_cents * peopleCount;
-    return exp.price_cents;
+    const qty = exp.pricing_type === "per_person" ? peopleCount : 1;
+    const fee = exp.requires_prepayment !== false && exp.platform_fee_payer === "guest" ? 1000 * qty : 0;
+    return exp.price_cents * qty + fee;
   };
 
   const renderCard = (exp: Experience) => {
@@ -84,6 +85,9 @@ const ExperienceSelector = ({ experiences, selectedIds, onToggle, peopleCount }:
                     </span>
                   )}
                 </span>
+                {exp.requires_prepayment !== false && exp.platform_fee_payer === "guest" && (
+                  <span className="text-[10px]">inclui taxa de serviço R$ 10/ingresso</span>
+                )}
                 {exp.requires_prepayment === false && (
                   <Badge variant="outline" className="text-[10px] ml-1">Pago no local</Badge>
                 )}
