@@ -8,6 +8,13 @@
       "when": 1794860374675,
       "tag": "0000_experience_platform_fee",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1794860555962,
+      "tag": "0001_stripe_connect_accounts",
+      "breakpoints": true
     }
   ]
 }

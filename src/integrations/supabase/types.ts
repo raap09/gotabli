@@ -854,10 +854,12 @@ export type Database = {
           paid_at: string | null
           people_count: number
           platform_fee_cents: number
+          refunded_amount_cents: number
           refunded_at: string | null
           reservation_id: string | null
           restaurant_id: string
           status: string
+          stripe_account_id: string | null
           stripe_checkout_session_id: string | null
           stripe_payment_intent_id: string | null
           total_amount_cents: number
@@ -873,10 +875,12 @@ export type Database = {
           paid_at?: string | null
           people_count?: number
           platform_fee_cents?: number
+          refunded_amount_cents?: number
           refunded_at?: string | null
           reservation_id?: string | null
           restaurant_id: string
           status?: string
+          stripe_account_id?: string | null
           stripe_checkout_session_id?: string | null
           stripe_payment_intent_id?: string | null
           total_amount_cents?: number
@@ -892,10 +896,12 @@ export type Database = {
           paid_at?: string | null
           people_count?: number
           platform_fee_cents?: number
+          refunded_amount_cents?: number
           refunded_at?: string | null
           reservation_id?: string | null
           restaurant_id?: string
           status?: string
+          stripe_account_id?: string | null
           stripe_checkout_session_id?: string | null
           stripe_payment_intent_id?: string | null
           total_amount_cents?: number
@@ -1715,6 +1721,41 @@ export type Database = {
             foreignKeyName: "restaurant_addons_restaurant_id_fkey"
             columns: ["restaurant_id"]
             isOneToOne: false
+            referencedRelation: "restaurants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      restaurant_payment_accounts: {
+        Row: {
+          charges_enabled: boolean
+          created_at: string
+          details_submitted: boolean
+          restaurant_id: string
+          stripe_account_id: string
+          updated_at: string
+        }
+        Insert: {
+          charges_enabled?: boolean
+          created_at?: string
+          details_submitted?: boolean
+          restaurant_id: string
+          stripe_account_id: string
+          updated_at?: string
+        }
+        Update: {
+          charges_enabled?: boolean
+          created_at?: string
+          details_submitted?: boolean
+          restaurant_id?: string
+          stripe_account_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "restaurant_payment_accounts_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: true
             referencedRelation: "restaurants"
             referencedColumns: ["id"]
           },

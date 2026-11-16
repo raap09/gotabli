@@ -3,6 +3,7 @@ import { useSearchParams, Link } from "react-router-dom";
 import { CheckCircle2, ArrowLeft, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { supabase } from "@/integrations/supabase/client";
 
 const ExperienceSuccess = () => {
   const [searchParams] = useSearchParams();
@@ -10,10 +11,11 @@ const ExperienceSuccess = () => {
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    // Small delay to let webhook process
-    const t = setTimeout(() => setReady(true), 1500);
-    return () => clearTimeout(t);
-  }, []);
+    if (!sessionId) { setReady(true); return; }
+    supabase.functions
+      .invoke("verify-experience-payment", { body: { session_id: sessionId } })
+      .finally(() => setReady(true));
+  }, [sessionId]);
 
   return (
     <div className="min-h-[60vh] flex items-center justify-center px-4">

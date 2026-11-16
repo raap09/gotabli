@@ -55,18 +55,17 @@ serve(async (req) => {
       apiVersion: "2025-08-27.basil",
     });
 
-    // Find or create customer
-    const customers = await stripe.customers.list({ email: guest_email, limit: 1 });
-    let customerId: string;
-    if (customers.data.length > 0) {
-      customerId = customers.data[0].id;
-    } else {
-      const customer = await stripe.customers.create({
-        email: guest_email,
-        name: guest_name || undefined,
+    const { data: payAcct } = await supabaseAdmin
+      .from("restaurant_payment_accounts")
+      .select("stripe_account_id, charges_enabled")
+      .eq("restaurant_id", restaurant_id)
+      .maybeSingle();
+    if (!payAcct?.charges_enabled) {
+      return new Response(JSON.stringify({ error: "Este restaurante ainda não está aceitando pagamentos online." }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 400,
       });
-      customerId = customer.id;
     }
+    const connectOpts = { stripeAccount: payAcct.stripe_account_id };
 
     // Build line items
     const lineItems: Stripe.Checkout.SessionCreateParams.LineItem[] = experiences.map((exp: any) => {
@@ -100,8 +99,15 @@ serve(async (req) => {
 
     const origin = req.headers.get("origin") || "https://gotabli.lovable.app";
 
+    const totalFeeCents = (experiences as any[]).reduce((sum, exp) => {
+      const qty = exp.pricing_type === "per_person" ? (people_count || 1) : 1;
+      return sum + PLATFORM_FEE_PER_TICKET_CENTS * qty;
+    }, 0);
+
+    // Direct charge on the restaurant's connected account; GoTabli keeps the fee.
     const session = await stripe.checkout.sessions.create({
-      customer: customerId,
+      customer_email: guest_email,
+      payment_intent_data: { application_fee_amount: totalFeeCents },
       line_items: lineItems,
       mode: "payment",
       success_url: `${origin}/r/experience-success?session_id={CHECKOUT_SESSION_ID}`,
@@ -112,7 +118,7 @@ serve(async (req) => {
         experience_ids: experience_ids.join(","),
         type: "experience_prepaid",
       },
-    });
+    }, connectOpts);
 
     log("Session created", { sessionId: session.id });
 
@@ -129,6 +135,7 @@ serve(async (req) => {
         people_count: people_count || 1,
         total_amount_cents: totalCents,
         platform_fee_cents: feeCents,
+        stripe_account_id: payAcct.stripe_account_id,
         status: "pending",
         stripe_checkout_session_id: session.id,
         guest_name: guest_name || "N/A",

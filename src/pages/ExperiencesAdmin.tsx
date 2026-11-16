@@ -25,6 +25,7 @@ import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import type { Tables } from "@/integrations/supabase/types";
 import type { OperatingDays } from "@/lib/operating-hours";
+import StripeConnectCard from "@/components/admin/StripeConnectCard";
 
 /** Extract all unique time slots from all operating periods */
 const getAllRestaurantSlots = (operatingDays: OperatingDays, intervalMinutes = 30): string[] => {
@@ -99,6 +100,17 @@ const ExperiencesAdmin = () => {
         setBookingsLoading(false);
       });
   }, [restaurant, experiences]);
+
+  const [refundingId, setRefundingId] = useState<string | null>(null);
+  const handleRefund = async (b: any) => {
+    if (!confirm(`Reembolsar ${formatCents(b.total_amount_cents)} para ${b.guest_name}? A taxa GoTabli também será devolvida.`)) return;
+    setRefundingId(b.id);
+    const { data, error } = await supabase.functions.invoke("refund-experience-booking", { body: { booking_id: b.id } });
+    setRefundingId(null);
+    if (error || data?.error) { toast.error(data?.error || "Não foi possível reembolsar."); return; }
+    toast.success("Reembolso realizado");
+    setBookings((prev) => prev.map((x) => (x.id === b.id ? { ...x, status: "refunded" } : x)));
+  };
 
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
@@ -256,6 +268,8 @@ const ExperiencesAdmin = () => {
         </Button>
       </div>
 
+      {restaurant && <StripeConnectCard restaurantId={restaurant.id} />}
+
       <Tabs defaultValue="experiences">
         <TabsList>
           <TabsTrigger value="experiences">Catálogo</TabsTrigger>
@@ -396,9 +410,12 @@ const ExperiencesAdmin = () => {
                         <th className="p-3">Experiência</th>
                         <th className="p-3">Cliente</th>
                         <th className="p-3">Pessoas</th>
-                        <th className="p-3">Valor</th>
+                        <th className="p-3">Valor pago</th>
+                        <th className="p-3">Taxa GoTabli</th>
+                        <th className="p-3">Líquido restaurante*</th>
                         <th className="p-3">Status</th>
                         <th className="p-3">Data</th>
+                        <th className="p-3"></th>
                       </tr>
                     </thead>
                     <tbody>
@@ -411,19 +428,29 @@ const ExperiencesAdmin = () => {
                           </td>
                           <td className="p-3">{b.people_count}</td>
                           <td className="p-3 font-medium">{formatCents(b.total_amount_cents)}</td>
+                          <td className="p-3 text-muted-foreground">{formatCents(b.platform_fee_cents ?? 0)}</td>
+                          <td className="p-3 font-medium">{formatCents(b.total_amount_cents - (b.platform_fee_cents ?? 0))}</td>
                           <td className="p-3">
                             <Badge variant={b.status === "paid" ? "default" : b.status === "pending" ? "secondary" : "outline"}>
-                              {b.status === "paid" ? "Pago" : b.status === "pending" ? "Pendente" : b.status === "cancelled" ? "Cancelado" : b.status}
+                              {b.status === "paid" ? "Pago" : b.status === "pending" ? "Pendente" : b.status === "cancelled" ? "Cancelado" : b.status === "refunded" ? "Reembolsado" : b.status}
                             </Badge>
                           </td>
                           <td className="p-3 text-muted-foreground text-xs">
                             {format(new Date(b.created_at), "dd/MM/yyyy HH:mm", { locale: ptBR })}
+                          </td>
+                          <td className="p-3">
+                            {b.status === "paid" && b.stripe_account_id && (
+                              <Button size="sm" variant="outline" disabled={refundingId === b.id} onClick={() => handleRefund(b)}>
+                                {refundingId === b.id ? <Loader2 className="h-3 w-3 animate-spin" /> : "Reembolsar"}
+                              </Button>
+                            )}
                           </td>
                         </tr>
                       ))}
                     </tbody>
                   </table>
                 </div>
+                <p className="p-3 text-xs text-muted-foreground">* Antes da tarifa do cartão (Stripe), descontada direto na sua conta de recebimento.</p>
               </CardContent>
             </Card>
           )}
