@@ -6,11 +6,11 @@ Deno.serve(async (req) => {
     const { session_id } = await req.json();
     if (typeof session_id !== "string" || !session_id.startsWith("cs_")) return json({ error: "invalid_request" }, 400);
     const db = admin();
-    const { data: booking } = await db.from("experience_bookings").select("stripe_account_id, status")
+    const { data: booking } = await db.from("experience_bookings").select("stripe_account_id, charge_type, status")
       .eq("stripe_checkout_session_id", session_id).limit(1).maybeSingle();
     if (!booking) return json({ paid: false }, 404);
     if (booking.status === "paid") return json({ paid: true });
-    const opts = booking.stripe_account_id ? { stripeAccount: booking.stripe_account_id } : undefined;
+    const opts = booking.stripe_account_id && booking.charge_type !== "destination" ? { stripeAccount: booking.stripe_account_id } : undefined;
     const session = await stripe().checkout.sessions.retrieve(session_id, opts);
     if (session.payment_status !== "paid") return json({ paid: false });
     await db.from("experience_bookings").update({

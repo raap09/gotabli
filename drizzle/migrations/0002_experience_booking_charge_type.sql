@@ -1,0 +1,1 @@
+ALTER TABLE public.experience_bookings ADD COLUMN IF NOT EXISTS charge_type text NOT NULL DEFAULT 'direct' CHECK (charge_type IN ('direct','destination'));

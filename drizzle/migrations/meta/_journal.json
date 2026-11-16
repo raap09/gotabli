@@ -15,6 +15,13 @@
       "when": 1794860555962,
       "tag": "0001_stripe_connect_accounts",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1794861220287,
+      "tag": "0002_experience_booking_charge_type",
+      "breakpoints": true
     }
   ]
 }

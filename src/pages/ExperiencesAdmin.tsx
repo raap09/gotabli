@@ -450,7 +450,7 @@ const ExperiencesAdmin = () => {
                     </tbody>
                   </table>
                 </div>
-                <p className="p-3 text-xs text-muted-foreground">* Antes da tarifa do cartão (Stripe), descontada direto na sua conta de recebimento.</p>
+                <p className="p-3 text-xs text-muted-foreground">* Tarifa do cartão já inclusa na taxa GoTabli (compras novas).</p>
               </CardContent>
             </Card>
           )}
@@ -524,8 +524,8 @@ const ExperiencesAdmin = () => {
                   <Label>Cliente paga a taxa GoTabli</Label>
                   <p className="text-xs text-muted-foreground">
                     {guestPaysFee
-                      ? "R$ 10 por ingresso somados ao valor pago pelo cliente"
-                      : "R$ 10 por ingresso descontados do valor do restaurante"}
+                      ? "6% por ingresso (mín. R$ 5, máx. R$ 25) somados ao valor pago pelo cliente"
+                      : "6% por ingresso (mín. R$ 5, máx. R$ 25) descontados do valor do restaurante — tarifa do cartão inclusa"}
                   </p>
                 </div>
                 <Switch checked={guestPaysFee} onCheckedChange={setGuestPaysFee} />

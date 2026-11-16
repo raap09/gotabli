@@ -846,6 +846,7 @@ export type Database = {
       experience_bookings: {
         Row: {
           cancelled_at: string | null
+          charge_type: string
           created_at: string
           experience_id: string
           guest_email: string | null
@@ -867,6 +868,7 @@ export type Database = {
         }
         Insert: {
           cancelled_at?: string | null
+          charge_type?: string
           created_at?: string
           experience_id: string
           guest_email?: string | null
@@ -888,6 +890,7 @@ export type Database = {
         }
         Update: {
           cancelled_at?: string | null
+          charge_type?: string
           created_at?: string
           experience_id?: string
           guest_email?: string | null

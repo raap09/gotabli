@@ -1,7 +1,7 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient } from "npm:@supabase/supabase-js@2.57.2";
-import { computeExperienceFee, PLATFORM_FEE_PER_TICKET_CENTS } from "../_shared/platformFee.ts";
+import { computeExperienceFee, feePerTicketCents } from "../_shared/platformFee.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -65,7 +65,6 @@ serve(async (req) => {
         headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 400,
       });
     }
-    const connectOpts = { stripeAccount: payAcct.stripe_account_id };
 
     // Build line items
     const lineItems: Stripe.Checkout.SessionCreateParams.LineItem[] = experiences.map((exp: any) => {
@@ -90,7 +89,7 @@ serve(async (req) => {
           price_data: {
             currency: "brl",
             product_data: { name: `Taxa de serviço GoTabli – ${exp.name}` },
-            unit_amount: PLATFORM_FEE_PER_TICKET_CENTS,
+            unit_amount: feePerTicketCents(exp.price_cents),
           },
           quantity: qty,
         });
@@ -101,13 +100,16 @@ serve(async (req) => {
 
     const totalFeeCents = (experiences as any[]).reduce((sum, exp) => {
       const qty = exp.pricing_type === "per_person" ? (people_count || 1) : 1;
-      return sum + PLATFORM_FEE_PER_TICKET_CENTS * qty;
+      return sum + feePerTicketCents(exp.price_cents) * qty;
     }, 0);
 
-    // Direct charge on the restaurant's connected account; GoTabli keeps the fee.
+    // Destination charge: GoTabli pays card processing out of its fee, restaurant receives the rest.
     const session = await stripe.checkout.sessions.create({
       customer_email: guest_email,
-      payment_intent_data: { application_fee_amount: totalFeeCents },
+      payment_intent_data: {
+        application_fee_amount: totalFeeCents,
+        transfer_data: { destination: payAcct.stripe_account_id },
+      },
       line_items: lineItems,
       mode: "payment",
       success_url: `${origin}/r/experience-success?session_id={CHECKOUT_SESSION_ID}`,
@@ -118,7 +120,7 @@ serve(async (req) => {
         experience_ids: experience_ids.join(","),
         type: "experience_prepaid",
       },
-    }, connectOpts);
+    });
 
     log("Session created", { sessionId: session.id });
 
@@ -136,6 +138,7 @@ serve(async (req) => {
         total_amount_cents: totalCents,
         platform_fee_cents: feeCents,
         stripe_account_id: payAcct.stripe_account_id,
+        charge_type: "destination",
         status: "pending",
         stripe_checkout_session_id: session.id,
         guest_name: guest_name || "N/A",

@@ -86,7 +86,7 @@ const ExperienceSelector = ({ experiences, selectedIds, onToggle, peopleCount }:
                   )}
                 </span>
                 {exp.requires_prepayment !== false && exp.platform_fee_payer === "guest" && (
-                  <span className="text-[10px]">inclui taxa de serviço R$ 10/ingresso</span>
+                  <span className="text-[10px]">inclui taxa de serviço GoTabli</span>
                 )}
                 {exp.requires_prepayment === false && (
                   <Badge variant="outline" className="text-[10px] ml-1">Pago no local</Badge>
