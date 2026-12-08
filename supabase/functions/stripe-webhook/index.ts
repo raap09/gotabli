@@ -177,6 +177,20 @@ serve(async (req) => {
         break;
       }
 
+      case "checkout.session.expired": {
+        const session = event.data.object as Stripe.Checkout.Session;
+        if (session.metadata?.type === "experience_prepaid") {
+          const { error: expErr } = await supabase
+            .from("experience_bookings")
+            .update({ status: "expired" })
+            .eq("stripe_checkout_session_id", session.id)
+            .eq("status", "pending");
+          if (expErr) logStep("ERROR expiring experience bookings", { error: expErr.message });
+          else logStep("Experience bookings expired", { sessionId: session.id });
+        }
+        break;
+      }
+
       case "customer.subscription.deleted": {
         const subscription = event.data.object as Stripe.Subscription;
         logStep("Processing subscription.deleted", { subId: subscription.id });

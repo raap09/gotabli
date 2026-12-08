@@ -2374,6 +2374,10 @@ export type Database = {
         Returns: number
       }
       get_auth_email: { Args: Record<PropertyKey, never>; Returns: string }
+      get_experience_booked_count: {
+        Args: { _date: string; _experience_id: string }
+        Returns: number
+      }
       get_restaurant_reservation_counts: {
         Args: Record<PropertyKey, never>
         Returns: {

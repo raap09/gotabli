@@ -28,13 +28,30 @@ serve(async (req) => {
       experience_ids,
       reservation_id,
       restaurant_id,
-      people_count,
+      people_count: bodyPeopleCount,
       guest_name,
       guest_email,
     } = await req.json();
 
     if (!experience_ids?.length || !restaurant_id || !guest_email) {
       throw new Error("Missing required fields");
+    }
+
+    let people_count: number = Number(bodyPeopleCount) || 1;
+    let reservationDate: string | null = null;
+    if (reservation_id) {
+      const { data: reservation } = await supabaseAdmin
+        .from("reservations")
+        .select("people_count, date, restaurant_id")
+        .eq("id", reservation_id)
+        .maybeSingle();
+      if (!reservation || reservation.restaurant_id !== restaurant_id) {
+        return new Response(JSON.stringify({ error: "Reserva não encontrada." }), {
+          headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 400,
+        });
+      }
+      people_count = reservation.people_count;
+      reservationDate = reservation.date;
     }
 
     log("Request", { experience_ids, reservation_id, people_count, guest_email });
@@ -49,6 +66,20 @@ serve(async (req) => {
 
     if (expErr || !experiences?.length) {
       throw new Error("Experiences not found");
+    }
+
+    if (reservationDate) {
+      for (const exp of experiences as any[]) {
+        if (!exp.max_participants) continue;
+        const { data: booked } = await supabaseAdmin.rpc("get_experience_booked_count", {
+          _experience_id: exp.id, _date: reservationDate,
+        });
+        if ((Number(booked) || 0) + people_count > exp.max_participants) {
+          return new Response(JSON.stringify({ error: "Experiência esgotada para esta data." }), {
+            headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 409,
+          });
+        }
+      }
     }
 
     const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY") || "", {
@@ -112,6 +143,7 @@ serve(async (req) => {
       },
       line_items: lineItems,
       mode: "payment",
+      expires_at: Math.floor(Date.now() / 1000) + 30 * 60,
       success_url: `${origin}/r/experience-success?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${origin}/r/experience-cancel`,
       metadata: {
