@@ -73,6 +73,7 @@ const RestaurantPublic = () => {
   const [notes, setNotes] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [reservationStatus, setReservationStatus] = useState<string>("pending");
+  const [experiencePaymentError, setExperiencePaymentError] = useState<string | null>(null);
   const [guaranteeAccepted, setGuaranteeAccepted] = useState(false);
   const [selectedExperienceIds, setSelectedExperienceIds] = useState<string[]>([]);
   const [selectedExperience, setSelectedExperience] = useState<import("@/hooks/useExperiences").Experience | null>(null);
@@ -404,10 +405,10 @@ const RestaurantPublic = () => {
     // Send notifications
     if (reservationId) {
       if (currentSession?.user) {
-        sendReservationEmail(reservationStatusResult === 'confirmed' ? 'confirmation' : 'pending', reservationId);
+        sendReservationEmail(reservationStatusResult === 'confirmed' && !experiencePaysGuarantee ? 'confirmation' : 'pending', reservationId);
       } else {
         const lookup = { restaurantId: restaurant.id, date, timeSlot, guestEmail: guestEmail.trim() };
-        sendReservationEmailByLookup(reservationStatusResult === 'confirmed' ? 'confirmation' : 'pending', lookup);
+        sendReservationEmailByLookup(reservationStatusResult === 'confirmed' && !experiencePaysGuarantee ? 'confirmation' : 'pending', lookup);
       }
       notifyAdminNewReservation(reservationId);
     }
@@ -470,7 +471,12 @@ const RestaurantPublic = () => {
         console.error("Experience checkout error:", err);
       }
       setSubmitting(false);
-      toast.error(message);
+      if (reservationId) {
+        setExperiencePaymentError(message);
+        setStep("confirmed");
+      } else {
+        toast.error(message);
+      }
       return;
     }
 
@@ -529,6 +535,11 @@ const RestaurantPublic = () => {
         <h1 className="font-serif text-2xl font-bold">{isPending ? "Reserva recebida!" : "Reserva confirmada!"}</h1>
         {isPending && (
           <p className="mt-1 text-sm text-muted-foreground">Sua solicitação foi enviada. O restaurante irá confirmar em breve.</p>
+        )}
+        {experiencePaymentError && (
+          <div role="alert" className="mt-4 w-full rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-left text-sm text-destructive">
+            Sua reserva foi registrada, mas o pagamento da experiência não foi concluído: {experiencePaymentError}. Fale com o restaurante para garantir sua vaga.
+          </div>
         )}
         <p className="mt-2 text-lg font-medium">{restaurant.name}</p>
         <div className="mt-4 flex flex-wrap justify-center gap-3 text-sm text-muted-foreground">

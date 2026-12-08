@@ -177,6 +177,38 @@ serve(async (req) => {
         break;
       }
 
+      case "checkout.session.async_payment_succeeded": {
+        const session = event.data.object as Stripe.Checkout.Session;
+        if (session.metadata?.type === "experience_prepaid") {
+          const { error: e } = await supabase
+            .from("experience_bookings")
+            .update({
+              status: "paid",
+              paid_at: new Date().toISOString(),
+              stripe_payment_intent_id: (session.payment_intent as string) || null,
+            })
+            .eq("stripe_checkout_session_id", session.id)
+            .in("status", ["pending", "expired"]);
+          if (e) logStep("ERROR async payment succeeded update", { error: e.message });
+          else logStep("Experience bookings marked as paid (async)", { sessionId: session.id });
+        }
+        break;
+      }
+
+      case "checkout.session.async_payment_failed": {
+        const session = event.data.object as Stripe.Checkout.Session;
+        if (session.metadata?.type === "experience_prepaid") {
+          const { error: e } = await supabase
+            .from("experience_bookings")
+            .update({ status: "cancelled", cancelled_at: new Date().toISOString() })
+            .eq("stripe_checkout_session_id", session.id)
+            .eq("status", "pending");
+          if (e) logStep("ERROR async payment failed update", { error: e.message });
+          else logStep("Experience bookings cancelled (async failure)", { sessionId: session.id });
+        }
+        break;
+      }
+
       case "checkout.session.expired": {
         const session = event.data.object as Stripe.Checkout.Session;
         if (session.metadata?.type === "experience_prepaid") {
