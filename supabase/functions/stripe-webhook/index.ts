@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient } from "npm:@supabase/supabase-js@2.57.2";
+import { sendExperienceTicketEmail } from "../_shared/experienceTicketEmail.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -166,12 +167,14 @@ serve(async (req) => {
               paid_at: new Date().toISOString(),
               stripe_payment_intent_id: session.payment_intent as string || null,
             })
-            .eq("stripe_checkout_session_id", session.id);
+            .eq("stripe_checkout_session_id", session.id)
+            .in("status", ["pending", "expired"]);
 
           if (updateErr) {
             logStep("ERROR updating experience bookings", { error: updateErr.message });
           } else {
             logStep("Experience bookings marked as paid", { sessionId: session.id });
+            try { await sendExperienceTicketEmail(supabase, session.id); } catch (e) { logStep("ERROR ticket email", { error: String(e) }); }
           }
         }
         break;
@@ -190,7 +193,10 @@ serve(async (req) => {
             .eq("stripe_checkout_session_id", session.id)
             .in("status", ["pending", "expired"]);
           if (e) logStep("ERROR async payment succeeded update", { error: e.message });
-          else logStep("Experience bookings marked as paid (async)", { sessionId: session.id });
+          else {
+            logStep("Experience bookings marked as paid (async)", { sessionId: session.id });
+            try { await sendExperienceTicketEmail(supabase, session.id); } catch (err) { logStep("ERROR ticket email", { error: String(err) }); }
+          }
         }
         break;
       }

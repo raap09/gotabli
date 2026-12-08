@@ -1,0 +1,3 @@
+ALTER TABLE public.experience_bookings ADD COLUMN IF NOT EXISTS ticket_email_sent_at timestamptz NULL;
+ALTER TABLE public.communication_logs DROP CONSTRAINT IF EXISTS communication_logs_event_type_check;
+ALTER TABLE public.communication_logs ADD CONSTRAINT communication_logs_event_type_check CHECK (event_type = ANY (ARRAY['confirmation','cancellation','reminder','reminder_1','reminder_2','new_reservation_admin','cancellation_admin','modification','onboarding_step_1','onboarding_step_2','onboarding_step_3','waitlist_called','waitlist_left','waitlist_joined','daily_briefing','reminder_confirmation','reminder_cancellation','experience_ticket']::text[]));

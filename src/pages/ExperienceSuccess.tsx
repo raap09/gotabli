@@ -53,6 +53,7 @@ const ExperienceSuccess = () => {
                   <CheckCircle2 className="h-16 w-16 text-primary mx-auto" />
                   <h1 className="text-2xl font-bold">Pagamento confirmado!</h1>
                   <p className="text-muted-foreground">Sua experiência foi reservada com sucesso.</p>
+                  <p className="text-sm text-muted-foreground">Enviamos a confirmação para o seu e-mail.</p>
                 </>
               )}
               {state === "pending" && (
