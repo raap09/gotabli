@@ -282,6 +282,10 @@ const RestaurantPublic = () => {
     return true;
   }, [guaranteePolicy, date, peopleCount, environmentId]);
 
+  // Paid experience prepayment replaces the guarantee hold
+  const experiencePaysGuarantee = selectedExperienceIds.length > 0 && experienceTotalCents > 0;
+  const needsGuarantee = guaranteeApplies && !experiencePaysGuarantee;
+
   const guaranteeAmount = useMemo(() => {
     if (!guaranteePolicy || !guaranteeApplies) return 0;
     const gp = guaranteePolicy;
@@ -372,7 +376,7 @@ const RestaurantPublic = () => {
     }
 
     // Guarantee CDC check
-    if (guaranteeApplies && !guaranteeAccepted) {
+    if (needsGuarantee && !guaranteeAccepted) {
       toast.error("Você precisa aceitar a política de garantia para continuar.");
       return;
     }
@@ -440,7 +444,7 @@ const RestaurantPublic = () => {
     }
 
     // If guarantee applies, redirect to Stripe for hold
-    if (guaranteeApplies && reservationId && guaranteePolicy) {
+    if (needsGuarantee && reservationId && guaranteePolicy) {
       try {
         const { data: holdData, error: holdError } = await supabase.functions.invoke("create-guarantee-hold", {
           body: {
@@ -467,8 +471,9 @@ const RestaurantPublic = () => {
       }
     }
 
-    // If experiences selected with payment, redirect to Stripe checkout
-    if (selectedExperienceIds.length > 0 && experienceTotalCents > 0) {
+    // If experiences selected with payment, redirect to Stripe checkout (same tab)
+    if (experiencePaysGuarantee) {
+      let message = "Não foi possível iniciar o pagamento da experiência. Tente novamente.";
       try {
         const { data: expData, error: expError } = await supabase.functions.invoke("create-experience-checkout", {
           body: {
@@ -480,14 +485,24 @@ const RestaurantPublic = () => {
             guest_email: guestEmail.trim(),
           },
         });
-        if (expError) throw expError;
-        if (expData?.url) {
-          window.open(expData.url, "_blank");
+        if (expError) {
+          try {
+            const body = await (expError as any).context?.json?.();
+            if (body?.error) message = body.error;
+          } catch { /* ignore */ }
+          throw expError;
         }
+        if (expData?.url) {
+          window.location.href = expData.url;
+          return;
+        }
+        if (expData?.error) message = expData.error;
       } catch (err) {
         console.error("Experience checkout error:", err);
-        toast.error("Erro ao processar pagamento da experiência. Sua reserva foi criada normalmente.");
       }
+      setSubmitting(false);
+      toast.error(message);
+      return;
     }
 
     setSubmitting(false);
@@ -1052,7 +1067,7 @@ const RestaurantPublic = () => {
           )}
 
           {/* Guarantee info banner (Step 1) */}
-          {guaranteeApplies && guaranteePolicy && (
+          {needsGuarantee && guaranteePolicy && (
             <div className="flex items-start gap-3 rounded-xl border border-primary/20 bg-primary/5 p-4">
               <Shield className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
               <div className="space-y-1">
@@ -1190,8 +1205,14 @@ const RestaurantPublic = () => {
               </div>
             )}
 
+            {experiencePaysGuarantee && (
+              <p className="text-sm text-muted-foreground flex items-center gap-2">
+                <Shield className="h-4 w-4 shrink-0 text-primary" /> O pagamento da experiência garante sua reserva.
+              </p>
+            )}
+
             {/* Guarantee CDC section (Step 2) */}
-            {guaranteeApplies && guaranteePolicy && (
+            {needsGuarantee && guaranteePolicy && (
               <div className="space-y-3 rounded-xl border border-primary/20 bg-primary/5 p-4">
                 <div className="flex items-start gap-2">
                   <Shield className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
@@ -1220,13 +1241,13 @@ const RestaurantPublic = () => {
               type="submit"
               className="w-full"
               size="lg"
-              disabled={submitting || (guaranteeApplies && !guaranteeAccepted)}
+              disabled={submitting || (needsGuarantee && !guaranteeAccepted)}
             >
               {submitting ? (
                 <span className="flex items-center gap-2">
-                  <Loader2 className="h-4 w-4 animate-spin" /> {guaranteeApplies ? "Processando garantia..." : "Confirmando..."}
+                  <Loader2 className="h-4 w-4 animate-spin" /> {needsGuarantee ? "Processando garantia..." : "Confirmando..."}
                 </span>
-              ) : guaranteeApplies ? (
+              ) : needsGuarantee ? (
                 <span className="flex items-center gap-2">
                   <Shield className="h-4 w-4" /> Confirmar e garantir mesa
                 </span>
