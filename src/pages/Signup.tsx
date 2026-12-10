@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { getSafeRedirect, loginReturnPath } from "@/lib/redirect";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable/index";
 import { Button } from "@/components/ui/button";
@@ -17,6 +18,9 @@ const Signup = () => {
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const redirect = getSafeRedirect(searchParams.get("redirect"));
+  const loginPath = redirect ? `/login?redirect=${encodeURIComponent(redirect)}` : "/login";
 
   const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -26,7 +30,7 @@ const Signup = () => {
       password,
       options: {
         data: { name },
-        emailRedirectTo: window.location.origin,
+        emailRedirectTo: window.location.origin + (loginReturnPath(redirect) || "/"),
       },
     });
     setLoading(false);
@@ -35,14 +39,14 @@ const Signup = () => {
       toast.error(error.message);
     } else {
       toast.success("Conta criada! Verifique seu email para confirmar o cadastro.");
-      navigate("/login");
+      navigate(loginPath);
     }
   };
 
   const handleGoogleSignup = async () => {
     setGoogleLoading(true);
     const { error } = await lovable.auth.signInWithOAuth("google", {
-      redirect_uri: window.location.origin,
+      redirect_uri: window.location.origin + loginReturnPath(redirect),
     });
     setGoogleLoading(false);
     if (error) {
@@ -101,7 +105,7 @@ const Signup = () => {
             </Button>
             <p className="text-center text-sm text-muted-foreground">
               Já tem uma conta?{" "}
-              <Link to="/login" className="font-medium text-primary hover:underline">
+              <Link to={loginPath} className="font-medium text-primary hover:underline">
                 Entrar
               </Link>
             </p>

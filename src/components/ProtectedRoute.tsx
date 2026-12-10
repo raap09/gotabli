@@ -1,13 +1,15 @@
 import { useAuth } from "@/contexts/AuthContext";
-import { Navigate } from "react-router-dom";
+import { Navigate, useLocation } from "react-router-dom";
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
   requiredRole?: string;
+  unauthPath?: string;
 }
 
-const ProtectedRoute = ({ children, requiredRole }: ProtectedRouteProps) => {
+const ProtectedRoute = ({ children, requiredRole, unauthPath = "/login" }: ProtectedRouteProps) => {
   const { user, loading, userRole } = useAuth();
+  const location = useLocation();
 
   if (loading) {
     return (
@@ -18,7 +20,7 @@ const ProtectedRoute = ({ children, requiredRole }: ProtectedRouteProps) => {
   }
 
   if (!user) {
-    return <Navigate to="/login" replace />;
+    return <Navigate to={`${unauthPath}?redirect=${encodeURIComponent(location.pathname + location.search)}`} replace />;
   }
 
   if (requiredRole && userRole !== requiredRole && userRole !== "superadmin") {

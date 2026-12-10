@@ -1,5 +1,7 @@
-import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { useAuth } from "@/contexts/AuthContext";
+import { getSafeRedirect, loginReturnPath } from "@/lib/redirect";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable/index";
 import { Button } from "@/components/ui/button";
@@ -16,6 +18,15 @@ const Login = () => {
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const redirect = getSafeRedirect(searchParams.get("redirect"));
+  const { user, loading: authLoading } = useAuth();
+
+  useEffect(() => {
+    if (!authLoading && user && redirect) {
+      navigate(redirect, { replace: true });
+    }
+  }, [authLoading, user, redirect, navigate]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -27,20 +38,28 @@ const Login = () => {
       toast.error(error.message);
     } else {
       toast.success("Login realizado com sucesso!");
-      navigate("/");
+      navigate(redirect ?? "/", { replace: true });
     }
   };
 
   const handleGoogleLogin = async () => {
     setGoogleLoading(true);
     const { error } = await lovable.auth.signInWithOAuth("google", {
-      redirect_uri: window.location.origin,
+      redirect_uri: window.location.origin + loginReturnPath(redirect),
     });
     setGoogleLoading(false);
     if (error) {
       toast.error("Erro ao fazer login com Google");
     }
   };
+
+  if (authLoading || (user && redirect)) {
+    return (
+      <div className="flex min-h-screen items-center justify-center">
+        <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
+      </div>
+    );
+  }
 
   return (
     <div className="flex min-h-[calc(100vh-8rem)] items-center justify-center px-4 py-12">
@@ -106,7 +125,7 @@ const Login = () => {
             </Button>
             <p className="text-center text-sm text-muted-foreground">
               Não tem uma conta?{" "}
-              <Link to="/signup" className="font-medium text-primary hover:underline">
+              <Link to={redirect ? `/signup?redirect=${encodeURIComponent(redirect)}` : "/signup"} className="font-medium text-primary hover:underline">
                 Cadastre-se
               </Link>
             </p>
