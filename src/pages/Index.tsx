@@ -23,6 +23,7 @@ import {
   Zap,
 } from "lucide-react";
 import { motion } from "framer-motion";
+import LeadCaptureDialog from "@/components/LeadCaptureDialog";
 import heroBg from "@/assets/hero-bg.jpg";
 import dashboardPreview from "@/assets/dashboard-preview.jpg";
 import { useAuth } from "@/contexts/AuthContext";
@@ -245,9 +246,21 @@ const Index = () => {
   const { hasRestaurant } = useUserRestaurant();
   const restaurantLink = user && hasRestaurant ? "/admin" : "/register-restaurant";
   const restaurantCTA = user && hasRestaurant ? "Ir para meu painel" : "Cadastrar meu restaurante";
+  const [leadSource, setLeadSource] = useState<string | null>(null);
+  const whatsappLink = `https://wa.me/5511976431470?text=${encodeURIComponent("Olá! Tenho um restaurante e quero conhecer o GoTabli")}`;
 
   return (
     <>
+      <LeadCaptureDialog
+        open={leadSource !== null}
+        onOpenChange={(o) => !o && setLeadSource(null)}
+        source={leadSource ?? "home_demo"}
+        title="Agende uma demonstração de 15 minutos"
+        description="Mostramos o GoTabli funcionando com a realidade do seu restaurante. Retornamos em até 2 horas."
+        submitLabel="Agendar demonstração"
+        successTitle="Pedido recebido"
+        successText="Vamos falar com você pelo WhatsApp em até 2 horas."
+      />
       {/* ─── HERO ─── */}
       <section className="relative overflow-hidden py-28 md:py-44">
         <div
@@ -836,12 +849,10 @@ const Index = () => {
             variants={fadeUp}
             className="mt-8 text-center"
           >
-            <Link to={restaurantLink}>
-              <Button variant="outline" size="lg" className="gap-2">
-                <Eye className="h-4 w-4" />
-                Ver demonstração do sistema
-              </Button>
-            </Link>
+            <Button variant="outline" size="lg" className="gap-2" onClick={() => setLeadSource("home_demo")}>
+              <Eye className="h-4 w-4" />
+              Ver demonstração do sistema
+            </Button>
           </motion.div>
         </div>
       </section>
@@ -1168,6 +1179,10 @@ const Index = () => {
               )}
               <a
                 href="#"
+                onClick={(e) => {
+                  e.preventDefault();
+                  setLeadSource("home_final");
+                }}
                 className="inline-block text-[14px] underline transition-colors duration-200"
                 style={{
                   color: "rgba(255,255,255,0.80)",
@@ -1179,6 +1194,17 @@ const Index = () => {
               >
                 Quero ver uma demonstração primeiro →
               </a>
+              <div className="mt-3">
+                <a
+                  href={whatsappLink}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-block text-[14px] underline"
+                  style={{ color: "rgba(255,255,255,0.80)", textUnderlineOffset: "3px" }}
+                >
+                  Prefere WhatsApp? Fale com a gente
+                </a>
+              </div>
             </motion.div>
 
             <div style={{ borderTop: "1px solid rgba(255,255,255,0.20)", margin: "40px 0" }} />

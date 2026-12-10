@@ -24,6 +24,7 @@ export type Database = {
           notes: string | null
           plan_variant: string
           restaurant_name: string
+          source: string
           status: string
           updated_at: string
           whatsapp: string
@@ -38,6 +39,7 @@ export type Database = {
           notes?: string | null
           plan_variant?: string
           restaurant_name: string
+          source?: string
           status?: string
           updated_at?: string
           whatsapp: string
@@ -51,6 +53,7 @@ export type Database = {
           notes?: string | null
           plan_variant?: string
           restaurant_name?: string
+          source?: string
           status?: string
           updated_at?: string
           whatsapp?: string
@@ -2424,6 +2427,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      html_escape: { Args: { _v: string }; Returns: string }
       is_admin_of_restaurant: {
         Args: { _restaurant_id: string }
         Returns: boolean

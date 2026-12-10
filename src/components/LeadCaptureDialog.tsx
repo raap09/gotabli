@@ -32,6 +32,9 @@ type LeadCaptureDialogProps = {
   title?: string;
   description?: string;
   submitLabel?: string;
+  source?: string;
+  successTitle?: string;
+  successText?: string;
 };
 
 const LeadCaptureDialog = ({
@@ -41,6 +44,9 @@ const LeadCaptureDialog = ({
   title,
   description,
   submitLabel,
+  source = "abrasel",
+  successTitle,
+  successText,
 }: LeadCaptureDialogProps) => {
   const [submitted, setSubmitted] = useState(false);
   const [form, setForm] = useState(emptyForm);
@@ -73,6 +79,7 @@ const LeadCaptureDialog = ({
         whatsapp: form.whatsapp,
         email: form.email,
         plan_variant: variant,
+        source,
       } as any);
       if (error) throw error;
       setSubmitted(true);
@@ -112,9 +119,9 @@ const LeadCaptureDialog = ({
             >
               <Check className="h-8 w-8 text-white" />
             </div>
-            <p className="mt-4 font-serif text-lg font-bold">Obrigado!</p>
+            <p className="mt-4 font-serif text-lg font-bold">{successTitle ?? "Obrigado!"}</p>
             <p className="mt-1 text-sm text-muted-foreground">
-              Nossa equipe entrará em contato em até 2 horas.
+              {successText ?? "Nossa equipe entrará em contato em até 2 horas."}
             </p>
           </div>
         ) : (
