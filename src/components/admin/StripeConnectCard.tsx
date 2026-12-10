@@ -45,7 +45,7 @@ export default function StripeConnectCard({ restaurantId }: { restaurantId: stri
             </div>
             <p className="text-xs text-muted-foreground">
               {active
-                ? "O valor dos ingressos cai direto na sua conta. A GoTabli retém 6% por ingresso (mín. R$ 5, máx. R$ 25), já com a tarifa do cartão inclusa."
+                ? "O valor dos ingressos cai direto na sua conta. A GoTabli retém 10% por ingresso (mín. R$ 5), já com a tarifa do cartão inclusa."
                 : "Cadastre sua conta bancária para vender ingressos. Sem isso, as experiências pagas não podem ser compradas."}
             </p>
           </div>

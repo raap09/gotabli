@@ -5,6 +5,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useAvailability } from "@/hooks/useAvailability";
 import { usePublicExperiences } from "@/hooks/useExperiences";
 import { isOperatingDay } from "@/lib/operating-hours";
+import { computeExperienceFee } from "@/lib/platformFee";
 import { sendReservationEmail, sendReservationEmailByLookup, notifyAdminNewReservation } from "@/lib/email";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -153,7 +154,9 @@ const RestaurantPublic = () => {
       .filter((e) => selectedExperienceIds.includes(e.id))
       .reduce((sum, e) => {
         const qty = e.pricing_type === "per_person" ? parseInt(peopleCount) : 1;
-        return sum + e.price_cents * qty;
+        return sum + (e.requires_prepayment !== false
+          ? computeExperienceFee(e.price_cents, qty, e.platform_fee_payer ?? "restaurant").guestTotalCents
+          : e.price_cents * qty);
       }, 0);
   }, [availableExperiences, selectedExperienceIds, peopleCount]);
 

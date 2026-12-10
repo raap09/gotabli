@@ -1,4 +1,5 @@
 # Tarefas
+- [x] Atualizar taxa de experiências para 10%, mínimo R$5 e sem teto — 10 testes passaram; seleção e resumo verificados com experiência existente; cálculo disponibilizado no pagamento, sem alterar compras antigas nem executar cobrança real.
 - [ ] Verificar recuperação do superadmin — teste autenticado confirmou 503 em user_roles e redirecionamento à página inicial; aguarda conclusão do aumento de capacidade do Cloud.
 - [ ] Verificar pressão após aumento para Mini — alteração aprovada e iniciada; aguarda Cloud pronto e novas métricas; otimizações propostas ainda não autorizadas.
 - [ ] Restaurar avisos de WhatsApp — aguardando atualização segura das credenciais Twilio após erro 401/20003.

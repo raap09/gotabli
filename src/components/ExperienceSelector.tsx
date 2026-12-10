@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Sparkles, Clock, Users, Check, Star } from "lucide-react";
 import type { Experience } from "@/hooks/useExperiences";
+import { computeExperienceFee } from "@/lib/platformFee";
 
 interface ExperienceSelectorProps {
   experiences: Experience[];
@@ -23,8 +24,9 @@ const ExperienceSelector = ({ experiences, selectedIds, onToggle, peopleCount }:
 
   const getTotal = (exp: Experience) => {
     const qty = exp.pricing_type === "per_person" ? peopleCount : 1;
-    const fee = exp.requires_prepayment !== false && exp.platform_fee_payer === "guest" ? 1000 * qty : 0;
-    return exp.price_cents * qty + fee;
+    return exp.requires_prepayment !== false
+      ? computeExperienceFee(exp.price_cents, qty, exp.platform_fee_payer ?? "restaurant").guestTotalCents
+      : exp.price_cents * qty;
   };
 
   const renderCard = (exp: Experience) => {

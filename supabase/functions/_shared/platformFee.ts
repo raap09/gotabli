@@ -1,10 +1,9 @@
-// GoTabli fee per ticket: 6% of the ticket price (card processing included), min R$5, max R$25.
-export const PLATFORM_FEE_RATE = 0.06;
+// GoTabli fee per ticket: 10% of the ticket price (card processing included), min R$5, no cap.
+export const PLATFORM_FEE_RATE = 0.10;
 export const PLATFORM_FEE_MIN_CENTS = 500;
-export const PLATFORM_FEE_MAX_CENTS = 2500;
 export type FeePayer = "restaurant" | "guest";
 export function feePerTicketCents(priceCents: number) {
-  return Math.min(PLATFORM_FEE_MAX_CENTS, Math.max(PLATFORM_FEE_MIN_CENTS, Math.round(priceCents * PLATFORM_FEE_RATE)));
+  return Math.max(PLATFORM_FEE_MIN_CENTS, Math.round(priceCents * PLATFORM_FEE_RATE));
 }
 export function computeExperienceFee(priceCents: number, qty: number, payer: FeePayer) {
   const feeCents = feePerTicketCents(priceCents) * qty;

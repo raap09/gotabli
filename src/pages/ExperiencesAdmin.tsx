@@ -524,8 +524,8 @@ const ExperiencesAdmin = () => {
                   <Label>Cliente paga a taxa GoTabli</Label>
                   <p className="text-xs text-muted-foreground">
                     {guestPaysFee
-                      ? "6% por ingresso (mín. R$ 5, máx. R$ 25) somados ao valor pago pelo cliente"
-                      : "6% por ingresso (mín. R$ 5, máx. R$ 25) descontados do valor do restaurante — tarifa do cartão inclusa"}
+                      ? "10% por ingresso (mín. R$ 5) somados ao valor pago pelo cliente"
+                      : "10% por ingresso (mín. R$ 5) descontados do valor do restaurante, tarifa do cartão inclusa"}
                   </p>
                 </div>
                 <Switch checked={guestPaysFee} onCheckedChange={setGuestPaysFee} />
