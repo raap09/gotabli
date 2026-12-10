@@ -1,23 +1,13 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { X, Check, ChevronDown, ChevronUp, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
-import { supabase } from "@/integrations/supabase/client";
-import { toast } from "sonner";
+import LeadCaptureDialog from "@/components/LeadCaptureDialog";
 
 /* ─── types ─── */
 type ModalVariant = "default" | "founder" | "member" | "trial";
-
-const modalTitles: Record<ModalVariant, string> = {
-  default: "Garantir condição Abrasel",
-  founder: "Garantir vaga Founder Restaurant",
-  member: "Aderir ao Member Abrasel",
-  trial: "Começar teste grátis",
-};
 
 
 /* ─── main component ─── */
@@ -25,36 +15,10 @@ const AbraselLanding = () => {
   const navigate = useNavigate();
   const [modalOpen, setModalOpen] = useState(false);
   const [modalVariant, setModalVariant] = useState<ModalVariant>("default");
-  const [submitted, setSubmitted] = useState(false);
-  const [form, setForm] = useState({ name: "", restaurant: "", whatsapp: "", email: "" });
 
   const openModal = (variant: ModalVariant = "default") => {
     setModalVariant(variant);
     setModalOpen(true);
-    setSubmitted(false);
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    try {
-      const { error } = await supabase.from("abrasel_leads" as any).insert({
-        name: form.name,
-        restaurant_name: form.restaurant,
-        whatsapp: form.whatsapp,
-        email: form.email,
-        plan_variant: modalVariant,
-      } as any);
-      if (error) throw error;
-      setSubmitted(true);
-      setTimeout(() => {
-        setModalOpen(false);
-        setForm({ name: "", restaurant: "", whatsapp: "", email: "" });
-        setSubmitted(false);
-      }, 2500);
-    } catch (err) {
-      console.error("Error saving lead:", err);
-      toast.error("Erro ao enviar. Tente novamente.");
-    }
   };
 
   const scrollTo = (id: string) => {
@@ -470,77 +434,7 @@ const AbraselLanding = () => {
         </div>
       </footer>
 
-      {/* ───────── MODAL DE CONVERSÃO ───────── */}
-      <Dialog open={modalOpen} onOpenChange={setModalOpen}>
-        <DialogContent className="max-w-[500px] rounded-[20px] p-10 sm:p-12">
-          <DialogHeader>
-            <DialogTitle className="font-serif text-[28px] font-bold">
-              {modalTitles[modalVariant]}
-            </DialogTitle>
-            <DialogDescription className="text-muted-foreground">
-              Preencha os dados abaixo e nossa equipe entrará em contato em até 2 horas
-            </DialogDescription>
-          </DialogHeader>
-
-          {submitted ? (
-            <div className="py-8 text-center">
-              <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full" style={{ background: "#10b981" }}>
-                <Check className="h-8 w-8 text-white" />
-              </div>
-              <p className="mt-4 font-serif text-lg font-bold">Obrigado!</p>
-              <p className="mt-1 text-sm text-muted-foreground">Nossa equipe entrará em contato em até 2 horas.</p>
-            </div>
-          ) : (
-            <form onSubmit={handleSubmit} className="mt-4 space-y-4">
-              <div className="space-y-1.5">
-                <label className="text-sm font-medium text-foreground">Seu nome</label>
-                <Input
-                  placeholder="Ex: João Silva"
-                  value={form.name}
-                  onChange={(e) => setForm({ ...form, name: e.target.value })}
-                  required
-                />
-              </div>
-              <div className="space-y-1.5">
-                <label className="text-sm font-medium text-foreground">Nome do restaurante</label>
-                <Input
-                  placeholder="Ex: Restaurante Sabor & Arte"
-                  value={form.restaurant}
-                  onChange={(e) => setForm({ ...form, restaurant: e.target.value })}
-                  required
-                />
-              </div>
-              <div className="space-y-1.5">
-                <label className="text-sm font-medium text-foreground">WhatsApp</label>
-                <Input
-                  type="tel"
-                  placeholder="Ex: (11) 99999-9999"
-                  value={form.whatsapp}
-                  onChange={(e) => setForm({ ...form, whatsapp: e.target.value })}
-                  required
-                />
-              </div>
-              <div className="space-y-1.5">
-                <label className="text-sm font-medium text-foreground">E-mail</label>
-                <Input
-                  type="email"
-                  placeholder="Ex: joao@restaurante.com.br"
-                  value={form.email}
-                  onChange={(e) => setForm({ ...form, email: e.target.value })}
-                  required
-                />
-              </div>
-              <Button
-                type="submit"
-                className="w-full rounded-full py-3 text-base font-semibold text-white"
-                style={{ background: "#e85d3f" }}
-              >
-                Quero garantir minha vaga
-              </Button>
-            </form>
-          )}
-        </DialogContent>
-      </Dialog>
+      <LeadCaptureDialog open={modalOpen} onOpenChange={setModalOpen} variant={modalVariant} />
     </div>
   );
 };
