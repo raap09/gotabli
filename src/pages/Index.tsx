@@ -402,7 +402,7 @@ const Index = () => {
                 right: "Receita potencial vs. receita perdida por no-show, com ação automática",
               },
               {
-                left: "Nada além disso —",
+                left: "Nada além disso",
                 right: "Gargalos de mesa, capacidade não aproveitada e onde está o dinheiro",
               },
             ].map((row, i) => (

@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { toast } from "sonner";
-import { UtensilsCrossed } from "lucide-react";
+import gotabliLogo from "@/assets/gotabli-logo.png";
 
 const Login = () => {
   const [email, setEmail] = useState("");
@@ -46,9 +46,7 @@ const Login = () => {
     <div className="flex min-h-[calc(100vh-8rem)] items-center justify-center px-4 py-12">
       <Card className="w-full max-w-md">
         <CardHeader className="text-center">
-          <div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-full bg-primary/10">
-            <UtensilsCrossed className="h-6 w-6 text-primary" />
-          </div>
+          <img src={gotabliLogo} alt="GoTabli" className="mx-auto mb-2 h-10 w-auto" />
           <CardTitle className="font-serif text-2xl">Entrar</CardTitle>
           <CardDescription>Acesse sua conta GoTabli</CardDescription>
         </CardHeader>

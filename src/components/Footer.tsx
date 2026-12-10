@@ -11,7 +11,7 @@ const Footer = () => {
               <span className="font-serif text-xl font-bold tracking-tight">GoTabli</span>
             </Link>
             <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-              Plataforma de gestão de reservas para bares e restaurantes.
+              Gestão inteligente de mesas e reservas para restaurantes e bares.
             </p>
           </div>
 
@@ -24,9 +24,9 @@ const Footer = () => {
             </nav>
           </div>
 
-          {/* Marketplace */}
+          {/* Para clientes */}
           <div>
-            <h4 className="mb-3 font-serif text-sm font-semibold">Marketplace</h4>
+            <h4 className="mb-3 font-serif text-sm font-semibold">Para clientes</h4>
             <nav className="flex flex-col gap-2 text-sm text-muted-foreground">
               <Link to="/restaurants" className="transition-colors hover:text-foreground">Explorar estabelecimentos</Link>
               <Link to="/my-reservations" className="transition-colors hover:text-foreground">Minhas reservas</Link>
