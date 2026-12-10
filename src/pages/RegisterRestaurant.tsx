@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useUserRestaurant } from "@/hooks/useUserRestaurant";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -15,6 +16,13 @@ const RegisterRestaurant = () => {
   const [loading, setLoading] = useState(false);
   const [registered, setRegistered] = useState(false);
   const [form, setForm] = useState({ name: "", location: "", phone: "" });
+  const { loading: restaurantLoading, hasRestaurant } = useUserRestaurant();
+
+  useEffect(() => {
+    if (!registered && !restaurantLoading && hasRestaurant) {
+      navigate("/admin", { replace: true });
+    }
+  }, [registered, restaurantLoading, hasRestaurant, navigate]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -60,6 +68,14 @@ const RegisterRestaurant = () => {
             </Button>
           </CardContent>
         </Card>
+      </div>
+    );
+  }
+
+  if (restaurantLoading || hasRestaurant) {
+    return (
+      <div className="flex min-h-screen items-center justify-center">
+        <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
       </div>
     );
   }

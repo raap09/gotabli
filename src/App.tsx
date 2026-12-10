@@ -81,7 +81,7 @@ const App = () => (
               <Route path="/my-reservations" element={<MyReservations />} />
 
               {/* Register restaurant — protected but no onboarding guard */}
-              <Route path="/register-restaurant" element={<ProtectedRoute><RegisterRestaurant /></ProtectedRoute>} />
+              <Route path="/register-restaurant" element={<ProtectedRoute unauthPath="/signup"><RegisterRestaurant /></ProtectedRoute>} />
 
               {/* Superadmin routes — no onboarding guard */}
               <Route path="/superadmin" element={<ProtectedRoute requiredRole="superadmin"><SuperAdminDashboard /></ProtectedRoute>} />

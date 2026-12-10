@@ -67,7 +67,7 @@ const Login = () => {
         <CardHeader className="text-center">
           <img src={gotabliLogo} alt="GoTabli" className="mx-auto mb-2 h-10 w-auto" />
           <CardTitle className="font-serif text-2xl">Entrar</CardTitle>
-          <CardDescription>Acesse sua conta GoTabli</CardDescription>
+          <CardDescription>{redirect === "/register-restaurant" ? "Entre para cadastrar seu restaurante" : "Acesse sua conta GoTabli"}</CardDescription>
         </CardHeader>
         <form onSubmit={handleLogin}>
           <CardContent className="space-y-4">

@@ -754,14 +754,16 @@ const Index = () => {
             <p className="text-[15px] font-medium" style={{ color: '#1C1C1C' }}>
               Você pode começar no mesmo dia.
             </p>
-            <Link to="/signup">
+            <Link to={restaurantLink}>
               <button className="mt-4 cursor-pointer rounded-lg border-none px-8 py-[14px] text-[15px] font-semibold text-white transition-opacity hover:opacity-90" style={{ backgroundColor: '#D84315' }}>
-                Criar minha conta grátis
+                {user && hasRestaurant ? "Ir para meu painel" : "Criar minha conta grátis"}
               </button>
             </Link>
-            <p className="mt-2 text-[12px]" style={{ color: '#AAAAAA' }}>
-              Sem cartão de crédito. Configure em 5 minutos.
-            </p>
+            {!(user && hasRestaurant) && (
+              <p className="mt-2 text-[12px]" style={{ color: '#AAAAAA' }}>
+                Sem cartão de crédito. Configure em 5 minutos.
+              </p>
+            )}
           </div>
         </div>
       </section>
@@ -915,14 +917,16 @@ const Index = () => {
 
               <div style={{ borderTop: '0.5px solid #E8E0D8', margin: '28px 0' }} />
 
-              <Link to="/signup" className="block">
+              <Link to={restaurantLink} className="block">
                 <button className="w-full cursor-pointer rounded-lg border-none py-4 text-[15px] font-semibold text-white transition-opacity hover:opacity-90" style={{ backgroundColor: '#D84315' }}>
-                  Começar 14 dias grátis
+                  {user && hasRestaurant ? "Ir para meu painel" : "Começar 14 dias grátis"}
                 </button>
               </Link>
-              <p className="mt-2.5 text-center text-[12px]" style={{ color: '#AAAAAA' }}>
-                Sem cartão. Cancele quando quiser.
-              </p>
+              {!(user && hasRestaurant) && (
+                <p className="mt-2.5 text-center text-[12px]" style={{ color: '#AAAAAA' }}>
+                  Sem cartão. Cancele quando quiser.
+                </p>
+              )}
             </motion.div>
 
             {/* Add-ons */}
@@ -1140,7 +1144,7 @@ const Index = () => {
             </motion.p>
 
             <motion.div custom={2} variants={fadeUp}>
-              <Link to="/register-restaurant" className="mx-auto block" style={{ maxWidth: 400 }}>
+              <Link to={restaurantLink} className="mx-auto block" style={{ maxWidth: 400 }}>
                 <button
                   className="w-full rounded-lg px-9 py-4 text-[15px] font-bold transition-colors duration-200"
                   style={{
@@ -1152,12 +1156,16 @@ const Index = () => {
                   onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = "#F8F4EF")}
                   onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = "#FFFFFF")}
                 >
-                  Começar meu período gratuito de 14 dias
+                  {user && hasRestaurant ? "Ir para meu painel" : "Começar meu período gratuito de 14 dias"}
                 </button>
               </Link>
-              <p className="mx-auto mt-3 mb-6 text-[12px]" style={{ color: "rgba(255,255,255,0.65)" }}>
-                Sem cartão de crédito. Sem contrato. Cancele quando quiser.
-              </p>
+              {user && hasRestaurant ? (
+                <div className="mb-6" />
+              ) : (
+                <p className="mx-auto mt-3 mb-6 text-[12px]" style={{ color: "rgba(255,255,255,0.65)" }}>
+                  Sem cartão de crédito. Sem contrato. Cancele quando quiser.
+                </p>
+              )}
               <a
                 href="#"
                 className="inline-block text-[14px] underline transition-colors duration-200"

@@ -10,6 +10,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Separator } from "@/components/ui/separator";
 import { toast } from "sonner";
 import { UtensilsCrossed } from "lucide-react";
+import gotabliLogo from "@/assets/gotabli-logo.png";
 
 const Signup = () => {
   const [name, setName] = useState("");
@@ -20,6 +21,8 @@ const Signup = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const redirect = getSafeRedirect(searchParams.get("redirect"));
+  const isOwner = redirect === "/register-restaurant";
+  const [emailSent, setEmailSent] = useState(false);
   const loginPath = redirect ? `/login?redirect=${encodeURIComponent(redirect)}` : "/login";
 
   const handleSignup = async (e: React.FormEvent) => {
@@ -37,6 +40,8 @@ const Signup = () => {
 
     if (error) {
       toast.error(error.message);
+    } else if (isOwner) {
+      setEmailSent(true);
     } else {
       toast.success("Conta criada! Verifique seu email para confirmar o cadastro.");
       navigate(loginPath);
@@ -54,15 +59,44 @@ const Signup = () => {
     }
   };
 
+  if (isOwner && emailSent) {
+    return (
+      <div className="flex min-h-[calc(100vh-8rem)] items-center justify-center px-4 py-12">
+        <Card className="w-full max-w-md">
+          <CardHeader className="text-center">
+            <img src={gotabliLogo} alt="GoTabli" className="mx-auto mb-2 h-10 w-auto" />
+            <CardTitle className="font-serif text-2xl">Confirme seu e-mail</CardTitle>
+            <CardDescription>
+              Enviamos um link para {email}. Clique nele para continuar o cadastro do seu restaurante.
+            </CardDescription>
+          </CardHeader>
+          <CardFooter className="justify-center">
+            <Link to="/login?redirect=%2Fregister-restaurant" className="text-sm font-medium text-primary hover:underline">
+              Já confirmei, quero entrar
+            </Link>
+          </CardFooter>
+        </Card>
+      </div>
+    );
+  }
+
   return (
     <div className="flex min-h-[calc(100vh-8rem)] items-center justify-center px-4 py-12">
       <Card className="w-full max-w-md">
         <CardHeader className="text-center">
-          <div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-full bg-primary/10">
-            <UtensilsCrossed className="h-6 w-6 text-primary" />
-          </div>
-          <CardTitle className="font-serif text-2xl">Criar conta</CardTitle>
-          <CardDescription>Cadastre-se para começar a reservar</CardDescription>
+          {isOwner ? (
+            <img src={gotabliLogo} alt="GoTabli" className="mx-auto mb-2 h-10 w-auto" />
+          ) : (
+            <div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-full bg-primary/10">
+              <UtensilsCrossed className="h-6 w-6 text-primary" />
+            </div>
+          )}
+          <CardTitle className="font-serif text-2xl">{isOwner ? "Crie sua conta GoTabli" : "Criar conta"}</CardTitle>
+          <CardDescription>
+            {isOwner
+              ? "Configure seu restaurante em minutos. 14 dias grátis, sem cartão de crédito."
+              : "Cadastre-se para começar a reservar"}
+          </CardDescription>
         </CardHeader>
         <form onSubmit={handleSignup}>
           <CardContent className="space-y-4">
@@ -81,7 +115,7 @@ const Signup = () => {
           </CardContent>
           <CardFooter className="flex flex-col gap-4">
             <Button type="submit" className="w-full" disabled={loading}>
-              {loading ? "Criando conta..." : "Cadastrar"}
+              {loading ? "Criando conta..." : isOwner ? "Criar conta e continuar" : "Cadastrar"}
             </Button>
             <div className="flex w-full items-center gap-3">
               <Separator className="flex-1" />
